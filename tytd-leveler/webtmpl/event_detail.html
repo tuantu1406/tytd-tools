@@ -1,0 +1,73 @@
+{{define "content"}}
+{{$c := .CSRF}}
+{{$sp := .Data.Spec}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">{{$sp.Name}}</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0 4px">{{$sp.Desc}}</p>
+  <p class="small" style="margin:2px 0">Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.EnabledN}}/{{.Data.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:10px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    {{if $sp.MapURL}}
+    <a href="{{$sp.MapURL}}" style="text-decoration:none"><button class="g mini" type="button">🗺️ Bản đồ</button></a>
+    {{end}}
+    {{if or (eq $sp.Mode "persist") (eq $sp.Mode "live") (eq $sp.Mode "unified")}}
+    <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto hết</button></form>
+    {{end}}
+    {{if gt $sp.ActType 0}}
+    <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="missions_all"><button class="g mini" type="submit" title="Làm nhiệm vụ ngày + Quét toàn bộ mốc &amp; thành tựu + Mua gói Free/Ngọc">📋 Làm nhiệm vụ</button></form>
+    {{end}}
+    {{if $sp.SupportsWel}}
+    <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="mini" type="submit" title="Nhận phúc lợi, thành tựu &amp; mua gói Free/Tiên Ngọc">🎁 Phúc lợi &amp; Gói</button></form>
+    {{end}}
+  </div>
+  <div class="ev-bar">
+    <form method="post" action="/ev/{{$sp.Slug}}" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_item_all">
+      <span class="small">{{if $sp.ItemLabel}}{{$sp.ItemLabel}}{{else}}Vật phẩm{{end}}:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:62px;padding:5px 7px;font-size:13px" title="Số lượng dùng trên mỗi acc online">
+      <button class="sec mini" type="submit">💊 Dùng ngay</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{if not .Data.Rows}}
+  <p class="small">Chưa có tài khoản nào. Vào <a href="/members">Đệ tử / Nhập hàng loạt</a> để thêm.</p>
+  {{end}}
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      <div class="lsub">{{.Detail}}</div>
+      <div class="lacts">
+        {{if and (eq $sp.Mode "oneshot") .Online}}
+        <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="run_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">▶ Chạy ngay</button></form>
+        {{end}}
+        {{if and $sp.SupportsWel .Online}}
+        <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Phúc lợi</button></form>
+        {{end}}
+        {{if .Online}}
+        <form method="post" action="/ev/{{$sp.Slug}}" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_item_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:48px;padding:4px 6px;font-size:12px"><button class="sec mini" type="submit" title="Dùng vật phẩm">💊</button></form>
+        {{end}}
+        {{if or (eq $sp.Mode "persist") (eq $sp.Mode "live") (eq $sp.Mode "unified")}}
+        <form method="post" action="/ev/{{$sp.Slug}}"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .Enabled}}0{{else}}1{{end}}">
+          <button class="{{if .Enabled}}danger{{else}}g{{end}} mini" type="submit">{{if .Enabled}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+        {{end}}
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,340 @@
+package tytd_go
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"google.golang.org/protobuf/encoding/protowire"
+)
+
+// 321 Ngự Khôi Tranh Phong (PUPPET_WARFARE) — extended protocol verified from
+// h5_extracted/protobuf_decoded/PuppetWarfare.proto.
+const (
+	PUPPET_CHALLENGE_LIST_CMD = "00038ab6" // 232118 -> 7d76 (PuppetChallengeListReq)
+	PUPPET_CHALLENGE_CMD      = "00038ab7" // 232119 -> 7d77 (PuppetChallengeReq{activityId, unionId})
+	PUPPET_SEND_WELFARE_CMD   = "00038ac3" // 232131 -> 7d83 (PuppetSendWelfareReq{activityId, itemId, num})
+	PUPPET_BLESSING_LIST_CMD  = "00038ac7" // 232135 -> 7d87 (PuppetBlessingListReq)
+	PUPPET_RECV_BLESSING_CMD  = "00038ac6" // 232134 -> 7d86 (PuppetReceiveBlessingReq{activityId, recordId})
+
+	SERVER_PUPPET_CHALLENGE_LIST = "7d76"
+	SERVER_PUPPET_CHALLENGE      = "7d77"
+	SERVER_PUPPET_SEND_WELFARE   = "7d83"
+	SERVER_PUPPET_BLESSING_LIST  = "7d87"
+	SERVER_PUPPET_RECV_BLESSING  = "7d86"
+
+	mallTypePuppet = int32(127) // MALL_TYPE_PUPPET_WARFARE
+)
+
+type puppetExState struct {
+	mu              sync.Mutex
+	challengeUnions []SkyTradeChallengeUnion
+	freeChalls      int32
+}
+
+var puppetExStore sync.Map // *Player -> *puppetExState
+
+func (p *Player) puppetEx() *puppetExState {
+	if v, ok := puppetExStore.Load(p); ok {
+		return v.(*puppetExState)
+	}
+	c := &puppetExState{}
+	actual, _ := puppetExStore.LoadOrStore(p, c)
+	return actual.(*puppetExState)
+}
+
+func (p *Player) PuppetChallengeUnionsOf() []SkyTradeChallengeUnion {
+	c := p.puppetEx()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]SkyTradeChallengeUnion(nil), c.challengeUnions...)
+}
+
+// decodePuppetChallengeList parses PuppetChallengeListResp:
+// field 1 = ret, field 2 = repeated PuppetUnionChallengeMsg, field 3 = repeated int64 advanced,
+// field 4 = optional int32 battleNum (actual remaining free challenges).
+func decodePuppetChallengeList(raw []byte) ([]SkyTradeChallengeUnion, int32) {
+	unions, _ := decodeSkyTradeChallengeList(raw)
+	var battleNum int32
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 4 && typ == protowire.VarintType {
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				break
+			}
+			battleNum = int32(v)
+			b = b[m:]
+			continue
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b)
+		if m < 0 {
+			break
+		}
+		b = b[m:]
+	}
+	return unions, battleNum
+}
+
+// PuppetSyncChallengeList fetches 232118 (PuppetChallengeListReq) for the union challenge dropdown.
+func (p *Player) PuppetSyncChallengeList() []SkyTradeChallengeUnion {
+	aid, ok := p.activeIDForType(puppetActivityType)
+	if !ok || aid <= 0 {
+		return nil
+	}
+	raw, err := p.phase2RoundTrip(PUPPET_CHALLENGE_LIST_CMD, SERVER_PUPPET_CHALLENGE_LIST, tylooReqActID(aid), 4*time.Second)
+	if err != nil {
+		return nil
+	}
+	unions, free := decodePuppetChallengeList(raw)
+	c := p.puppetEx()
+	c.mu.Lock()
+	c.challengeUnions = unions
+	c.freeChalls = free
+	c.mu.Unlock()
+	return unions
+}
+
+// PuppetChallengeDrain spends ONLY currently available free union-challenge attempts (232119)
+// against targetUnionID (or auto-picks highest-priority alive union when 0) —
+// STRICTLY NEVER sends PUPPET_USE_FIGHT_CMD (232127).
+func (p *Player) PuppetChallengeDrain(targetUnionID int64) string {
+	aid, ok := p.activeIDForType(puppetActivityType)
+	if !ok || aid <= 0 {
+		return "Ngự Khôi Tranh Phong (321) chưa mở"
+	}
+	unions := p.PuppetSyncChallengeList()
+	c := p.puppetEx()
+	c.mu.Lock()
+	free := c.freeChalls
+	c.mu.Unlock()
+	if free <= 0 {
+		return "Hết lượt khiêu chiến miễn phí (0 lượt — dùng nút 🎫 nếu muốn nạp lệnh)"
+	}
+	targetName := ""
+	if targetUnionID <= 0 {
+		for _, u := range unions {
+			if !u.HasDefeated {
+				targetUnionID = u.UnionID
+				targetName = u.UnionName
+				break
+			}
+		}
+		if targetUnionID <= 0 && len(unions) > 0 {
+			targetUnionID = unions[0].UnionID
+			targetName = unions[0].UnionName
+		}
+	} else {
+		for _, u := range unions {
+			if u.UnionID == targetUnionID {
+				targetName = u.UnionName
+				break
+			}
+		}
+	}
+	if targetUnionID <= 0 {
+		return "Chưa có danh sách bang địch để khiêu chiến"
+	}
+	lbl := fmt.Sprintf("#%d", targetUnionID)
+	if targetName != "" {
+		lbl = fmt.Sprintf("%s (#%d)", targetName, targetUnionID)
+	}
+	hits := 0
+	for i := int32(0); i < free && i < 20; i++ {
+		raw, err := p.phase2RoundTrip(PUPPET_CHALLENGE_CMD, SERVER_PUPPET_CHALLENGE,
+			monoReqActUnion(aid, targetUnionID), 4*time.Second)
+		if err != nil {
+			break
+		}
+		ret, _ := tylooExtractFieldBytes(raw, 1)
+		if ret != 0 {
+			break
+		}
+		hits++
+		time.Sleep(1100 * time.Millisecond)
+	}
+	_ = p.PuppetSyncChallengeList()
+	return fmt.Sprintf("Đã khiêu chiến %d lượt miễn phí vào bang %s (KHÔNG tiêu lệnh)", hits, lbl)
+}
+
+// PuppetDrainStamina spends ONLY currently available stamina (strength > 0),
+// automatically handling 3-turn Forge (prioritizing 4 appearance equips -> quality -> level),
+// wearing stronger equips, optimizing grid slots, and resolving surplus + opening boxes —
+// STRICTLY NEVER sending PUPPET_USE_ITEM_CMD (232104) or PUPPET_USE_FIGHT_CMD (232127).
+func (p *Player) PuppetDrainStamina(forgeMode string) string {
+	aid, ok := p.activeIDForType(puppetActivityType)
+	if !ok || aid <= 0 {
+		return "Ngự Khôi Tranh Phong (321) chưa mở"
+	}
+	_ = p.PuppetSync()
+	rolls, forges, monsters := 0, 0, 0
+	for step := 0; step < 80; step++ {
+		snap := p.PuppetSnapshotOf()
+		if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
+			// Yển Giới Yêu Tà (ô quái sự kiện trên đường đi): đánh dấu gọi Bang hỗ trợ (askHelp=1)
+			// để không kẹt lượt hoặc tốn thêm thể lực đánh lại.
+			var mreq []byte
+			mreq = pwVarintField(mreq, 1, uint64(aid))
+			mreq = pwVarintField(mreq, 2, uint64(snap.ActiveEventID))
+			mreq = pwVarintField(mreq, 4, 1) // askHelp = 1
+			_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
+			monsters++
+			time.Sleep(250 * time.Millisecond)
+			_ = p.PuppetSync()
+			snap = p.PuppetSnapshotOf()
+		} else if snap.ActiveEventID > 0 {
+			_ = p.PuppetForge3Turns(forgeMode)
+			forges++
+			time.Sleep(250 * time.Millisecond)
+			_ = p.PuppetSync()
+			snap = p.PuppetSnapshotOf()
+		}
+		if snap.Strength <= 0 {
+			break
+		}
+		raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, tylooReqActID(aid), 4*time.Second)
+		if err != nil {
+			break
+		}
+		ret, _ := tylooExtractFieldBytes(raw, 1)
+		if ret != 0 {
+			break
+		}
+		rolls++
+		time.Sleep(300 * time.Millisecond)
+		_ = p.PuppetSync()
+	}
+	// Post-roll: wear stronger equips (incl. empty 3x3 slots), optimize grid slots, resolve surplus & claim boxes.
+	_ = p.PuppetWearAndOptimize()
+	_ = p.PuppetResolveAndClaimBox()
+	snap := p.PuppetSnapshotOf()
+	return fmt.Sprintf("Đã xả %d Tinh Bàn, rèn %d lần, gọi hỗ trợ %d quái, tối ưu đồ & tách quà (KHÔNG tiêu item) · Còn %d lực · Khôi Lỗi Lv.%d",
+		rolls, forges, monsters, snap.Strength, snap.PuppetLevel)
+}
+
+// puppetReqSendWelfare builds PuppetSendWelfareReq{activityId=1, itemId=2, num=3}.
+func puppetReqSendWelfare(aid, itemID, num int32) []byte {
+	var b []byte
+	b = pwVarintField(b, 1, uint64(aid))
+	b = pwVarintField(b, 2, uint64(itemID))
+	b = pwVarintField(b, 3, uint64(num))
+	return b
+}
+
+// PuppetDailyWelfare runs full Welfare Parity for Ngự Khôi Tranh Phong in exact order:
+// 1) Tế lễ + Phúc Duyên + Hỗ trợ bang
+// 2) Quét Thành tựu/Mốc + Mua gói Free/QC/Tiên Ngọc (21005 + Mall #127)
+// 3) Gửi hết 3 loại Khóa Linh Lung (105324/105325/105326) vào Phúc lợi Bang
+// 4) Nhận toàn bộ Khóa Linh Lung (232130, id=0 forced) -> Nhận hết Tinh Bàn Thiên Diễn (232129)
+func (p *Player) PuppetDailyWelfare() string {
+	aid, ok := p.activeIDForType(puppetActivityType)
+	if !ok || aid <= 0 {
+		return "Ngự Khôi Tranh Phong chưa mở"
+	}
+	// 1. Worship (232109) + Blessings (232135 -> 232134) + Union Assist/Rescue
+	_, _ = p.phase2RoundTrip(PUPPET_WORSHIP_CMD, SERVER_PUPPET_WORSHIP, tylooReqActID(aid), 3*time.Second)
+	blessN := 0
+	if raw, err := p.phase2RoundTrip(PUPPET_BLESSING_LIST_CMD, SERVER_PUPPET_BLESSING_LIST, tylooReqActID(aid), 3*time.Second); err == nil {
+		b := raw
+		for len(b) > 0 {
+			num, typ, n := protowire.ConsumeTag(b)
+			if n < 0 {
+				break
+			}
+			b = b[n:]
+			if num == 2 && typ == protowire.BytesType {
+				sub, m := protowire.ConsumeBytes(b)
+				if m < 0 {
+					break
+				}
+				b = b[m:]
+				var recID int64
+				var status int32
+				for len(sub) > 0 {
+					sn, st, snn := protowire.ConsumeTag(sub)
+					if snn < 0 {
+						break
+					}
+					sub = sub[snn:]
+					if st == protowire.VarintType {
+						v, k := protowire.ConsumeVarint(sub)
+						if k < 0 {
+							break
+						}
+						sub = sub[k:]
+						if sn == 1 {
+							recID = int64(v)
+						} else if sn == 3 {
+							status = int32(v)
+						}
+					} else {
+						k := protowire.ConsumeFieldValue(sn, st, sub)
+						if k < 0 {
+							break
+						}
+						sub = sub[k:]
+					}
+				}
+				if recID > 0 && status == 0 {
+					if rRaw, err := p.phase2RoundTrip(PUPPET_RECV_BLESSING_CMD, SERVER_PUPPET_RECV_BLESSING, tylooReqRecordID(aid, recID), 3*time.Second); err == nil {
+						if rRet, _ := tylooExtractFieldBytes(rRaw, 1); rRet == 0 {
+							blessN++
+						}
+					}
+					time.Sleep(100 * time.Millisecond)
+				}
+			} else {
+				m := protowire.ConsumeFieldValue(num, typ, b)
+				if m < 0 {
+					break
+				}
+				b = b[m:]
+			}
+		}
+	}
+	_ = p.PuppetAssistAndRescue()
+
+	// 2. Achievements/Milestones + Free/AD/Jade packs (BEFORE sending/claiming Linh Lung Khóa!)
+	shopB, condC := p.phase2RunGeneric21003(puppetActivityType, aid)
+	bm, _, _ := p.BuyBackendMallFreeAndJade(mallTypePuppet, 0)
+	shopB += bm
+
+	// 3. Send all owned Linh Lung Khóa (105324 Thập Xảo, 105325 Bách Xảo, 105326 Thiên Xảo)
+	sentLocks := 0
+	for _, lockID := range []int32{105324, 105325, 105326} {
+		for tries := 0; tries < 20; tries++ {
+			raw, err := p.phase2RoundTrip(PUPPET_SEND_WELFARE_CMD, SERVER_PUPPET_SEND_WELFARE,
+				puppetReqSendWelfare(aid, lockID, 1), 3*time.Second)
+			if err != nil {
+				break
+			}
+			if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
+				break
+			}
+			sentLocks++
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+
+	// 4. Claim all Union Khóa Linh Lung (id=0 forced per rule.md!) -> Claim all level-up Tinh Bàn (232129)
+	_, _ = p.phase2RoundTrip(PUPPET_GET_WELFARE_CMD, SERVER_PUPPET_GET_WELFARE, tylooReqGetWelfareAll(aid), 3*time.Second)
+	sparN := 0
+	for i := 0; i < 8; i++ {
+		raw, err := p.phase2RoundTrip(PUPPET_WELFARE_RWD_CMD, SERVER_PUPPET_WELFARE_RWD, tylooReqActID(aid), 3*time.Second)
+		if err != nil {
+			break
+		}
+		if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
+			break
+		}
+		sparN++
+		time.Sleep(120 * time.Millisecond)
+	}
+	return fmt.Sprintf("Tế lễ + %d Phúc Duyên + Hỗ trợ bang + %d mốc/thành tựu + %d gói Free/Ngọc + gửi %d Khóa Linh Lung + nhận %d mốc Tinh Bàn",
+		blessN, condC, shopB, sentLocks, sparN)
+}

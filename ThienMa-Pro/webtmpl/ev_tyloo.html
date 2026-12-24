@@ -1,0 +1,132 @@
+{{define "content"}}
+{{$c := .CSRF}}
+{{$cfg := .Data.Cfg}}
+<style>
+.ty-metrics{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ty-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--tx)}
+.ty-chip b{color:var(--gold-hi)}
+.ty-chip.safe{border-color:rgba(82,214,138,.55);color:#7cf0ad}
+.ty-chip.warn{border-color:rgba(255,106,92,.55);color:var(--cinnabar)}
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+.ev-fold summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--gold-hi);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ev-fold summary::-webkit-details-marker{display:none}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">⛩️ Thần Khư Cấm Địa</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b>
+  </p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="explore_all"><button class="g mini" type="submit" title="Chỉ xả Thể Lực có sẵn (KHÔNG tiêu đạo cụ) · Yêu Tà: đủ Linh Lực đánh, thiếu Né · Đạo Hữu: luôn đánh &amp; thu Tiên Tù · Lò Rèn: rèn bảo vật giá trị cao nhất · Đầy túi: leo tiếp tới tầng Rút Lui An Toàn gần nhất rồi mới rút giữ 100% đồ">🧭 Xả thể lực</button></form>
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Tỳ Hưu Tiên Đàm (phát Thụy Thú Ngọc + nhận tất cả quà Linh Đàm + nhận mốc) · Bái Lạy · Nhận Thần Khư Ban Phúc · Thành Tựu + Chiến Lệnh + Quà Nạp Bang · Mua gói Miễn Phí + Quảng Cáo + Tiên Ngọc">🎁 Phúc lợi &amp; Quà</button></form>
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="revolt_rescue_all"><button class="mini" type="submit" title="Phản kháng Ngục Chủ + Gửi Cầu Cứu khi bị bắt + Giải cứu đồng minh trong Bang">⛓️ Tiên Tù &amp; Giải cứu</button></form>
+    <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="retreat_all"><button class="danger mini" type="submit" onclick="return confirm('Rút lui an toàn tất cả acc đang đứng ở tầng An Toàn?')">🏃 Rút lui an toàn</button></form>
+  </div>
+  <div class="ev-bar">
+    <form method="post" action="/ev/tyloo" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_all">
+      <span class="small">Hoàn Linh Tiên Lộ:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:60px;padding:5px 7px;font-size:13px" title="Số bình Hoàn Linh Tiên Lộ dùng cho mỗi acc">
+      <button class="sec mini" type="submit" title="Dùng Hoàn Linh Tiên Lộ hồi Thể Lực theo số lượng nhập">💊 Dùng</button>
+    </form>
+    <form method="post" action="/ev/tyloo" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_look_all">
+      <span class="small">Thông Thiên Tư Nam:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:60px;padding:5px 7px;font-size:13px" title="Số lần dùng Thông Thiên Tư Nam mở ô không tốn Thể Lực">
+      <button class="sec mini" type="submit" title="Dùng Thông Thiên Tư Nam khám phá không tốn Thể Lực theo số lượng nhập">🧭 Dùng</button>
+    </form>
+  </div>
+  <p class="small" style="margin:8px 0 0;color:var(--faint)">
+    Đầy túi ở tầng thường sẽ tự leo tiếp tới tầng Rút Lui An Toàn gần nhất rồi mới rút giữ 100% bảo vật (gặp đồ ngon hơn tự đổi vào túi) · Auto không bao giờ tự tiêu đạo cụ.
+  </p>
+</div>
+
+<div class="card">
+  <details class="ev-fold">
+    <summary>
+      <span>⚙️ Chiến lược Rút Lui An Toàn</span>
+      <span class="small" style="font-weight:400;color:var(--faint)">Tầng rút: <b>{{if eq $cfg.SafeEscapeFloor 0}}Tự do{{else}}{{$cfg.SafeEscapeFloor}}{{end}}</b> · Linh lực &lt;<b>{{$cfg.MinSoulPct}}%</b> · Đầy túi: <b>{{if $cfg.RetreatWhenBagFull}}Leo tới tầng an toàn rút{{else}}Tắt{{end}}</b> ▾</span>
+    </summary>
+    <form method="post" action="/ev/tyloo" style="margin-top:12px">
+      <input type="hidden" name="csrf" value="{{$c}}">
+      <input type="hidden" name="action" value="save_strategy_all">
+      <input type="hidden" name="auto_donate_liquid" value="on">
+      <input type="hidden" name="auto_slave_assist" value="on">
+      <input type="hidden" name="auto_blessing" value="on">
+      <input type="hidden" name="buy_jade_packs" value="on">
+      <div class="grid">
+        <div>
+          <label>Tầng rút lui an toàn tự động</label>
+          <select name="safe_escape_floor">
+            {{$curF := $cfg.SafeEscapeFloor}}
+            {{range .Data.SafeFloors}}
+            <option value="{{.}}"{{if eq . $curF}} selected{{end}}>{{if eq . 0}}Không giới hạn tầng (rút tại tầng an toàn khi đầy túi / hết lực){{else}}Tự rút lui khi tới tầng an toàn ≥ {{.}}{{end}}</option>
+            {{end}}
+          </select>
+        </div>
+        <div>
+          <label>Rút lui khẩn cấp tại tầng an toàn khi % Linh Lực dưới (%)</label>
+          <input type="number" name="min_soul_pct" min="0" max="95" value="{{$cfg.MinSoulPct}}">
+        </div>
+      </div>
+      <label class="sw" style="margin-top:10px"><input type="checkbox" name="retreat_when_bag_full"{{if $cfg.RetreatWhenBagFull}} checked{{end}}><i></i><span>🎒 Đầy túi leo tới tầng Rút Lui An Toàn gần nhất rồi rút, còn lực vào tiếp</span></label>
+      <label class="sw"><input type="checkbox" name="retreat_when_no_stamina"{{if $cfg.RetreatWhenNoStamina}} checked{{end}}><i></i><span>⚡ Hết thể lực tại tầng An Toàn thì tự rút (chưa tới tầng an toàn sẽ đứng chờ)</span></label>
+      <p style="margin-top:10px"><button class="mini" type="submit">💾 Lưu chiến lược</button></p>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{if not .Data.Rows}}
+  <p class="small">Chưa có tài khoản nào. Vào <a href="/members">Đệ tử / Nhập hàng loạt</a> để thêm.</p>
+  {{end}}
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      {{if .Snap.Synced}}
+      <div class="ty-metrics">
+        <span class="ty-chip{{if .Snap.OnSafeFloor}} safe{{end}}">Tầng <b>{{.Snap.CurFloor}}</b>/{{.Snap.MaxFloor}}{{if .Snap.OnSafeFloor}} · 🛡️ An toàn{{end}}</span>
+        <span class="ty-chip">Thể lực <b>{{.Snap.Strength}}</b></span>
+        <span class="ty-chip{{if le .Snap.SoulPct 30}} warn{{end}}">Linh lực <b>{{.Snap.SoulPct}}%</b></span>
+        <span class="ty-chip">Túi <b>{{.Snap.BagCount}}/{{.Snap.BagCap}}</b> (GT {{.Snap.TotalValue}})</span>
+        <span class="ty-chip">Điểm <b>{{.Snap.Score}}</b></span>
+        {{if .Snap.CapturedBy}}<span class="ty-chip warn">⛓️ Bị <b>{{.Snap.CapturedBy}}</b> bắt</span>{{end}}
+      </div>
+      {{else}}
+      <div class="lsub">{{if .Online}}Online — bấm 🔄 Đồng bộ để tải thông số{{else}}Offline{{end}}</div>
+      {{end}}
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="explore_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🧭 Xả lực</button></form>
+        <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="retreat_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="danger mini" type="submit">🏃 Rút lui</button></form>
+        <form method="post" action="/ev/tyloo" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px" title="Hoàn Linh Tiên Lộ"><button class="sec mini" type="submit" title="Dùng Hoàn Linh Tiên Lộ">💊</button></form>
+        <form method="post" action="/ev/tyloo" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_look_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px" title="Thông Thiên Tư Nam"><button class="sec mini" type="submit" title="Dùng Thông Thiên Tư Nam">🧭</button></form>
+        {{end}}
+        <form method="post" action="/ev/tyloo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

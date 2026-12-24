@@ -1,0 +1,493 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091219">
+<title>Bảo vệ tài khoản · Kiểm tra gPassport &amp; Đổi mật khẩu nhanh</title>
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--tm-bg);color:var(--tm-ink);font:14px/1.5 var(--tm-font);--muted:var(--tm-sub);--line:var(--tm-line);--mint:var(--tm-mint);--gold:var(--tm-gold);--rose:var(--tm-danger);--sky:var(--tm-sky);color-scheme:dark}
+main{max-width:1520px;margin:auto;padding:18px 24px 28px}
+header,.row,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.bar{justify-content:space-between}
+header{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+a{color:var(--mint);text-decoration:none}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,2.4vw,26px);letter-spacing:-.4px;font-weight:650}
+h2{font-size:17px;font-weight:600}
+small,.muted{color:var(--muted)}
+.eyebrow{color:var(--mint);font-size:11px;letter-spacing:1.8px;font-weight:700}
+button,input,select{font:inherit;color:inherit;background:var(--tm-surface-2);border:1px solid var(--tm-line-strong);border-radius:8px;min-height:36px;padding:6px 12px;transition:background .15s,border-color .15s,color .15s}
+input,select{background:var(--tm-sunk)}
+button,select,input[type=checkbox],input[type=radio]{cursor:pointer}
+button:hover:not(:disabled){background:var(--tm-surface-3);border-color:#517287}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--mint);color:var(--tm-mint-ink);font-weight:650;border-color:var(--mint)}
+button.primary:hover:not(:disabled){background:var(--tm-mint-hi);border-color:var(--tm-mint-hi)}
+button.warn{background:var(--tm-gold-bg);color:var(--gold);border-color:var(--tm-gold-line);font-weight:600}
+button.warn:hover:not(:disabled){background:#3d3018;border-color:var(--gold)}
+button.danger{background:var(--tm-danger-bg);color:var(--rose);border-color:var(--tm-danger-line);font-weight:600}
+button.danger:hover:not(:disabled){background:#472830;border-color:#8a4b54}
+input[type=checkbox]{accent-color:var(--mint);width:16px;min-height:16px;margin:0}
+.strip,.card{background:var(--tm-surface);border:1px solid var(--line);border-radius:12px;padding:15px}
+.strip{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.strip b{color:var(--mint);font-size:20px;padding-right:6px;font-variant-numeric:tabular-nums}
+.strip b.bad{color:var(--rose)}
+.strip b.gold{color:var(--gold)}
+.note{background:var(--tm-surface);border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#cfe2e8;line-height:1.55}
+.note b{color:var(--mint)}
+.alert-banner{background:var(--tm-danger-bg);border:1px solid var(--tm-danger-line);border-left:4px solid var(--rose);border-radius:10px;padding:12px 15px;margin-bottom:14px;color:#ffd4d0}
+.alert-banner[hidden]{display:none}
+.alert-banner h3{color:var(--rose);font-size:15px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:14px}
+.table{overflow:auto;max-height:60vh;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{position:sticky;top:0;background:var(--tm-surface-2);color:var(--muted);font-weight:600;font-size:12px}
+tr:hover td{background:var(--tm-surface-3)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.bok{background:var(--tm-mint-bg);color:var(--mint);border:1px solid var(--tm-mint-line)}
+.bbad{background:var(--tm-danger-bg);color:var(--rose);border:1px solid var(--tm-danger-line)}
+.bwarn{background:var(--tm-gold-bg);color:var(--gold);border:1px solid var(--tm-gold-line)}
+.bmut{background:var(--tm-surface-2);color:var(--muted);border:1px solid var(--line)}
+.btv{background:#122b3e;color:var(--sky);border:1px solid #2b5a7d}
+.bclone{background:#251f38;color:#d0b8ff;border:1px solid #52427a}
+.log-err{color:var(--rose)}.log-ok{color:var(--mint)}.log-warn{color:var(--gold)}.log-info{color:#cfe2e8}
+.modal-bg{position:fixed;inset:0;background:rgba(5,10,14,.78);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
+.modal-bg[hidden]{display:none}
+.modal{background:var(--tm-surface);border:1px solid var(--tm-gold-line);border-radius:14px;max-width:500px;width:100%;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h3{color:var(--gold);font-size:17px;margin-bottom:8px}
+.modal p{color:#cfe2e8;font-size:13.5px;line-height:1.55;margin:0 0 12px}
+.modal .step-box{background:var(--tm-sunk);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:10px 0 14px}
+.modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}main{padding:14px}}
+</style></head><body><main>
+<header>
+  <div><div class="eyebrow">PHÚC ĐỊA · BẢO MẬT FUNTAP</div><h1>Bảo vệ tài khoản — Quét gPassport &amp; Đổi mật khẩu nhanh</h1></div>
+  <nav class="tm-nav">
+    <a href="/phucdia">Bảng tài khoản</a>
+    <a href="/su-kien">Sự kiện</a>
+    <a href="/thi-dau-bang">Thi Đấu Bang</a>
+    <a href="/thienma?multi=1">Thiên Ma</a>
+    <a href="/bao-mat" class="active">Bảo mật</a>
+    <button id="btnReload">↻ Tải lại</button>
+  </nav>
+</header>
+
+<div class="note">
+  <b>Chế độ an toàn:</b>
+  • <b>Quét đăng nhập</b> chỉ gửi HTTP tới máy chủ xác thực Funtap (<code>gpassport.slfuntap.com</code>), <b>KHÔNG kết nối WebSocket game, KHÔNG đá phiên đang chơi</b>.<br>
+  • <b>Đổi mật khẩu nhanh</b> gọi thẳng API chính thức <code>/center/changePwd</code> (mã hóa RSA), sau khi thành công sẽ <b>tự động cập nhật DB <code>phucdia-local.dat</code></b> và tạo file tải về để cất giữ.<br>
+  • <i>Lưu ý:</i> Hệ thống Funtap không trả IP đăng nhập của thiết bị lạ về client; mục <b>Liên kết</b> giúp phát hiện sớm nếu acc bị gắn Facebook / Google / Email lạ.
+</div>
+
+<div id="alertBanner" class="alert-banner" hidden>
+  <div class="bar">
+    <h3>🚨 CẢNH BÁO KHẨN: Phát hiện tài khoản bị đổi / sai mật khẩu!</h3>
+    <button id="btnAckAlerts" class="danger">✓ Đã xem cảnh báo</button>
+  </div>
+  <div id="alertList" style="margin-top:6px;font-size:13px;line-height:1.6"></div>
+</div>
+
+<div class="strip">
+  <span><b id="stTotal">0</b>tổng TK</span>
+  <span><b id="stOk">0</b>đăng nhập OK</span>
+  <span><b id="stWrong" class="bad">0</b>SAI MK / BỊ ĐỔI</span>
+  <span><b id="stBind" class="gold">0</b>có liên kết</span>
+  <span id="stProg" class="muted"></span>
+  <div class="row" style="margin-left:auto">
+    <label class="row">Quét ngầm (giây) <input id="inWatchSec" type="number" min="60" max="3600" value="300" style="width:78px"></label>
+    <label class="row"><input id="chkDesktopAlert" type="checkbox" checked> Popup + chuông Windows</label>
+    <label class="row"><input id="chkBinds" type="checkbox"> Kèm kiểm tra liên kết</label>
+    <button id="btnWatchStart" class="primary">🛡 Bật canh ngầm (kể cả offline)</button>
+    <button id="btnWatchStop" class="danger" hidden>🛡 Đang canh ngầm · Bấm Tắt</button>
+    <button id="btnScanAll">🔍 Quét ngay</button>
+    <button id="btnScanSel">🔍 Quét đã chọn</button>
+    <button id="btnChangePwd" class="warn">🔑 Đổi mật khẩu nhanh</button>
+    <a id="btnExport" href="/bao-mat/api?download=changed" hidden><button type="button" class="primary">⬇ Tải MK mới (<span id="stChanged">0</span>)</button></a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="bar">
+    <h2>📱 Cảnh báo về điện thoại (tự động gửi khi phát hiện đổi mật khẩu)</h2>
+    <div class="row">
+      <button id="btnSavePhone" class="primary">💾 Lưu cấu hình điện thoại</button>
+      <button id="btnTestPhone" class="warn">🔔 Gửi thử về điện thoại</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label style="flex:1;min-width:220px"><small class="muted">ntfy.sh (Nhanh nhất: cài app <b>ntfy</b>, nhập tên kênh bí mật)</small><br><input id="inNtfy" type="text" placeholder="vd: tytd-baomat-83921" style="width:100%;margin-top:4px"></label>
+    <label style="flex:1;min-width:220px"><small class="muted">Telegram Bot Token (tùy chọn)</small><br><input id="inTgToken" type="password" placeholder="123456:ABC-..." style="width:100%;margin-top:4px"></label>
+    <label style="flex:0.7;min-width:150px"><small class="muted">Telegram Chat ID</small><br><input id="inTgChat" type="text" placeholder="vd: 787613537" style="width:100%;margin-top:4px"></label>
+    <label style="flex:1.2;min-width:240px"><small class="muted">Discord Webhook URL (tùy chọn)</small><br><input id="inDiscord" type="text" placeholder="https://discord.com/api/webhooks/..." style="width:100%;margin-top:4px"></label>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:14px;border-left:3px solid var(--gold)">
+  <div class="bar">
+    <h2>🛡️ Khóa tự vệ dự phòng (tự động đổi sang Mật khẩu dự phòng khi bị đổi MK hàng loạt)</h2>
+    <div class="row">
+      <small id="stPanic" class="muted"></small>
+      <button id="btnSavePanic" class="warn">💾 Lưu khóa tự vệ</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="row"><input id="chkPanicEnabled" type="checkbox"> <b>Bật khóa tự vệ tự động</b></label>
+    <label class="row">Ngưỡng kích hoạt <input id="inPanicThreshold" type="number" min="2" max="50" value="5" style="width:72px"> acc mới bị đổi MK</label>
+    <label class="row" style="flex:1;min-width:260px">Mật khẩu dự phòng
+      <input id="inBackupPwd" type="password" placeholder="Nhập MK dự phòng (6–20 ký tự)" style="flex:1;min-width:170px">
+      <button id="btnToggleBackupPwd" type="button" title="Hiện/ẩn mật khẩu">👁</button>
+    </label>
+  </div>
+  <small class="muted" style="display:block;margin-top:6px">Chỉ đếm các acc <b>mới phát hiện bị đổi mật khẩu</b> (bỏ qua acc sai MK sẵn từ lần quét đầu). Khi chạm ngưỡng, bot tự động đổi <b>toàn bộ acc còn lại đang OK</b> sang Mật khẩu dự phòng, cập nhật DB và gửi cảnh báo ngay.</small>
+</div>
+
+<div class="card" style="margin-bottom:14px;border-left:3px solid var(--sky)">
+  <div class="bar">
+    <h2>🌐 Chống chặn IP (Quét nhỏ giọt · Quét mồi · Tự phanh · Xoay Proxy)</h2>
+    <div class="row">
+      <small id="stAntiBan" class="muted"></small>
+      <button id="btnSaveAntiBan" class="primary">💾 Lưu chống chặn IP</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="row"><input id="chkSkipWrong" type="checkbox" checked> Bỏ qua acc đã sai MK (-900209) khi quét ngầm</label>
+    <label class="row"><input id="chkCanary" type="checkbox" checked> Quét mồi (TV + 10 Clone/vòng · quét đủ mỗi 4 vòng)</label>
+    <label class="row">Giãn cách mỗi acc <input id="inDelayMs" type="number" min="200" max="15000" value="1500" style="width:86px"> ms (+jitter)</label>
+  </div>
+  <div style="margin-top:10px">
+    <small class="muted">Danh sách Proxy xoay vòng (tùy chọn — mỗi dòng 1 proxy: <code>ip:port:user:pass</code>, <code>http://...</code> hoặc <code>socks5://...</code>; để trống = dùng mạng trực tiếp):</small>
+    <textarea id="inProxies" rows="3" placeholder="vd: 103.1.2.3:8080:user:pass" style="width:100%;margin-top:5px;background:var(--tm-sunk);color:var(--tm-ink);border:1px solid var(--tm-line-strong);border-radius:8px;padding:8px 10px;font:13px/1.45 var(--tm-mono,monospace)"></textarea>
+  </div>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <div class="bar">
+      <h2>Danh sách tài khoản</h2>
+      <small id="accCount"></small>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="fStatus">
+        <option value="">Tất cả trạng thái</option>
+        <option value="wrong_pass">⚠ Sai mật khẩu / Đã bị đổi</option>
+        <option value="ok">✓ Đăng nhập OK</option>
+        <option value="has_bind">🔗 Có liên kết (FB/GG/Email)</option>
+        <option value="error">Lỗi mạng</option>
+        <option value="unchecked">Chưa quét</option>
+      </select>
+      <select id="fRole">
+        <option value="">Tất cả vai trò</option>
+        <option value="tv">Thành viên</option>
+        <option value="clone">Clone</option>
+      </select>
+      <select id="fGroup">
+        <option value="">Tất cả nhóm</option>
+      </select>
+      <input id="fSearch" type="search" placeholder="Tìm tên nhân vật / tên đăng nhập" style="flex:1;min-width:150px">
+      <button id="btnSelOk">Chọn tất cả acc OK</button>
+    </div>
+    <div class="table">
+      <table>
+        <thead><tr>
+          <th><input id="chkAll" type="checkbox"></th>
+          <th>Nhân vật / Tài khoản</th>
+          <th>Vai trò / Nhóm</th>
+          <th>Kiểm tra gPassport</th>
+          <th>Liên kết</th>
+          <th>Đổi mật khẩu</th>
+        </tr></thead>
+        <tbody id="accBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="bar"><h2>Nhật ký bảo mật</h2><small id="logMeta"></small></div>
+    <div class="table" style="max-height:60vh">
+      <table>
+        <thead><tr><th>Giờ VN</th><th>Tài khoản</th><th>Nội dung</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</main>
+
+<div id="pwdModal" class="modal-bg" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>🔑 Đổi mật khẩu nhanh (<span id="pwdCount">0</span> tài khoản)</h3>
+    <div id="pwdStep1">
+      <p>Hệ thống sẽ đổi mật khẩu trực tiếp trên Funtap và <b>tự động cập nhật DB <code>phucdia-local.dat</code></b> ngay sau mỗi acc thành công.</p>
+      <div class="step-box">
+        <label class="row" style="margin-bottom:8px">
+          <input type="radio" name="pwdMode" value="same" checked>
+          <span><b>Đặt chung 1 mật khẩu mới</b> cho các acc đã chọn</span>
+        </label>
+        <input id="inNewPwd" type="text" placeholder="Nhập mật khẩu mới (6–20 ký tự, nên gồm chữ + số)" style="width:100%;margin-bottom:10px">
+        <label class="row">
+          <input type="radio" name="pwdMode" value="random">
+          <span><b>Tự sinh mật khẩu mạnh ngẫu nhiên</b> (12 ký tự, mỗi acc 1 mật khẩu riêng)</span>
+        </label>
+      </div>
+      <div class="actions">
+        <button id="pwdCancel1">Hủy</button>
+        <button id="pwdNext" class="warn">Tiếp tục xác minh (1/2) →</button>
+      </div>
+    </div>
+    <div id="pwdStep2" hidden>
+      <p id="pwdSummary"></p>
+      <label class="row step-box">
+        <input id="pwdChk" type="checkbox">
+        <span>Tôi xác nhận đổi mật khẩu trên Funtap và cập nhật DB ngay bây giờ</span>
+      </label>
+      <div class="actions">
+        <button id="pwdBack">← Quay lại</button>
+        <button id="pwdCancel2">Hủy</button>
+        <button id="pwdConfirm" class="danger" disabled>✓ Xác nhận ĐỔI MẬT KHẨU (2/2)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id)
+const fmtTime=t=>t?new Date(t).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}):'—'
+const headers={'X-AG':'1','Content-Type':'application/json'}
+let state=null, selected=new Set(), lastAlertCount=0
+
+function playAlertBeep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)()
+    ;[0,0.22,0.44].forEach(delay=>{
+      const o=ctx.createOscillator(), g=ctx.createGain()
+      o.type='sine'; o.frequency.value=980
+      g.gain.value=0.18
+      o.connect(g); g.connect(ctx.destination)
+      o.start(ctx.currentTime+delay); o.stop(ctx.currentTime+delay+0.16)
+    })
+  }catch(_){}
+}
+
+async function api(method, body){
+  const res=await fetch('/bao-mat/api',{method,headers,body:body?JSON.stringify(body):undefined})
+  if(!res.ok) throw new Error(await res.text())
+  return res.json()
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+function filteredAccounts(){
+  if(!state) return []
+  const fs=$('fStatus').value, fr=$('fRole').value, fg=$('fGroup').value, q=$('fSearch').value.trim().toLowerCase()
+  return (state.accounts||[]).filter(a=>{
+    if(fs==='wrong_pass' && a.checkStatus!=='wrong_pass') return false
+    if(fs==='ok' && a.checkStatus!=='ok') return false
+    if(fs==='error' && a.checkStatus!=='error') return false
+    if(fs==='unchecked' && a.checkStatus) return false
+    if(fs==='has_bind' && !(a.binds&&a.binds.length)) return false
+    if(fr && a.role!==fr) return false
+    if(fg && a.groupId!==fg) return false
+    if(q && !(a.name||'').toLowerCase().includes(q) && !(a.username||'').toLowerCase().includes(q) && !(a.groupName||'').toLowerCase().includes(q)) return false
+    return true
+  })
+}
+
+function statusBadge(s){
+  if(s==='ok') return '<span class="badge bok">OK</span>'
+  if(s==='wrong_pass') return '<span class="badge bbad">SAI MK / BỊ ĐỔI</span>'
+  if(s==='error') return '<span class="badge bwarn">Lỗi mạng</span>'
+  return '<span class="badge bmut">Chưa quét</span>'
+}
+
+function render(){
+  if(!state) return
+  const accs=state.accounts||[]
+  const aliveIds=new Set(accs.map(a=>a.id))
+  for(const id of [...selected]){ if(!aliveIds.has(id)) selected.delete(id) }
+  const fGroupEl=$('fGroup'), prevGrp=fGroupEl.value
+  const grps=state.groups||[]
+  fGroupEl.innerHTML='<option value="">Tất cả nhóm ('+accs.length+')</option>'+grps.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} (${g.count})</option>`).join('')
+  if(grps.some(g=>g.id===prevGrp)) fGroupEl.value=prevGrp
+  $('stTotal').textContent=accs.length
+  $('stOk').textContent=state.okCount||0
+  $('stWrong').textContent=state.wrongCount||0
+  $('stBind').textContent=state.bindCount||0
+  const busy=state.scanning||state.changing
+  $('stProg').textContent=busy
+    ? `${state.scanning?'Đang quét':'Đang đổi MK'}: ${state.done||0}/${state.total||0}…`
+    : (state.lastScanAt?`Lần quét gần nhất: ${fmtTime(state.lastScanAt)}`:'')
+  $('btnWatchStart').hidden=!!state.watchRunning
+  $('btnWatchStop').hidden=!state.watchRunning
+  if(document.activeElement!==$('inWatchSec')) $('inWatchSec').value=state.intervalSec||300
+  $('chkDesktopAlert').checked=!!state.desktopAlert
+  $('chkBinds').checked=!!state.checkBinds
+  if(document.activeElement!==$('inNtfy')) $('inNtfy').value=state.ntfyTopic||''
+  if(document.activeElement!==$('inTgToken')) $('inTgToken').value=state.telegramToken||''
+  if(document.activeElement!==$('inTgChat')) $('inTgChat').value=state.telegramChatId||''
+  if(document.activeElement!==$('inDiscord')) $('inDiscord').value=state.discordWebhook||''
+  $('chkPanicEnabled').checked=!!state.panicEnabled
+  if(document.activeElement!==$('inPanicThreshold')) $('inPanicThreshold').value=state.panicThreshold||5
+  if(document.activeElement!==$('inBackupPwd')) $('inBackupPwd').value=state.backupPassword||''
+  const pCnt=state.panicNewWrongCount||0, pThr=state.panicThreshold||5
+  $('stPanic').innerHTML=state.panicEnabled
+    ? `<span class="badge bwarn">ĐANG BẬT · ${pCnt}/${pThr} acc mới bị đổi</span>${state.panicTriggeredAt?' · kích hoạt lúc '+fmtTime(state.panicTriggeredAt):''}`
+    : '<span class="badge bmut">Đang TẮT</span>'
+  $('chkSkipWrong').checked=!!state.skipKnownWrong
+  $('chkCanary').checked=!!state.canaryMode
+  if(document.activeElement!==$('inDelayMs')) $('inDelayMs').value=state.delayMs||1500
+  if(document.activeElement!==$('inProxies')) $('inProxies').value=(state.proxies||[]).join('\n')
+  const pLen=(state.proxies||[]).length
+  $('stAntiBan').innerHTML=state.cooldownUntil
+    ? `<span class="badge bbad">Đang nghỉ phanh tới ${fmtTime(state.cooldownUntil)}</span>`
+    : `<span class="badge bok">${pLen?pLen+' proxy xoay vòng':'Mạng trực tiếp · nhỏ giọt'}</span>`
+  $('btnScanAll').disabled=busy
+  $('btnScanSel').disabled=busy
+  $('btnChangePwd').disabled=busy
+
+  const alerts=state.alerts||[]
+  $('alertBanner').hidden=alerts.length===0
+  if(alerts.length>0){
+    $('alertList').innerHTML=alerts.map(a=>`• <b>${esc(a.name)}</b> (<code>${esc(a.username)}</code> · SV ${a.server}) — ${esc(a.message)} <small class="muted">[${fmtTime(a.at)}]</small>`).join('<br>')
+    if(alerts.length>lastAlertCount) playAlertBeep()
+  }
+  lastAlertCount=alerts.length
+  const chg=state.changedCount||0
+  $('stChanged').textContent=chg
+  $('btnExport').hidden=chg===0
+
+  const vis=filteredAccounts()
+  $('accCount').textContent=`${vis.length}/${accs.length} TK · đã chọn ${selected.size}`
+  $('accBody').innerHTML=vis.map(a=>`<tr>
+    <td><input type="checkbox" class="achk" data-id="${esc(a.id)}" ${selected.has(a.id)?'checked':''}></td>
+    <td><strong>${esc(a.name)}</strong><br><small class="muted">${esc(a.username)} · SV ${a.server}${a.online?' · <span style="color:var(--mint)">Đang treo</span>':''}</small></td>
+    <td>${a.role==='clone'?'<span class="badge bclone">Clone</span>':'<span class="badge btv">Thành viên</span>'}${a.groupName?'<br><span class="badge bmut" style="margin-top:4px">'+esc(a.groupName)+'</span>':''}</td>
+    <td>${statusBadge(a.checkStatus)}${a.checkMsg?'<br><small class="muted">'+esc(a.checkMsg)+'</small>':''}${a.checkedAt?'<br><small class="muted">'+fmtTime(a.checkedAt)+'</small>':''}</td>
+    <td>${a.binds&&a.binds.length?a.binds.map(b=>'<span class="badge bwarn">'+esc(b)+'</span>').join(' '):'<span class="muted">—</span>'}</td>
+    <td>${a.lastChangeMsg?`<small>${esc(a.lastChangeMsg)}</small><br><small class="muted">${fmtTime(a.lastChangeAt)}</small>`:'<span class="muted">—</span>'}</td>
+  </tr>`).join('')
+  document.querySelectorAll('.achk').forEach(el=>el.onchange=()=>{el.checked?selected.add(el.dataset.id):selected.delete(el.dataset.id); $('accCount').textContent=`${vis.length}/${accs.length} TK · đã chọn ${selected.size}`})
+
+  const logs=state.logs||[]
+  $('logMeta').textContent=`${logs.length} dòng`
+  $('logBody').innerHTML=logs.map(l=>`<tr>
+    <td>${fmtTime(l.at)}</td>
+    <td>${esc(l.account)}</td>
+    <td class="log-${esc(l.level||'info')}">${esc(l.message)}</td>
+  </tr>`).join('')
+}
+
+async function refresh(){
+  try{ state=await api('GET'); render() }catch(e){ console.error(e) }
+}
+$('btnReload').onclick=refresh
+$('fStatus').onchange=$('fRole').onchange=$('fGroup').onchange=$('fSearch').oninput=render
+$('chkAll').onchange=()=>{
+  const vis=filteredAccounts()
+  if($('chkAll').checked) vis.forEach(a=>selected.add(a.id)); else vis.forEach(a=>selected.delete(a.id))
+  render()
+}
+$('btnSelOk').onclick=()=>{
+  if(!state) return
+  selected.clear()
+  ;(state.accounts||[]).filter(a=>a.checkStatus==='ok').forEach(a=>selected.add(a.id))
+  render()
+}
+const saveGuardCfg=()=>api('POST',{
+  action:'config',
+  intervalSec:+$('inWatchSec').value||300,
+  desktopAlert:$('chkDesktopAlert').checked,
+  checkBinds:$('chkBinds').checked,
+  ntfyTopic:$('inNtfy').value.trim(),
+  telegramToken:$('inTgToken').value.trim(),
+  telegramChatId:$('inTgChat').value.trim(),
+  discordWebhook:$('inDiscord').value.trim(),
+  panicEnabled:$('chkPanicEnabled').checked,
+  panicThreshold:+$('inPanicThreshold').value||5,
+  backupPassword:$('inBackupPwd').value.trim(),
+  skipKnownWrong:$('chkSkipWrong').checked,
+  canaryMode:$('chkCanary').checked,
+  delayMs:+$('inDelayMs').value||1500,
+  proxiesText:$('inProxies').value
+})
+$('inWatchSec').onchange=$('chkDesktopAlert').onchange=$('chkBinds').onchange=saveGuardCfg
+$('btnSaveAntiBan').onclick=async()=>{ await saveGuardCfg(); alert('Đã lưu cấu hình chống chặn IP!'); refresh() }
+$('btnToggleBackupPwd').onclick=()=>{
+  const el=$('inBackupPwd')
+  el.type=el.type==='password'?'text':'password'
+}
+$('btnSavePanic').onclick=async()=>{
+  const en=$('chkPanicEnabled').checked
+  const pwd=$('inBackupPwd').value.trim()
+  if(en && (pwd.length<6 || pwd.length>20)){
+    alert('Hãy nhập Mật khẩu dự phòng từ 6 đến 20 ký tự trước khi bật khóa tự vệ!'); return
+  }
+  try{
+    await saveGuardCfg()
+    alert(en?`Đã BẬT khóa tự vệ (ngưỡng ${+$('inPanicThreshold').value||5} acc mới bị đổi MK)!`:'Đã lưu (Khóa tự vệ đang TẮT)')
+    refresh()
+  }catch(e){ alert('Lỗi: '+e.message) }
+}
+$('btnSavePhone').onclick=async()=>{ await saveGuardCfg(); alert('Đã lưu cấu hình cảnh báo điện thoại!'); refresh() }
+$('btnTestPhone').onclick=async()=>{
+  try{
+    await saveGuardCfg()
+    const r=await api('POST',{action:'test_phone'})
+    if(r.ok) alert('Đã gửi thử thành công qua: '+(r.sent||[]).join(', '))
+    else alert('Gửi thử thất bại: '+(r.errors||[]).join(' | '))
+    refresh()
+  }catch(e){ alert('Lỗi: '+e.message) }
+}
+$('btnWatchStart').onclick=async()=>{ await api('POST',{action:'start_watch'}); refresh() }
+$('btnWatchStop').onclick=async()=>{ await api('POST',{action:'stop_watch'}); refresh() }
+$('btnAckAlerts').onclick=async()=>{ await api('POST',{action:'ack_alerts'}); refresh() }
+$('btnScanAll').onclick=async()=>{
+  await api('POST',{action:'scan',ids:[],checkBinds:$('chkBinds').checked})
+  refresh()
+}
+$('btnScanSel').onclick=async()=>{
+  if(!selected.size){ alert('Hãy tích chọn ít nhất 1 tài khoản để quét'); return }
+  await api('POST',{action:'scan',ids:[...selected],checkBinds:$('chkBinds').checked})
+  refresh()
+}
+
+const closePwdModal=()=>{
+  $('pwdModal').hidden=true
+  $('pwdStep1').hidden=false
+  $('pwdStep2').hidden=true
+  $('pwdChk').checked=false
+  $('pwdConfirm').disabled=true
+}
+$('btnChangePwd').onclick=()=>{
+  if(!selected.size){ alert('Hãy tích chọn ít nhất 1 tài khoản muốn đổi mật khẩu'); return }
+  $('pwdCount').textContent=selected.size
+  closePwdModal()
+  $('pwdModal').hidden=false
+}
+$('pwdCancel1').onclick=$('pwdCancel2').onclick=closePwdModal
+$('pwdModal').onclick=e=>{ if(e.target===$('pwdModal')) closePwdModal() }
+$('pwdNext').onclick=()=>{
+  const mode=document.querySelector('input[name="pwdMode"]:checked').value
+  const pwd=$('inNewPwd').value.trim()
+  if(mode==='same' && (pwd.length<6 || pwd.length>20)){
+    alert('Mật khẩu mới phải từ 6 đến 20 ký tự!'); return
+  }
+  $('pwdSummary').innerHTML=mode==='random'
+    ? `<b>Xác minh lần 2/2:</b> Sẽ tự sinh <b>mật khẩu mạnh ngẫu nhiên riêng</b> cho <b>${selected.size}</b> tài khoản, đổi trên Funtap và cập nhật DB. Sau khi xong nhớ bấm nút <b>Tải danh sách MK mới</b> để lưu lại.`
+    : `<b>Xác minh lần 2/2:</b> Sẽ đổi mật khẩu của <b>${selected.size}</b> tài khoản sang cùng mật khẩu mới (<code>${esc(pwd)}</code>) trên Funtap và cập nhật DB.`
+  $('pwdStep1').hidden=true
+  $('pwdStep2').hidden=false
+}
+$('pwdBack').onclick=()=>{ $('pwdStep2').hidden=true; $('pwdStep1').hidden=false; $('pwdChk').checked=false; $('pwdConfirm').disabled=true }
+$('pwdChk').onchange=()=>{ $('pwdConfirm').disabled=!$('pwdChk').checked }
+$('pwdConfirm').onclick=async()=>{
+  if(!$('pwdChk').checked) return
+  const mode=document.querySelector('input[name="pwdMode"]:checked').value
+  const pwd=$('inNewPwd').value.trim()
+  try{
+    await api('POST',{action:'change_pwd',ids:[...selected],mode,newPassword:mode==='same'?pwd:''})
+    closePwdModal()
+    refresh()
+  }catch(e){ alert('Lỗi: '+e.message) }
+}
+
+refresh()
+setInterval(()=>{ if(!document.hidden) refresh() }, 2500)
+</script></body></html>

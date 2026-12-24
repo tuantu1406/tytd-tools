@@ -1,0 +1,394 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091219"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2378e2c0%27/%3E%3Cpath d=%27M7 16l6 6 12-12%27 stroke=%27%23091219%27 stroke-width=%274%27 fill=%27none%27/%3E%3C/svg%3E"><title>Đồng bộ sự kiện · Phúc Địa</title><link rel="stylesheet" href="/static/theme.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b111a;color:#e9f1f8;font:14px/1.55 "Segoe UI",sans-serif;--muted:#9aacc1;--line:#263649;--mint:#79e2bf;color-scheme:dark}main{max-width:1550px;margin:auto;padding:20px 3vw}header,.row,.bar,nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header,.bar{justify-content:space-between}header{margin-bottom:22px}a{color:var(--mint);text-decoration:none}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,31px);letter-spacing:-.7px}h2{font-size:21px}small,p,.muted{color:var(--muted)}small{font-size:12px}strong{font-weight:600}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:2px;font-weight:700}button,input,select{font:inherit;color:inherit;background:#192739;border:1px solid #32465c;border-radius:8px;min-height:38px;max-width:100%;padding:7px 12px}button,select,input[type=checkbox]{cursor:pointer}button:hover:not(:disabled),button[aria-pressed=true]{background:#1b3a39;color:#a7f7da;border-color:#46977e}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--mint);color:#062b22;font-weight:650}input[type=checkbox]{accent-color:var(--mint);width:17px;min-height:16px;margin:0}input[type=search]{flex:1;min-width:125px}.layout{display:grid;grid-template-columns:minmax(300px,32%) minmax(0,1fr);gap:18px;margin-top:16px}aside,article,.strip{background:#111c29;border:1px solid var(--line);border-radius:14px;min-width:0}aside{padding:14px;align-self:start;position:sticky;top:8px}article{padding:20px}.strip{padding:14px 18px;display:flex;gap:25px;flex-wrap:wrap;align-items:center}.strip span{color:var(--muted)}.strip b{color:var(--mint);font-size:21px;font-variant-numeric:tabular-nums;padding-right:6px}#stamp{margin-left:auto}nav{gap:6px;margin:12px 0}nav button{font-size:13px;padding:6px 9px;min-height:32px}#cards{max-height:calc(100vh - 336px);min-height:220px;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:6px}#cards button{width:100%;text-align:left;flex:none;padding:10px;background:#142131;border:1px solid transparent;overflow-wrap:anywhere}#cards button[aria-pressed=true]{background:#14322f;border-color:#4eaa8b}#cards small{display:block;margin-top:3px}.phase{font-size:12px;font-weight:600;color:#ffce83}.active{color:var(--mint)}.reward{color:#c3a6ff}#filters{margin:17px 0 12px;gap:7px}#controls{margin:16px 0 10px;padding:15px 0;gap:8px;border-block:1px solid var(--line)}#controls button{font-weight:600}#controls .play{color:#ffcf85}#controls .stop{color:#ffa5a5}.table{overflow:auto;margin-top:12px;max-height:52vh}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}th{position:sticky;top:0;background:#182638;color:var(--muted);font-weight:500}td:nth-child(2){min-width:120px}td:last-child{min-width:180px;max-width:370px}tr:hover{background:#182637}#result{color:var(--mint);font-size:13px;overflow-wrap:anywhere}#data{margin-top:10px}#error{color:#ffb8a4}#hint{font-size:13px;margin-top:6px}.tag{display:inline-block;background:#253550;padding:2px 7px;border-radius:7px;color:#c8d9f9;font-size:12px}#empty{padding:35px 14px;text-align:center}#eventTitle{overflow-wrap:anywhere}button:focus-visible,a:focus-visible{outline:2px solid var(--mint)}[hidden]{display:none!important}@media(max-width:830px){main{padding:13px}.layout{grid-template-columns:1fr}aside{position:static}article{padding:13px}#cards{min-height:96px;max-height:245px}.strip{gap:10px 16px}#stamp{margin:0}select{flex:1;min-width:112px}header{margin-bottom:12px}.table{max-height:58vh}}
+.strip{margin-bottom:12px}.dash{display:flex;flex-wrap:wrap;gap:10px}.dash details{flex:1 1 260px;padding:10px 15px;background:#111c29;border:1px solid var(--line);border-radius:10px;min-width:0}.dash details[open]{flex-basis:100%}summary{cursor:pointer;font-weight:600}summary span{color:var(--mint)}details[open]>summary{margin-bottom:12px}#bulkTypes,#disconnected{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));max-height:220px;overflow:auto;margin:10px 0;gap:6px}#bulkTypes label,#disconnected>div{padding:8px;background:#192739;border-radius:7px;flex-wrap:nowrap}#disconnected>div{justify-content:space-between;overflow-wrap:anywhere}#bulkTypes label{cursor:pointer}#bulkTypes label:has(:checked){background:#183931;color:#a7f7da}#entries td:first-child{white-space:nowrap}#entries .bad td:last-child,#caution{color:#ffbb96}#entries td:last-child{color:var(--mint)}dialog{background:#142131;color:#e9f1f8;border:1px solid #41576e;border-radius:16px;width:min(430px,94vw);padding:24px}dialog::backdrop{background:#020813bf}dialog .row{justify-content:flex-end}dialog h2{margin:10px 0}#caution{margin:16px 0;white-space:pre-line}#jobList>div{padding:8px;border-bottom:1px solid var(--line)}#jobState{margin-top:8px}#jobList{margin:10px 0}#queueBox{background:#111c29}#controls select{max-width:100%}#journal .table{max-height:35vh}#error{overflow-wrap:anywhere}#queueBox summary,#journal summary,#offline summary{min-height:25px}@media(max-width:560px){#bulkTypes,#disconnected{grid-template-columns:1fr}#controls>*{flex:1 1 140px}#controls select{flex-basis:100%}#entries td{font-size:12px;padding:6px}#entries td:nth-child(2){min-width:86px}#entries td:last-child{min-width:100px}#entries td:nth-child(3){min-width:82px}.dash details{padding:9px}#jobList{font-size:13px}#cards{max-height:145px}nav{gap:4px}nav button{padding:6px}header .row{gap:8px}header{margin-bottom:9px;gap:4px}.strip{padding:8px 10px;gap:4px 12px}.strip b{font-size:17px}.dash{gap:7px}.dash details{flex-basis:130px}#stamp{font-size:11px}}body{background:var(--tm-bg);color:var(--tm-ink);--muted:var(--tm-sub);--line:var(--tm-line);--mint:var(--tm-mint)}main{max-width:1560px;padding:18px 24px 28px}header{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--tm-line)}h1{font-size:clamp(21px,2.4vw,26px);letter-spacing:-.4px;font-weight:650}.eyebrow{letter-spacing:1.8px}aside,article,.strip,.dash details,#queueBox{background:var(--tm-surface);border-color:var(--tm-line)!important;border-radius:12px}button,input,select{background:var(--tm-surface-2);border-color:var(--tm-line-strong);transition:background .15s,border-color .15s,color .15s}input,select{background:var(--tm-sunk)}button:hover:not(:disabled){background:var(--tm-surface-3);border-color:#517287;color:var(--tm-ink)}button[aria-pressed=true]{background:var(--tm-mint-bg);border-color:var(--tm-mint-line);color:var(--tm-mint)}button.primary{background:var(--tm-mint);border-color:var(--tm-mint);color:var(--tm-mint-ink)}button.primary:hover:not(:disabled){background:var(--tm-mint-hi);color:var(--tm-mint-ink)}button.stop{background:var(--tm-danger-bg);border-color:var(--tm-danger-line);color:var(--tm-danger)}#cards button{background:var(--tm-sunk);border-color:transparent}#cards button:hover{background:var(--tm-surface-2)}#cards button[aria-pressed=true]{background:var(--tm-mint-bg);border-color:var(--tm-mint-line)}th{background:var(--tm-surface-2)}tr:hover td{background:var(--tm-surface-3)}.table{border:1px solid var(--tm-line);border-radius:8px}#bulkTypes label,#disconnected>div{background:var(--tm-sunk);border:1px solid var(--tm-line)}#bulkTypes label:has(:checked){background:var(--tm-mint-bg);border-color:var(--tm-mint-line);color:var(--tm-mint)}.phase,#controls .play{color:var(--tm-gold)}dialog{background:var(--tm-surface);border-color:var(--tm-line-strong);color:var(--tm-ink)}@media(max-width:830px){main{padding:14px}}</style></head><body><main>
+<header><div><div class="eyebrow">PHÚC ĐỊA · LỊCH MÁY CHỦ</div><h1>Đồng bộ sự kiện</h1></div><nav class="tm-nav"><a href="/phucdia">Bảng tài khoản</a><a href="/su-kien" class="active">Sự kiện</a><a href="/thi-dau-bang">Thi Đấu Bang</a><a href="/thienma?multi=1">Thiên Ma</a><button id="reload">↻ Cập nhật</button></nav></header>
+<div class="strip"><span><b id="online">—</b>trực tuyến</span><span><b id="open">—</b>đang mở</span><span><b id="soon">—</b>sắp mở</span><span><b id="end">—</b>trả thưởng</span><small id="stamp">Đang lấy lịch…</small></div>
+<details id="queueBox" style="padding:10px;border:1px solid #385369;border-radius:10px;margin-bottom:12px">
+<summary style="cursor:pointer">Hàng đợi sự kiện · <span id="jobCount"></span></summary>
+<p>Bật chế độ xếp lệnh dưới bảng chọn tài khoản, rồi chọn thao tác ở từng sự kiện. Hàng đợi chạy trên bot kể cả khi đóng tab. Khởi động lại bot sẽ xóa hàng đợi.</p>
+<div id="jobList" style="max-height:220px;overflow:auto"></div>
+<div class="row"><button id="startJobs" class="primary">Chạy hàng đợi</button><button id="stopJobs" class="stop" hidden>Dừng sau lệnh này</button><button id="clearJobs">Xóa hàng đợi</button></div>
+<p id="jobState" role="status"></p><div id="jobLog" style="max-height:220px;overflow:auto"></div></details>
+<div class="dash"><details id="offline"><summary>Ngoại tuyến · <span id="offCount">0</span></summary><div class="row"><button id="joinAll">Kết nối lại tất cả</button><p id="joinState"></p></div><div id="disconnected"></div></details>
+<details id="journal"><summary>Nhật ký trực tiếp · <span id="logCount">0</span></summary><div class="row"><input type="search" id="findLog" placeholder="Nhân vật hoặc sự kiện" aria-label="Tìm trong nhật ký"><label class="row"><input type="checkbox" id="errorsOnly">Chỉ hiện lỗi</label><span id="streamState" class="muted"></span></div>
+<div class="table"><table><thead><tr><th>Giờ VN</th><th>Tài khoản</th><th>Sự kiện</th><th>Kết quả</th></tr></thead><tbody id="entries"></tbody></table></div><button id="moreLog">Xem thêm</button></details></div>
+<dialog id="approve"><form method="dialog"><small>KIỂM TRA TRƯỚC KHI CHẠY</small><h2 id="promptTitle"></h2><p id="totals"></p><div id="caution"></div><div class="row"><button value="no" autofocus>Hủy</button><button class="primary" value="yes">Xác nhận</button></div></form></dialog><div id="error"  role="alert"></div>
+<div class="layout"><aside><div class="row"><input type="search" id="query" placeholder="Tên, mã hoặc ID kỳ" aria-label="Tìm sự kiện"></div><nav id="tabs"></nav><div id="cards"></div></aside>
+<article><div id="empty">Đang đồng bộ lịch từ các tài khoản…</div><div id="content" hidden>
+<div class="bar"><span id="phase" class="phase"></span><span id="kind" class="tag"></span></div>
+<h2 id="eventTitle"></h2><p id="dates"></p><p id="data"></p>
+<div id="live"><div class="row" id="filters"><select id="clan" aria-label="Bang hội"></select><select id="server" aria-label="Máy chủ"></select><input id="who" type="search" placeholder="Tìm nhân vật" aria-label="Tìm nhân vật"></div>
+<div class="bar"><label class="row"><input id="all" type="checkbox">Chọn tất cả đang lọc</label><b id="count"></b></div>
+<label class="row"><input type="checkbox" id="enqueue">Xếp lệnh vào hàng đợi thay vì chạy ngay</label><details id="bulk" style="padding:8px 0"><summary style="cursor:pointer">Xếp nhiều sự kiện cho các tài khoản đã chọn</summary>
+<p>Đánh dấu các loại cần chạy. Mỗi tài khoản chỉ chạy các kỳ đang mở của mình, kể cả khi có nhiều kỳ cùng loại.</p>
+<label class="row"><input type="checkbox" id="wholeFleet">Dùng toàn đội online thay cho nhóm đã chọn</label><div id="bulkTypes" aria-label="Các loại sự kiện"></div>
+<div class="row"><button id="bulkSelect">Chọn tất cả</button><button id="bulkNone">Bỏ chọn</button><button id="bulkGift">Chỉ sự kiện có quà hoặc nhiệm vụ</button><select id="bulkAction" aria-label="Lệnh hàng loạt"><option value="mission">Làm nhiệm vụ</option><option value="welfare">Nhận phúc lợi miễn phí</option><option value="inspect" selected>Đọc tiến độ</option><option value="claim">Nhận mốc, quỹ và điểm danh miễn phí</option><option value="free">Nhận gói 0đ</option><option value="auto">Bật lịch phúc lợi 10 phút</option><option value="stop">Tắt lịch phúc lợi</option></select>
+<button id="bulkAdd">Thêm vào hàng đợi</button></div><p id="bulkMsg" role="status"></p></details>
+<div id="controls"  class="row"></div><p id="result" role="status"></p><p id="hint">Kiểm tra tiến độ trước khi nhận. Lịch phúc lợi chạy mỗi 10 phút trong phiên và dừng khi hết kỳ. Không tự mua lượt.</p>
+<div class="table"><table><thead><tr><th></th><th>Nhân vật</th><th>Bang hội</th><th>Kết quả gần nhất</th></tr></thead><tbody id="members"></tbody></table></div></div></div></article></div></main>
+<script>
+const $=id=>document.getElementById(id),add=(parent,tag,text,cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node}
+const date=t=>t?new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'—'
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d')
+const phases={active:'Đang mở',show:'Sắp mở',reward:'Trả thưởng',book:'Tra cứu'}
+const headers={'X-Hub':'1','Content-Type':'application/json'}
+let catalog=[],byType=new Map(),accounts=new Map(),events=[],tab='active',key='',current=null,selected=new Set(),visible=[],loading=false,last=0
+const friendly={2:'Quà tặng',4:'Quà nạp',8:'Quà nạp đầu',13:'Điểm danh',18:'Quỹ',21:'Quỹ Tây Du',25:'Vòng quay',26:'Quà tự chọn',45:'Hoạt động tuần',100:'Quà trở lại',104:'Quà cá nhân',107:'Điểm danh may mắn'}
+function label(e){return friendly[e.Type]||byType.get(e.Type)?.name||'Hoạt động '+e.Type}
+function token(e){return e.signature||[e.ID,e.Type,e.Child,e.Group,e.Start,e.End].join('/')}
+function bulkTypes(){
+ const old=new Set(Array.from($('bulkTypes').querySelectorAll('input:checked'),i=>+i.value))
+ const box=$('bulkTypes');box.replaceChildren()
+ for(const type of [...new Set(events.filter(e=>e.Phase==='active').map(e=>e.Type))].sort((a,b)=>a-b)){
+ const l=add(box,'label','','row'),x=add(l,'input','');x.type='checkbox';x.value=type;x.checked=old.has(type);add(l,'span',label({Type:type}))
+ }
+}
+function batchGroups(rows,ids){
+ const allowed=new Set(ids),bins=new Map()
+ for(const row of rows){
+ const k=row.Type+'/'+row.Child
+ if(!bins.has(k))bins.set(k,[])
+ const parts=bins.get(k)
+ for(const id of row.Members){
+ if(!allowed.has(id))continue
+ let b=parts.find(x=>!x.map.has(id))
+ if(!b){b={map:new Map(),rows:new Set()};parts.push(b)}
+ b.map.set(id,row);b.rows.add(row)
+ }
+ }
+ const result=[]
+ for(const parts of bins.values())for(const b of parts){
+ const group=[...b.rows].map(e=>({...e,Members:e.Members.filter(id=>b.map.get(id)===e)}))
+ result.push(group.length===1?group[0]:bundles(group)[0])
+ }
+ return result
+}
+function period(e){const {ID,Type,Child,Group,Start,End}=e;return {ID,Type,Child,Group,Start,End}}
+function request(e,ids,action,index=0,target=0){return {Event:period(e),IDs:ids,Action:action,Index:index,Target:String(target||''),Confirm:true,Periods:e.N?Object.fromEntries(ids.map(id=>[id,e.Periods[id]])):undefined}}
+for(const id of ['bulkSelect','bulkNone','bulkGift'])$(id).onclick=()=>{
+ for(const i of $('bulkTypes').querySelectorAll('input'))i.checked=id==='bulkSelect'||id==='bulkGift'&&events.some(e=>e.Type===+i.value&&(e.Missions||e.Welfare||[13,18,21,26,99,107].includes(e.Type)))
+}
+$('bulkAdd').onclick=async()=>{
+ const types=new Set(Array.from($('bulkTypes').querySelectorAll('input:checked'),x=>+x.value))
+ const action=$('bulkAction').value
+ const rows=events.filter(e=>e.Phase==='active'&&types.has(e.Type)&&(action!=='mission'||e.Missions)).map(e=>{
+ if(action!=='auto'&&action!=='stop')return e
+ const busy=new Set(e.Auto||[])
+ return {...e,Members:e.Members.filter(id=>busy.has(id)===(action==='stop'))}
+})
+ const plan=batchGroups(rows,$("wholeFleet").checked?[...accounts.values()].filter(a=>a.Online).map(a=>a.ID):chosen()).filter(e=>e?.Members.length)
+ if(!plan.length){$('bulkMsg').textContent='Chọn tài khoản và sự kiện phù hợp trước.';return}
+ await submit(plan.map(e=>request(e,e.Members,action)))
+ $("wholeFleet").checked=false
+}
+function bundles(rows){
+ const groups=new Map()
+ for(const r of rows){
+  const k=r.Type+'/'+r.Child
+  if(!groups.has(k))groups.set(k,[])
+  groups.get(k).push(r)
+ }
+ const out=[]
+ for(const group of groups.values()){
+  if(group.length<2)continue
+  const Members=group.flatMap(r=>r.Members)
+  if(new Set(Members).size!==Members.length)continue
+  const Periods=Object.create(null),Status=Object.create(null)
+  for(const r of group){
+   const {ID,Type,Child,Group,Start,End}=r
+   for(const id of r.Members){
+    Periods[id]={ID,Type,Child,Group,Start,End}
+    Status[id]=r.Status?.[id]||''
+   }
+  }
+  out.push({...group[0],Missions:group.some(r=>r.Missions),Welfare:group.some(r=>r.Welfare),Members,Periods,Status,Auto:group.flatMap(r=>r.Auto||[]),N:group.length,Page:'',signature:group.map(r=>token(r)+'='+[...r.Members].sort().join(',')).sort().join('|')})
+ }
+ return out
+}
+function drawCards(){
+ const query=norm($('query').value.trim()),book=tab==='book'
+ const singles=events.filter(e=>e.Phase===tab)
+ const source=book?catalog:[...bundles(singles),...singles]
+ const rows=source.filter(e=>norm(book?[e.name,e.code,e.type].join(' '):[label(e),e.Type,e.ID,byType.get(e.Type)?.code].join(' ')).includes(query))
+ const getKey=e=>book?'c'+e.idx:token(e)
+ const old=key
+ current=rows.find(x=>getKey(x)===key)||rows[0]||null
+ key=current?getKey(current):''
+ if(old!==key){$("wholeFleet").checked=false;selected.clear();$('clan').value='';$('server').value='';$('who').value='';$('result').textContent=''}
+ const cards=$('cards'),scroll=cards.scrollTop;cards.replaceChildren()
+ for(const e of rows){
+ const b=add(cards,'button','');b.setAttribute('aria-pressed',String(key===getKey(e)))
+ add(b,'strong',book?e.name:label(e))
+ add(b,'small',book?[(e.type||'—'),e.code,e.source].join(' · '):e.N?'Đồng bộ '+e.N+' kỳ · '+e.Members.length+' TK':'#'+e.ID+' · '+e.Members.length+' TK · '+date(tab==='show'?e.Start:tab==='reward'?e.Close:e.End))
+ b.onclick=()=>{key=getKey(e);selected.clear();$('result').textContent='';$('clan').value='';$('server').value='';$('who').value='';drawCards()}
+ }
+ cards.scrollTop=scroll
+ $('empty').hidden=!!current;$('content').hidden=!current
+ if(!current){$('empty').textContent='Không có sự kiện phù hợp. Chọn kỳ khác hoặc tra cứu danh mục.';return}
+ const e=current
+ $('phase').textContent=phases[tab];$('phase').className='phase '+tab
+ $('eventTitle').textContent=book?e.name:label(e)
+ $('kind').textContent='Loại '+((book?e.type:e.Type)||'chưa xác định')
+ $('live').hidden=book
+ if(book){
+ $('dates').textContent=e.code+' · '+e.source
+ const matches=events.filter(r=>r.Type===e.type)
+ $('data').textContent=matches.length?'Kỳ đã thấy trên máy chủ ':'Danh mục gồm sự kiện và hệ thống thường trực. Chưa có kỳ tương ứng trong lịch tài khoản.'
+ for(const r of matches){const b=add($('data'),'button','#'+r.ID+' · '+phases[r.Phase]);b.onclick=()=>{key=token(r);$('query').value='';switchTab(r.Phase)}}
+ return
+ }
+ $('dates').textContent=e.N?'Mỗi tài khoản dùng kỳ riêng theo lịch máy chủ':date(e.Start)+' – '+date(e.End)+' (giờ Việt Nam)'+(e.Close>e.End?' · Trả thưởng đến '+date(e.Close):'')
+ $('data').textContent=e.N?e.N+' kỳ · '+e.Members.length+' tài khoản · Mã kỳ dưới tên nhân vật':'Kỳ #'+e.ID+' · Nhánh '+e.Child+' · Nhóm '+e.Group+' · '+e.Members.length+' tài khoản có lịch'
+ const roster=e.Members.map(id=>accounts.get(id)).filter(Boolean)
+ for(const [name,value,title] of [['clan',m=>m.ClanID,m=>(m.Clan||'Bang')+' · '+m.ClanID],['server',m=>String(m.Server),m=>'S'+m.Server]]){
+ const node=$(name),v=node.value;node.replaceChildren(new Option(name==='clan'?'Mọi bang':'Mọi máy chủ',''))
+ const entries=new Map(roster.filter(m=>value(m)).map(m=>[value(m),title(m)]))
+ for(const [id,text] of entries)node.add(new Option(text,id))
+ if(entries.has(v))node.value=v
+ }
+ drawMembers()
+}
+function switchTab(t){tab=t;for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.tab===t));drawCards()}
+for(const [k,v] of Object.entries(phases)){const b=add($('tabs'),'button',v);b.dataset.tab=k;b.onclick=()=>{key='';switchTab(k)}}
+function drawMembers(){
+ const e=current;if(!e?.Members)return
+ visible=e.Members.map(id=>accounts.get(id)).filter(m=>m&&(!$('clan').value||m.ClanID===$('clan').value)&&(!$('server').value||String(m.Server)===$('server').value)&&norm(m.Name+' '+m.ID).includes(norm($('who').value)))
+ const box=$('members');box.replaceChildren()
+ for(const m of visible){
+ const tr=add(box,'tr',''),c=add(add(tr,'td',''),'input','')
+ c.type='checkbox';c.setAttribute('aria-label','Chọn '+m.Name);c.checked=selected.has(m.ID);
+ c.onchange=()=>{if(c.checked)selected.add(m.ID);else selected.delete(m.ID);controls()}
+ const n=add(tr,'td',m.Name);add(n,'div','S'+m.Server+' · '+m.ID+(e.N?' · #'+e.Periods[m.ID].ID+' · hết '+date(e.Periods[m.ID].End):''),'muted')
+ add(tr,'td',m.Clan||m.ClanID||'—')
+ const status=add(tr,'td',(e.Auto?.includes(m.ID)?'⏱ ':'')+(e.Status[m.ID]||'Chưa chạy'));status.id='s'+m.ID
+ }
+ controls()
+}
+function chosen(){return visible.filter(m=>selected.has(m.ID)).map(m=>m.ID)}
+function controls(){
+ const ids=chosen(),e=current,k=$('controls');k.replaceChildren()
+ $('all').checked=ids.length>0&&ids.length===visible.length;$('all').indeterminate=ids.length>0&&ids.length<visible.length
+ $('count').textContent=ids.length+'/'+visible.length+' đã chọn'
+ const make=(action,name,style='',index=0)=>{const b=add(k,'button',name,style);b.disabled=pending.has(jobKey(e,action,index))||!ids.length||Date.now()-last>30000;b.onclick=()=>run(action,name,index)}
+ make('inspect','Đọc tiến độ','primary')
+ const sign=[13,99,107].includes(e.Type)
+ if(tab==='active'||tab==='reward'&&!sign)make('claim',sign?'Điểm danh miễn phí':[18,21].includes(e.Type)?'Nhận thưởng quỹ':'Nhận mốc đủ điều kiện')
+ if(tab==='active'){
+ if(e.Missions)make('mission','Làm nhiệm vụ','primary')
+ make('welfare','Nhận phúc lợi miễn phí')
+ if(e.Targets){make('targets',e.Type===26?'Tải quà tự chọn':'Tải mục tiêu');targetControls(k,e,ids)}
+ if(e.Detail)make('detail',e.Type===150?'Xem tuyến và lãi dự kiến':'Đọc trạng thái riêng','primary')
+ make('free','Nhận gói 0đ');make('auto','Tự nhận phúc lợi')
+ for(const [i,a] of (e.Actions||[]).entries())make('play',a,'play',i)
+ }
+ if(e.Auto?.length)make('stop','Tắt lịch','stop')
+ if(e.Page){const a=add(k,'a',e.Type===333?'Điều quân →':'Trang chuyên biệt →');a.href=e.Page;a.target='_blank';a.rel='noopener'}
+}
+async function sendJob(e,ids,action,index,record,target=0){
+ const done=new Set()
+ const {ID,Type,Child,Group,Start,End}=e
+ const r=await fetch('/su-kien/api',{method:'POST',headers,body:JSON.stringify({Event:{ID,Type,Child,Group,Start,End},IDs:ids,Periods:e.N?Object.fromEntries(ids.map(id=>[id,e.Periods[id]])):undefined,Action:action,Index:index,Target:String(target||''),Confirm:action!=='inspect'&&action!=='detail'}),signal:AbortSignal.timeout(180000)})
+ if(!r.ok)throw Error(await r.text())
+ const stream=r.body.pipeThrough(new TextDecoderStream()).getReader()
+ let rest=''
+ for(;;){const part=await stream.read();rest+=part.value||'';const lines=rest.split('\n');rest=lines.pop()
+ for(const line of lines){if(!line)continue;const v=JSON.parse(line);if(done.has(v.id)||!ids.includes(v.id))continue
+ done.add(v.id);record(v)}
+ if(part.done)break
+ }
+ if(done.size!==ids.length)throw Error('Thiếu phản hồi, kiểm tra trước khi gửi lại')
+}
+const pending=new Set(),jobKey=(e,a,i)=>token(e)+'|'+a+'|'+i
+let queue={Jobs:[],Revision:0},seq=0,logs=[],pageLimit=100
+const verbs={selectGift:'Lưu quà tự chọn',claim:'Nhận mốc',free:'Nhận gói 0đ',welfare:'Phúc lợi',mission:'Làm nhiệm vụ',inspect:'Đọc tiến độ',detail:'Đọc trạng thái',auto:'Lịch phúc lợi',stop:'Tắt lịch',targets:'Tải mục tiêu',challenge:'Khiêu chiến'}
+function jobName(j){if(j.Event?.Type===26&&j.Action==='targets')return 'Tải quà tự chọn';return verbs[j.Action]||events.find(e=>e.Type===j.Event.Type)?.Actions?.[j.Index]||'Chơi sự kiện'}
+function ask(title,jobs,extra=''){
+ const d=$('approve');if(d.open)return Promise.resolve(false)
+ $('promptTitle').textContent=title
+ $('totals').textContent=new Set(jobs.flatMap(j=>j.IDs)).size+' tài khoản · '+jobs.length+' lệnh · '+jobs.reduce((s,j)=>s+j.IDs.length,0)+' lượt'
+ const warnings=new Set()
+ for(const j of jobs){
+ if(j.Event?.Type===372&&j.Action==='play'&&[2,5].includes(j.Index))warnings.add('Dùng '+(j.Index===5?10:1)+' vé Linh Khế trên mỗi tài khoản đủ vé. Không tự đổi vật phẩm.')
+ if(j.Event?.Type===372&&j.Action==='play'&&j.Index===4)warnings.add('Ghép sẽ mất 1 thú dự bị không khóa ngoài đội Đạo Đài và ba thú mạnh nhất. Không thể hoàn tác.')
+ if(j.Event?.Type===150&&(j.Action==='mission'||j.Action==='play'&&j.Index===0))warnings.add('Báo mặt hàng khan hiếm của cảng cho đồng đội.')
+ if(j.Event?.Type===150&&j.Action==='play'&&j.Index===2)warnings.add('Dùng vốn thương mại của sự kiện để mua bán hàng hóa theo giá hiện tại.')
+ if(j.Action==='selectGift')warnings.add('Chỉ lưu các ô đã chọn. Dùng Nhận gói 0đ để lấy quà sau khi kiểm tra.')
+ if(j.Action==='challenge'&&j.Event.Type===131)warnings.add('Dùng Túi Càn Khôn để cướp bang đã chọn.')
+ if(['play','challenge'].includes(j.Action))warnings.add('Có thể dùng vé, thể lực hoặc lượt chơi. '+jobName(j)+(j.Target?' · Mục tiêu '+j.Target:''))
+ if(j.Action==='auto')warnings.add('Nhận phúc lợi ngay và mỗi 10 phút tới khi tắt hoặc hết kỳ.')
+ if(j.Action==='mission')warnings.add('Thực hiện nhiệm vụ và nhận quà. Man Hoang khám phá một ô. Tứ Thánh và Ngự Khôi đổ một lần bằng thể lực. Các trận dùng lượt sẵn có. Không tự mua thêm.')
+ }
+ $('caution').textContent=extra||[...warnings].join('\n')||'Không mua gói trả phí hoặc xem quảng cáo.'
+ d.returnValue='';d.showModal()
+ return new Promise(ok=>d.addEventListener('close',()=>ok(d.returnValue==='yes'),{once:true}))
+}
+async function command(op,body){
+ const r=await fetch('/su-kien/api?queue='+op,{method:'POST',headers,body:JSON.stringify(body)})
+ if(!r.ok)throw Error((await r.text()).slice(0,240))
+ return r.json()
+}
+async function submit(batch){
+ try{await command('add',{Batch:batch});$('queueBox').open=true;$('bulkMsg').textContent='Đã gửi vào hàng đợi. Lệnh trùng được bỏ qua.'}
+ catch(e){$('error').textContent=e.message}
+}
+function renderQueue(){
+ const q=queue
+ $('jobCount').textContent=q.Jobs.length+' lệnh'+(q.Running?' · đang chạy':'')
+ $('startJobs').disabled=q.Running||!q.Jobs.length
+ $('stopJobs').hidden=!q.Running;$('stopJobs').disabled=q.Stop
+ $('clearJobs').disabled=!q.Jobs.length
+ $('jobState').textContent=q.Stop?'Dừng khi lệnh hiện tại hoàn tất':q.Running?'Đang xử lý trên bot':q.Jobs.length?'Sẵn sàng chạy':'Hàng đợi trống'
+ const box=$('jobList');box.replaceChildren()
+ for(const j of q.Jobs)add(box,'div',label(j.Event)+' · '+jobName(j)+(j.Target&&j.Action!=='selectGift'?' · '+j.Target:'')+' · '+(j.Current?j.Done+'/':'')+j.IDs.length+' TK'+(j.Failed?' · '+j.Failed+' lỗi':''),j.Current?'active':'')
+}
+for(const [id,op] of [['startJobs','start'],['stopJobs','stop'],['clearJobs','clear']])$(id).onclick=async()=>{
+ const q=queue
+ if(op==='start'&&!await ask('Chạy hàng đợi',q.Jobs))return
+ if(op==='clear'&&!await ask('Xóa các lệnh đang chờ?',q.Jobs,'Lệnh đang thực hiện sẽ chạy hết.'))return
+ try{await command(op,{Revision:q.Revision,Confirm:true})}catch(e){$('error').textContent=e.message}
+}
+function renderLogs(){
+ $('logCount').textContent=logs.length
+ if(!$('journal').open)return
+ const filter=norm($('findLog').value),box=$('entries'),fragment=document.createDocumentFragment()
+ let n=0
+ for(const r of logs){
+ const a=accounts.get(r.ID),name=a?.Name||r.ID,title=label(r.Event)
+ if($('errorsOnly').checked&&r.OK||filter&&!norm(name+' '+title+' '+r.ID+' '+r.Event.ID+' '+r.Event.Type).includes(filter))continue
+ if(++n>pageLimit)break
+ const tr=add(fragment,'tr','',r.OK?'':'bad')
+ add(tr,'td',new Date(r.At).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))
+ add(tr,'td',name+' · S'+(a?.Server??'—'))
+ add(tr,'td',title+' #'+r.Event.ID)
+ add(tr,'td',r.Message)
+ }
+ if(!n)add(add(fragment,'tr',''),'td','Chưa có kết quả phù hợp').colSpan=4
+ box.replaceChildren(fragment);$('moreLog').hidden=n<=pageLimit
+}
+$('journal').ontoggle=renderLogs
+$('findLog').oninput=$('errorsOnly').onchange=()=>{pageLimit=100;renderLogs()}
+$('moreLog').onclick=()=>{pageLimit+=100;renderLogs()}
+async function listen(){
+ try{
+ const res=await fetch('/su-kien/api?queue=stream&after='+seq,{headers})
+ if(!res.ok)throw Error()
+ const rd=res.body.pipeThrough(new TextDecoderStream()).getReader()
+ let rest=''
+ for(;;){const x=await rd.read();if(x.done)break
+ rest+=x.value
+ const parts=rest.split('\n');rest=parts.pop()
+ for(const line of parts){
+ const q=JSON.parse(line)
+ if(q.Seq<seq){logs=[];seq=0;throw Error()}
+ queue=q;seq=q.Seq
+ if(q.Logs){logs=q.Logs.concat(logs).slice(0,5000);renderLogs()}
+ renderQueue();$('streamState').textContent='Đã kết nối'
+ }
+ }
+ }catch{}
+ $('streamState').textContent='Đang kết nối lại…';setTimeout(listen,2200)
+}
+async function reconnect(ids){
+ if(!await ask('Kết nối lại',[{IDs:ids}],'Đăng nhập các tài khoản ngoại tuyến bằng cấu hình đã lưu.'))return
+ try{$('joinState').textContent=(await command('login',{IDs:ids,Confirm:true})).Message;setTimeout(refresh,2500)}catch(e){$('joinState').textContent=e.message}
+}
+function offline(){
+ const off=[...accounts.values()].filter(a=>!a.Online)
+ $('offCount').textContent=off.length;$('joinAll').disabled=!off.length
+ $('joinAll').onclick=()=>reconnect(off.map(a=>a.ID))
+ const box=$('disconnected');box.replaceChildren()
+ for(const a of off){const l=add(box,'div','','row');add(l,'span',a.Name+' · S'+a.Server);add(l,'button','Kết nối').onclick=()=>reconnect([a.ID])}
+ renderLogs();renderQueue()
+}
+const targetMap=new Map(),targetSelection=new Map()
+function giftControls(k,e,all){
+ const groups=new Map()
+ for(const [id,item] of all){
+  const [mall,revision,slot,choice]=id.split('/'),key=mall+'/'+revision
+  if(!groups.has(key))groups.set(key,[])
+  const slots=groups.get(key)
+  if(!slots[slot])slots[slot]=[]
+  slots[slot].push({choice,item})
+ }
+ for(const [key,slots] of groups){
+  const storage=token(e)+'@'+key,prior=targetSelection.get(storage)||[]
+  const row=add(k,'div','','row')
+  const boxes=slots.map((items,i)=>{
+   const b=add(row,'select',''),name='Ô '+(i+1)
+   b.setAttribute('aria-label',name);b.add(new Option(name+' · Chọn quà',''))
+   for(const {choice,item} of items.sort((a,b)=>Number(a.choice)-Number(b.choice)))b.add(new Option(item.name+' · '+item.ids.length+' TK',choice))
+   if(items.some(v=>v.choice===prior[i]))b.value=prior[i]
+   return b
+  })
+  const b=add(row,'button','Lưu quà tự chọn','primary'),count=add(row,'span','')
+  function update(){
+   const picked=boxes.map(b=>b.value),complete=picked.every(x=>x!=='')
+   targetSelection.set(storage,picked)
+   const ids=complete?chosen().filter(id=>picked.every((x,i)=>all.get(key+'/'+i+'/'+x)?.ids.includes(id))):[]
+   b.disabled=!ids.length||pending.has(jobKey(e,'selectGift',0))||Date.now()-last>30000
+   count.textContent=complete?ids.length+' TK cùng lựa chọn':'Chọn đủ các ô'
+   b.onclick=()=>run('selectGift','Lưu quà tự chọn',0,key+'/'+picked.join('.'),ids)
+  }
+  for(const box of boxes)box.onchange=update
+  update()
+ }
+}
+function targetControls(k,e,ids){
+ const all=new Map()
+ for(const id of ids)for(const item of targetMap.get(id+'@'+token(e.N?e.Periods[id]:e))||[]){
+ if(!all.has(item.ID))all.set(item.ID,{name:item.Name,ids:[]})
+ all.get(item.ID).ids.push(id)
+ }
+ if(!all.size)return
+ if(e.Type===26)return giftControls(k,e,all)
+ const box=add(k,'select','');box.setAttribute('aria-label','Mục tiêu');box.add(new Option('Chọn mục tiêu',''))
+ for(const [id,t] of all)box.add(new Option(t.name+' · '+t.ids.length+' TK',String(id)))
+ box.value=targetSelection.get(token(e))||''
+ const b=add(k,'button','Khiêu chiến','play')
+ box.onchange=()=>{targetSelection.set(token(e),box.value);b.disabled=!box.value||pending.has(jobKey(e,'challenge',0))}
+ box.onchange()
+ b.onclick=()=>run('challenge','Khiêu chiến '+all.get(box.value).name,0,box.value,all.get(box.value).ids)
+}
+async function run(action,name,index=0,target=0,ids=chosen()){
+ const e=current,k=jobKey(e,action,index)
+ if(!ids.length||pending.has(k))return
+ const d=request(e,ids,action,index,target)
+ if($('enqueue').checked&&action!=='targets')return submit([d])
+ if(!['inspect','detail','targets','stop'].includes(action)&&!await ask(name+' · '+label(e),[d]))return
+ pending.add(k);controls()
+ let done=0,failed=0
+ try{
+ await sendJob(e,ids,action,index,row=>{
+ done++;if(!row.ok)failed++
+ if(action==='targets')targetMap.set(row.id+'@'+token(e.N?e.Periods[row.id]:e),row.targets||[])
+ if(token(current||{})===token(e)){
+ const cell=$('s'+row.id);if(cell)cell.textContent=row.message
+ $('result').textContent=name+' · '+done+'/'+ids.length+' · '+failed+' lỗi'
+ }
+ },target)
+ }catch(err){$('error').textContent=err.message}
+ finally{pending.delete(k);if(current?.Members)controls();refresh()}
+}
+$('all').onchange=()=>{for(const m of visible)if($('all').checked)selected.add(m.ID);else selected.delete(m.ID);drawMembers()}
+for(const id of ['clan','server','who'])$(id).oninput=()=>{selected.clear();drawMembers()}
+$('query').oninput=()=>{selected.clear();drawCards()}
+async function refresh(){
+ if(loading)return
+ loading=true
+ try{
+ if(!catalog.length){const r=await fetch('/su-kien/api?catalog=1',{headers});catalog=(await r.json()).filter(e=>e.type!==343).map((e,idx)=>({...e,idx,name:friendly[e.type]||e.name}));byType=new Map(catalog.filter(e=>e.type).map(e=>[e.type,e]))}
+ const r=await fetch('/su-kien/api',{headers,signal:AbortSignal.timeout(12000)})
+ if(!r.ok)throw Error('Không tải được danh sách')
+ const j=await r.json()
+ 
+ accounts=new Map(j.accounts.map(a=>[a.ID,a]));events=j.events.filter(e=>e.Type!==343);bulkTypes();offline()
+ $('online').textContent=j.accounts.filter(x=>x.Online).length+'/'+j.accounts.length
+ for(const [id,ph] of [['open','active'],['soon','show'],['end','reward']])$(id).textContent=events.filter(e=>e.Phase===ph).length
+ $('stamp').textContent='Lịch máy chủ · '+new Date(j.now).toLocaleTimeString('vi-VN')+' · '+catalog.length+' mục tra cứu'
+ $('error').textContent='';last=Date.now();switchTab(tab)
+ }catch(err){$('error').textContent='Chưa thể đồng bộ · '+err.message;last=0;if(current?.Members)controls()}
+ finally{loading=false}
+}
+$('reload').onclick=refresh;refresh();listen();setInterval(()=>{if(!document.hidden)refresh()},12000)
+</script></body></html>

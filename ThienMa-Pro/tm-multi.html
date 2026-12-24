@@ -1,0 +1,721 @@
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Thiên Ma · Nhiều bang</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#091219;--paper:#101f28;--line:#29414c;--sub:#a5bbc4;--ink:#edf5f7;--mint:#78e2c0;--gold:#f6ca83}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:2040px;margin:auto;padding:0 20px 18px}
+header,.row,#watch,.brand,.signal,.bar,.tagline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{padding:13px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+h1,h2,h3,p{margin:0}h1{font-size:20px;font-weight:630;letter-spacing:-.4px}h2{font-size:16px}h3{color:var(--sub);font-size:13px;font-weight:600;margin:14px 0 7px}
+small{font-size:12px;color:var(--sub);line-height:1.55}b,strong{font-weight:600}
+.brand{gap:12px}.brand svg{width:38px;height:38px}.brand small{letter-spacing:1.8px;font-size:10px;font-weight:700;color:var(--mint)}
+button,select,input,a{max-width:100%;min-width:0;font:inherit;color:inherit;border:1px solid #36505c;border-radius:7px;background:#1b303c;padding:8px 11px;cursor:pointer;text-decoration:none;line-height:1.32}
+button,a{font-weight:570;transition:background .15s,border-color .15s}
+a{color:#bed1da;background:transparent;border-color:transparent}
+button:hover,a:hover{background:#284656;border-color:#517287}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:default;opacity:.5}
+.primary,button.selected{background:var(--mint);color:#062b25;border-color:var(--mint)}
+.primary:hover,button.selected:hover{background:#a0f4d9;color:#102b24}
+.stop{color:#ffb8ae;background:#351f25;border-color:#693940}
+input,select{background:#091820;cursor:auto}select{cursor:pointer;text-overflow:ellipsis}
+input[type=number]{width:94px;font-variant-numeric:tabular-nums}
+input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;margin:0 5px 0 0;vertical-align:middle}
+#watch{padding:10px 0;gap:9px}#watchTeam{max-width:min(100%,410px);font-weight:600}
+#live{flex:1;color:var(--sub);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.signal{font-size:13px;gap:8px;color:var(--mint)}
+.signal:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:currentColor}
+#workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(355px,31vw,465px);gap:14px;align-items:start}
+#workspace.full{grid-template-columns:minmax(0,1fr)}
+#workspace.dual{display:flex;flex-direction:column;gap:14px}
+#workspace.dual #boards{position:static}
+#workspace.dual #teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;align-items:start}
+#workspace.dual #teams article{display:block}
+#workspace.dual #teams article:nth-of-type(1){border-color:#3a7d6d}
+#workspace.dual #teams article:nth-of-type(2){border-color:#8a6d3b}
+#boards,#teams{min-width:0}
+#teams article{display:none}#teams article.active{display:block}
+#teams article,#boards{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+#boards{position:sticky;top:8px;scroll-margin-top:6px}
+iframe{display:block;width:100%;height:clamp(620px,calc(100dvh - 160px),1150px);border:0}
+[hidden]{display:none!important}
+#boards.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:10px;position:static;background:transparent;border:0;border-radius:0;overflow:visible}
+#boards.grid iframe{height:clamp(460px,56dvh,640px)}
+.mapslot{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper);min-width:0}
+.mapslot.s1{border-color:#3a7d6d}.mapslot.s2{border-color:#8a6d3b}
+.maphead{display:none;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:#0d1a23;border-bottom:1px solid var(--line);font-size:13px}
+#boards.grid .maphead{display:flex}
+#dualbar{display:none;padding:10px 14px;margin:8px 0;background:#12252f;border:1px solid #355866;border-radius:10px;gap:10px;align-items:center;flex-wrap:wrap}
+#dualbar.on{display:flex}
+#dualbar strong{color:var(--mint);font-size:13px}
+#empty{padding:80px 20px;color:var(--sub);text-align:center}
+article>.bar{padding:14px 16px;justify-content:space-between;gap:3px}
+.bar small{display:block}.badge{color:var(--mint);font-size:13px;font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#0d1a23;border-block:1px solid var(--line)}
+.tabs button{font-size:13px;border:0;border-radius:0;border-bottom:2px solid transparent;padding:11px 2px;background:transparent;color:var(--sub)}
+.tabs button[aria-pressed=true]{border-bottom-color:var(--mint);color:var(--mint);background:#17332f}
+.pane{padding:2px 15px 14px}.pane>.row{margin-top:9px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}
+.actions>*{width:100%}.actions .wide,.actions>select{grid-column:1/-1}
+.targetBox{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#0b1820;margin-top:12px}
+.targetBox input{font-size:18px;font-weight:650;width:102px;color:var(--gold);padding:6px}
+.targetBox span{overflow-wrap:anywhere;color:var(--sub)}
+.targetBox b{font-size:12px;color:var(--sub)}
+.charge{color:var(--gold);border-color:#685334;background:#2e291e}
+.teamrows{max-height:clamp(275px,45vh,680px);overflow:auto;scrollbar-color:#507477 #14202b}
+.teamrows section{border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+.teamrows .row{justify-content:space-between}.teamrows label{flex:1;font-weight:600}
+.teamrows button{padding:5px 10px}.teamrows small{margin-left:6px}.teamrows strong,.teamrows p{font-size:12px;color:var(--sub);display:block}
+.teamrows strong{color:var(--mint)}
+.summary:not(:empty),.catalog:not(:empty){padding:10px 15px;border-top:1px solid var(--line);background:#0a1820;font-size:13px;overflow-wrap:anywhere}
+.summary{color:var(--mint)}.catalog{white-space:pre-line;max-height:170px;overflow:auto}
+#msg{padding:9px 0;color:#d4e4ed;font-size:13px;overflow-wrap:anywhere}
+#waiting{max-height:96px;overflow:auto;overflow-wrap:anywhere;color:var(--sub)}
+details{color:var(--sub);padding:6px 0}summary{cursor:pointer}#back,#jump{display:none}
+@media(max-width:1100px){main{padding:0 10px}header .row{gap:4px}header button,header a,#watch button{font-size:12px;padding:7px}#live{min-width:140px}#workspace{gap:8px;grid-template-columns:minmax(0,1fr) 350px}}
+@media(max-width:900px){#workspace{display:flex;flex-direction:column}#boards{position:static;width:100%}#teams{width:100%}iframe{height:clamp(520px,76dvh,760px)}#back,#jump{display:block}#watchTeam{flex:1;min-width:180px}#live{flex-basis:100%;font-size:12px}#watch{gap:6px}#watch a{display:none}header{gap:8px}#watch button,header .row>*{min-height:36px}}
+@media(max-width:500px){main{padding:0 7px}h1{font-size:18px}.brand svg{width:30px;height:30px}#watchTeam{width:100%;flex-basis:100%}#watch b{display:none}#fold{display:none}.pane{padding:3px 10px 12px}.tabs button{font-size:12px}.targetBox{flex-wrap:wrap}.actions button{min-height:42px;padding:9px 5px}.teamrows label{min-width:0}#watch{padding:6px 0}header .row a:first-child{display:none}button,select{font-size:13px}}.running{font-size:12px;line-height:1.45;padding:0 16px 10px;color:var(--sub)}.gold{color:var(--gold)}
+@media(max-width:900px){#back{position:fixed;bottom:12px;right:14px;z-index:12;background:var(--mint);color:#082e28;border-color:var(--mint);box-shadow:0 3px 14px #06101680}main{padding-bottom:62px}#watch{padding-bottom:8px}#jump{display:none}#live{font-size:12px}}
+#resbar{padding:12px 16px;margin:10px 0;background:#1d2229;border:1px solid #303945;border-radius:10px;color:#e7edf5}.resline{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.resline strong{min-width:127px;font-size:14px;font-weight:500}#resToggle{position:relative;width:42px;height:24px;min-height:24px;background:#465366;border:0;border-radius:4px;padding:0}#resToggle:before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:2px;background:white;transition:transform .16s}#resToggle[aria-checked=true]{background:#2da56e}#resToggle[aria-checked=true]:before{transform:translateX(18px)}#resCount,.resdesc,#resMore{font-size:12px;color:#a5b6c9}.resdesc,#resMore{margin:6px 0 0 141px}#resMore summary{color:#86dcc2;cursor:pointer}#resList{max-height:220px;overflow:auto}#resList div{padding:8px 0;border-top:1px solid #36404c;overflow-wrap:anywhere}#resList b{color:white;margin-right:12px}@media(max-width:650px){.resdesc,#resMore{margin-left:0}.resline{gap:7px}}</style>
+<main><header><div class=brand><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 2 44 13v21L24 46 4 34V13Z" stroke="#78e2c0" stroke-width="2"/><path d="M11 32 24 9l13 23-13-7Z" fill="#78e2c0"/><path d="m17 34 7-5 7 5-7 5Z" fill="#f6ca83"/></svg><div><small>ĐIỀU QUÂN</small><h1>Thiên Ma Cổ Vực</h1></div></div><span class=signal id=online>Đang kết nối</span><div class=row><a href="/su-kien" class=primary>Đồng bộ sự kiện</a><a target=_blank rel=noopener href="/phucdia">Tài khoản thường ↗</a><a class=primary target=_blank rel=noopener href="/events#batch">+ Thêm nhiều tài khoản</a><a target=_blank rel=noopener href=/events>Quản lý đội ↗</a><button id=refresh>Đồng bộ đội</button><button id=jump class=primary>Xem bản đồ</button><button id=grid>Xem song song</button><button id=halt class=stop>Dừng mọi đội</button></div></header>
+<details style="margin:10px 0;padding:12px 16px;background:#142932;border:1px solid #36505c;border-radius:10px;line-height:1.65"><summary style="cursor:pointer;color:#87efd1;font-weight:700">Hướng dẫn nhanh · Thiên Ma Cổ Vực · 64 tài khoản / nhiều nhóm</summary>
+<ol><li><b>Hậu cần đầu trận.</b> Nhận gói Free → tùy chọn mua bằng Tiên Ngọc hoặc đổi Tinh Phách → nhận mốc Nạp Bang → phát và nhận nhanh Linh Dịch → thu quả Tụ Linh Đàn và quà tích lũy.</li>
+<li><b>Chuẩn bị Linh Lực.</b> Tại nhà, chọn chỉ hút Bóng để giữ ngọc, vừa đủ xuất quân cho đội phụ hoặc 50%, 75%, 100% cho chủ lực. Hút Bóng trước. Nếu không đạt mức mong muốn, vẫn xuất quân khi lực trên 35%. Quân đang hồi sinh cần chờ.</li>
+<li><b>Chia nhóm và điều quân.</b> Chọn đúng bang và trận, chia theo Yêu Lực rồi chọn thành. Hành quân để di chuyển, Đánh thành cho địch, Đánh Thủ Vệ cho thành vô chủ. Dùng Thông đường nếu bị chặn. Để giữ mỏ, chọn nhóm và bật xoay tua, K mặc định 1. Tăng tốc đột kích khi đủ thời gian. Bật tự hồi để rút khi lực còn tối đa 35% rồi trở lại nếu đích chưa đổi chủ.</li></ol></details><section id="resbar">
+<div class="resline"><strong>📦　Tài nguyên</strong><button type="button" id="resToggle" role="switch" aria-checked="false" aria-label="Tài nguyên cho toàn bộ tài khoản trực tuyến" disabled></button><span id="resCount" aria-live="polite"></span></div>
+<div class="resdesc">Tiên Cung · Du Ngoạn · Đạo Đồ · Yêu Vương · Dị Thú · Trấn Yêu · Pháp Tắc</div>
+<details id="resMore"><summary>Kết quả theo tài khoản</summary><div id="resList"></div></details></section>
+<div id=watch><button id=fold>☰ Ẩn menu</button><a href="/thienma?multi=1" target="_blank" rel="noopener">⤢ Tab riêng</a><b>Theo dõi</b><select id=watchTeam aria-label="Trận đang xem"></select><span id=live>Đang nhận bản đồ…</span><button id=back>Điều quân ↓</button></div><div id=dualbar><strong id=dualTitle>Song song nhiều chiến trường</strong><button id=dualFree class=primary>🎁 Free tất cả trận</button><button id=dualGarden>🌿 Tụ Linh Đàn tất cả trận</button><button id=dualHalt class=stop>🛑 Dừng mọi đội & xoay tua</button><small id=dualHint>Bật "Song song" để xem và điều khiển cả 2 bản đồ + 2 bảng điều khiển cùng lúc.</small></div><div id=frontline style="padding:6px 10px;color:#95efd6;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line"></div><div id=workspace><div id=boards><div id=empty>Đang đồng bộ bản đồ và các đội…</div></div><div id=teams></div></div><div id=msg role=status>Đang tải đội…</div><details><summary id=pendingCount>Chờ đồng bộ</summary><div id=waiting></div></details></main>
+<script>
+const $=id=>document.getElementById(id),members=new Map(),teams=new Map()
+let pinned=false,focusId='',grid=localStorage.getItem('tm_grid')==='1',loading=false
+function el(parent,tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
+function button(p,text,fn,cls){const e=el(p,'button',text,cls);e.onclick=fn;return e}
+function notify(t){$('msg').textContent=t}
+window.tmChoose=(win,id,t)=>{const m=members.get(id);if(m&&m.frame.contentWindow===win){m.team.input.value=t;updateTeam(m.team);notify(m.team.title+' · đã chọn thành '+t)}}
+function jump(){if(innerWidth>900)return;requestAnimationFrame(()=>$('boards').scrollIntoView({block:'start'}))}
+$('fold').onclick=()=>{
+ const on=$('teams').style.display!=='none';$('workspace').classList.toggle('full',on)
+ $('teams').style.display=on?'none':'block'
+ $('waiting').hidden=on
+ $('fold').textContent=on?'☰ Hiện menu':'☰ Ẩn menu'
+ jump()
+}
+$('jump').onclick=jump
+const mobileNav=()=>{$('back').textContent=$('teams').getBoundingClientRect().top<innerHeight*.48?'Bản đồ ↑':'Điều quân ↓'}
+ addEventListener('scroll',mobileNav,{passive:true})
+ $('back').onclick=()=>{if($('teams').getBoundingClientRect().top<innerHeight*.48){jump();return}$('workspace').classList.remove('full');$('teams').style.display='block';$('waiting').hidden=false;$('fold').textContent='☰ Ẩn menu';$('teams').scrollIntoView()}
+$('watchTeam').onchange=()=>{pinned=true;focusId=$('watchTeam').value;if(!grid){display();jump()}else{display()}}
+window.tmPositions=(win,id,s,unit)=>{
+ const m=members.get(id)
+ if(!m||m.team.scope!==s||m.frame.contentWindow!==win)return []
+ m.unit=unit
+ if(m.frame.hidden)return []
+ const rows=[]
+ for(const k of m.team.ids){
+ const r=members.get(k)
+ if(!r?.unit||Date.now()-r.unit.at>25000)continue
+ rows.push({...r.unit,name:r.name})
+ }
+ if(!m.frame.hidden)updateTeam(m.team);if(id===focusId)$('live').textContent=m.name+' · '+rows.length+'/'+m.team.ids.size+' đồng bộ · '+(unit?new Date(unit.at).toLocaleTimeString('vi-VN'):'Chờ bản đồ')
+ return rows
+}
+function teamViewMember(t){
+ if(t.ids.has(focusId))return members.get(focusId)
+ for(const id of t.ids){const m=members.get(id);if(m&&!m.frame.hidden)return m}
+ return members.get(t.ids.values().next().value)
+}
+function display(){
+ $('empty').hidden=members.size>0
+ if(!members.size)$('empty').textContent='Chưa có tài khoản vào trận. Kiểm tra danh sách chờ hoặc Quản lý đội.'
+ 
+ const visible=new Set()
+ if(!members.has(focusId))pinned=false
+ if(!pinned)focusId=[...teams.values()].sort((a,b)=>b.ids.size-a.ids.size)[0]?.ids.values().next().value||''
+ const teamList=[...teams.values()]
+ for(const t of teamList)visible.add(t.ids.has(focusId)?focusId:t.ids.values().next().value)
+ const opts=teamList.map(t=>new Option(t.title+' · '+t.ids.size+' TK',t.ids.has(focusId)?focusId:t.ids.values().next().value))
+ $('watchTeam').replaceChildren(...opts);$('watchTeam').value=focusId
+ const dual=grid&&teamList.length>=2
+ $('dualbar').classList.toggle('on',teamList.length>=2)
+ $('dualTitle').textContent='Song song '+teamList.length+' chiến trường ('+members.size+' TK)'
+ $('workspace').classList.toggle('dual',dual)
+ $('boards').classList.toggle('grid',dual)
+ for(const [id,m] of members){
+  const wasHidden=m.frame.hidden
+  const hide=dual?!visible.has(id):focusId!==id
+  m.frame.hidden=hide;if(m.slot)m.slot.hidden=hide
+  if(m.slot){const idx=teamList.indexOf(m.team);m.slot.className='mapslot'+(idx===0?' s1':idx===1?' s2':'')}
+  if(wasHidden&&!hide)m.frame.contentWindow?.postMessage('show-map',location.origin)
+  m.show.classList.toggle('selected',focusId===id)
+ }
+ for(const team of teamList){team.box.classList.toggle('active',dual||team.ids.has(focusId));if(dual||team.ids.has(focusId))updateTeam(team)}
+ $('grid').textContent=dual?'Từng trận':'Song song'+(teamList.length>=2?' ('+teamList.length+' trận)':'')
+ $('grid').classList.toggle('primary',dual)
+}
+async function strategy(t,list,action,goal=0,pvp=false,lead=''){
+ const title=({home:'Thủ nhà',lead:'Theo lead',optimal:'Đánh tối ưu',route:'Thông đường',halt:'Dừng điều quân'})[action]
+ const out=await Promise.allSettled(list.map(async m=>{
+ const w=m.frame.contentWindow
+ if(action==='halt')w.tmStop?.()
+ try{await window.tmQueue(w,{Account:m.id,Activity:Number(t.scope.split('/')[0]),Scope:t.scope,Action:action,Goal:goal,PvP:pvp,Lead:lead,Level:+t.level.value});m.issue=''}
+ catch(e){m.issue=e.message;throw e}
+ }))
+ const ok=out.filter(x=>x.status==='fulfilled').length
+ t.summary.textContent=title+' · backend xác nhận '+ok+'/'+list.length+(ok<list.length?' · xem lỗi từng dòng':'')
+}
+function halt(team){strategy(team,[...team.ids].map(id=>members.get(id)).filter(Boolean),'halt')}
+const rosterOf=t=>[...t.ids].map(id=>members.get(id)).filter(m=>m&&(!t.group||m.group===t.group))
+function splitTeam(t){
+ const n=Math.max(1,Math.min(Math.trunc(t.n.valueAsNumber)||1,t.ids.size))
+ t.group=0;t.n.value=n;t.groups.replaceChildren()
+ const rows=rosterOf(t).sort((a,b)=>(b.unit?.strength||0)-(a.unit?.strength||0))
+ if(n>1&&rows.some(m=>!m.unit?.strength))notify('Tài khoản thiếu Yêu Lực được xếp cuối rồi chia đều.');rows.forEach((m,i)=>{m.group=1+(Math.floor(i/n)%2?n-1-i%n:i%n);m.tag.textContent=n>1?'Nhóm '+m.group:''})
+ function choose(g){t.group=g;filterRows(t);updateTeam(t);for(const b of t.groups.children)b.classList.toggle('primary',+b.dataset.g===g)}
+ for(let g=0;g<=(n===1?0:n);g++)button(t.groups,(g?'Nhóm '+g:'Tất cả')+' ('+rows.filter(m=>!g||m.group===g).length+')',()=>choose(g)).dataset.g=g
+ choose(0)
+}
+async function prepareTeam(team,list,action){
+ const cmds=list.map(m=>m.frame.contentWindow.tmExtra?.(team.scope,action,0)).filter(x=>x&&!x.error)
+ if(!cmds.length)throw Error('Chưa có tài khoản đồng bộ')
+ const res=await fetch('/thienma/api?bulk=supplies',{method:'POST',headers:{'X-TM':'1','Content-Type':'application/json'},body:JSON.stringify({Scope:team.scope,Commands:cmds}),signal:AbortSignal.timeout(45000)})
+ if(!res.ok)throw Error('Không đọc được dữ liệu đội')
+ const rows=new Map()
+ for(const line of (await res.text()).trim().split('\n')){
+ if(!line)continue
+ const r=JSON.parse(line)
+ if(r.Error||!r.Result)continue
+ rows.set(r.Account,r.Result)
+ const w=members.get(r.Account)?.frame.contentWindow
+ if(action==='ballsync')w?.tmSyncBall?.(team.scope,r.Result)
+ else w?.tmLiquids?.(team.scope,r.Result.liquids)
+ }
+ return rows
+}
+async function syncBalls(team,list){
+ const stale=list.filter(m=>m.frame.contentWindow.tmNeedsBall?.())
+ if(stale.length)await prepareTeam(team,stale,'ballsync')
+}
+function quoteText(ready,a){
+ const groups=new Map(),currency=a==='jade'?'Tiên Ngọc':'Tinh Phách'
+ let total=0
+ for(const [,d] of ready){
+ const q=d.bill;delete d.bill
+ total+=q.Total
+ for(const line of q.Lines){
+ const key='#'+line.ID+' · '+line.Unit.toLocaleString('vi-VN')+' '+currency+' → '+line.Gems.toLocaleString('vi-VN')+' Quy Linh'
+ groups.set(key,(groups.get(key)||0)+line.Count)
+ }
+ }
+ return [...groups].map(([key,n])=>key+' · còn '+n+' lượt').join('\n')+'\nTổng tối đa '+total.toLocaleString('vi-VN')+' '+currency+'. Hủy giao dịch nếu bảng giá đổi.'
+}
+const extraNames={hour:'Nhận quà tích lũy',useall:'Dùng sạch theo sức chứa',records:'Lịch sử phát / nhận',donate:'Phát Linh Dịch',both:'Phát và nhận nhanh',quick:'Nhận nhanh Linh Dịch',milestones:'Nhận mốc Nạp Bang',autorefill:'Tự bổ sung Linh Lực',periodic:'Nhận định kỳ',autospeed:'Tự tăng tốc',off:'Tắt tự động',jade:'Tiên Ngọc',essence:'Đổi Tinh Phách',speed:'Tăng tốc',free:'Mua toàn bộ gói Free',garden:'Nhận ngay · Tụ Linh Đàn',catalog:'Xem gói',fruit:'Dùng Quy Linh',heal:'Hồi từ Bóng'}
+async function extras(team,a,automatic=false){
+ if(team.batch&&!['speed','off'].includes(a))return notify('Chờ hoàn tất lượt trước')
+ const list=a==='off'?[...team.ids].map(id=>members.get(id)):rosterOf(team)
+ const both=a==='both'
+ if(both)a='donate'
+ const paidShop=['jade','essence'].includes(a)
+ let prices
+ if(paidShop||a==='donate'||['fruit','heal','useall'].includes(a)){
+ team.batch=true
+ const roster=list.map(m=>m.id).join(',')
+ try{
+ if(paidShop||a==='donate')prices=await prepareTeam(team,list,'catalog')
+ else await syncBalls(team,list)
+ if(teams.get(team.scope)!==team||rosterOf(team).map(m=>m.id).join(',')!==roster)return notify('Đội vừa thay đổi, chọn lại')
+ }catch(e){return notify(e.message)}finally{team.batch=false}
+ }
+ const ready=[]
+ for(const m of list){
+ const x=m.frame.contentWindow.tmExtra?.(team.scope,a,team.amount.valueAsNumber)
+ m.issue=x?.error||(!x?'Chờ đồng bộ':'')
+ if(m.issue){m.note.textContent=m.issue;continue}
+ if(paidShop){
+ const bill=prices.get(m.id)?.[a]
+ if(!bill?.Total){m.note.textContent='Không có báo giá hoặc hết lượt';continue}
+ x.Quote=bill.Key;x.bill=bill
+ }
+ if(a==='periodic'){x.Count=+team.period.value;x.Recover=team.garden.checked}
+ if(a==='autospeed')x.Count=1
+ if(a==='autorefill'){x.Count=1;x.Level=+team.level.value;x.Recover=team.useFruit.checked&&x.Level>0}
+ ready.push([m,x])
+ }
+ if(!ready.length&&both)return extras(team,'quick')
+ if(!ready.length){if(!automatic)notify('Không có tài khoản đủ điều kiện · '+(list[0]?.issue||''));return}
+ const title=extraNames[both?'both':a]+(team.group&&a!=='off'?' · Nhóm '+team.group:' · Toàn bang')+' · '+ready.length+'/'+list.length+' tài khoản'
+ const note=paidShop?quoteText(ready,a):a==='donate'?'Phát tối đa '+ready.reduce((n,r)=>n+Object.values(r[1].Items).reduce((s,v)=>s+v,0),0)+' Linh Dịch.'+(both?' Sau đó nhận nhanh cho cả nhóm.':''):(a==='fruit'||a==='useall')?'Dùng tối đa '+ready.reduce((n,r)=>n+r[1].Count,0)+' Quy Linh, giới hạn theo sức chứa Bóng.':a==='autorefill'?'Khi đang đánh, còn sống và lực ≤35%, về nhà hồi rồi quay lại nếu thành chưa đổi chủ. '+(team.useFruit.checked&&+team.level.value?'Cho dùng Quy Linh theo mức '+team.level.selectedOptions[0].text+' tới khi tắt.':'Chỉ dùng Bóng.') :a==='periodic'?'Nhận quà tích lũy và gói Free ngay rồi lặp mỗi '+team.period.value+' phút'+(team.garden.checked?' và thu quả Tụ Linh Đàn':'')+' đến khi tắt hoặc ngắt phiên.':a==='autospeed'?'Tự động khi còn ≥ 10 giây, 10 Tiên Ngọc mỗi lần, đến khi tắt hoặc ngắt phiên. Mỗi chặng tối đa 10 lượt theo giới hạn game.':a==='speed'?'Mỗi quân 1 lần. Tối đa '+10*ready.length+' Tiên Ngọc toàn đội.':a==='fruit'?'Tối đa '+ready.reduce((n,r)=>n+r[1].Count,0)+' Quy Linh Bảo Ngọc trong túi.':a==='free'?'Chỉ gói giá 0. Không nhận gói quảng cáo, không dùng Tiên Ngọc.':''
+ if(!['catalog','records'].includes(a)&&!automatic&&!confirm(team.title+'\n'+title+'\n'+note))return
+ if(['speed','jade','essence','autospeed','useall','fruit','donate'].includes(a))for(const [,d] of ready)d.Paid=true
+ if(!['speed','off'].includes(a))team.batch=true
+ let ok=0,done=0,claimed=0,refused=0
+ team.summary.textContent=title+' · đang xử lý'
+ const original=list.map(m=>m.id).join(','),history=[],pending=new Map(ready.map(([m,d])=>[d.Account,m])),started=performance.now()
+ function receive(row){
+ const m=pending.get(row.Account)
+ if(!m)return
+ pending.delete(row.Account)
+ const j={result:row.Result}
+ try{
+ if(row.Error)throw Error(row.Error)
+ if(members.get(row.Account)!==m||m.team!==team)throw Error('Đã đổi trận')
+ const receipt=typeof j.result==='string'&&j.result.match(/Đã nhận (\d+) lượt · (\d+) bị từ chối/)
+ if(receipt){claimed+=Number(receipt[1]);refused+=Number(receipt[2])}
+ m.issue=a==='catalog'?(j.result.offers||[]).filter(o=>o.Free).map(o=>o.Name+' × '+o.Left).join(' · ')||'Không có gói Free':j.result||'Đã gửi · chờ phản hồi'
+ if(a==='records'){history.push((m.info.textContent||m.id)+'\n'+m.issue);m.issue='Đã đọc lịch sử'}
+ if(a==='catalog'&&!ok)team.catalog.textContent='Bảng giá mẫu · '+m.name+' · '+(j.result.milestones||[]).length+' mốc Nạp Bang\n'+(j.result.offers||[]).map(o=>o.Name+' · '+(o.Free?'Free':'giá '+o.Price)+' · còn '+o.Left).join('\n')
+ ok++
+ }catch(e){m.issue=e.message}
+ m.note.textContent=m.issue
+ team.summary.textContent=title+' · xử lý '+(++done)+' · phản hồi '+ok+' · lỗi '+(done-ok)+(['free','jade','essence'].includes(a)?' · đã nhận '+claimed+' · từ chối '+refused:'')
+ }
+ 
+ try{
+ if(ready.some(([m,d])=>!team.ids.has(d.Account)||members.get(d.Account)!==m))throw Error('Đã đổi trận')
+ if(a==='heal'){
+ await Promise.all(ready.map(async ([m,d])=>{
+ try{await window.tmQueue(m.frame.contentWindow,d);receive({Account:d.Account,Result:'Đã gửi · chờ game xác nhận'})}
+ catch(e){receive({Account:d.Account,Error:e.message})}
+ }))
+ }else{
+ const r=await fetch('/thienma/api?bulk=supplies',{method:'POST',headers:{'X-TM':'1','Content-Type':'application/json'},priority:a==='speed'?'high':'auto',body:JSON.stringify({Scope:team.scope,Commands:ready.map(pair=>pair[1])}),signal:AbortSignal.timeout(90000*Math.ceil(ready.length/24))})
+ if(!r.ok)throw Error((await r.text()).slice(0,160))
+ const reader=r.body.getReader(),decoder=new TextDecoder()
+ let buffer=''
+ for(;;){
+ const chunk=await reader.read()
+ buffer+=decoder.decode(chunk.value,{stream:!chunk.done})
+ const lines=buffer.split('\n');buffer=lines.pop()
+ for(const line of lines)if(line)receive(JSON.parse(line))
+ if(chunk.done)break
+ }
+ if(buffer.trim())receive(JSON.parse(buffer))
+ if(pending.size)throw Error('Thiếu xác nhận')
+ }
+ }catch(e){
+ for(const Account of pending.keys())receive({Account,Error:e.message+' · kiểm tra trước khi gửi lại'})
+ }finally{
+ if(!['speed','off'].includes(a))team.batch=false
+ team.summary.textContent+=' · '+Math.round(performance.now()-started)+' ms'
+ }
+ if(a==='records')team.catalog.textContent=history.join('\n\n')||'Không đọc được lịch sử'
+ if(both){
+ if(ok!==ready.length||teams.get(team.scope)!==team||rosterOf(team).map(m=>m.id).join(',')!==original)return notify('Có lỗi hoặc đội đã đổi. Đã dừng trước bước nhận nhanh.')
+ await extras(team,'quick',true)
+ }
+}
+function supplyBar(t,box){
+ const row=el(box,'div','','row')
+ t.n=el(row,'input','');t.n.type='number';t.n.min=1;t.n.value=1;t.n.title='Số nhóm';t.n.setAttribute('aria-label','Số nhóm')
+ button(row,'Chia theo Yêu Lực',()=>splitTeam(t))
+ t.groups=el(row,'div','','row')
+ const bar=el(box,'div','','row')
+ t.period=el(bar,'select','');t.period.add(new Option('1 tiếng','60'));t.period.add(new Option("Liên tục 5′",'5'))
+ const label=el(bar,'label','');t.garden=el(label,'input','');t.garden.type='checkbox';el(label,'span',' Tụ Linh Đàn')
+ const use=el(bar,'label','');t.useFruit=el(use,'input','');t.useFruit.type='checkbox';el(use,'span',' Dùng Quy Linh khi tự hồi')
+ el(bar,'span','Quy Linh / acc')
+ t.amount=el(bar,'input','');t.amount.type='number';t.amount.min=1;t.amount.max=100000;t.amount.value=1;t.amount.setAttribute('aria-label','Quy Linh mỗi tài khoản');t.amount.title='Quy Linh mỗi tài khoản'
+ for(const [a,title] of Object.entries(extraNames))button(bar,title,()=>extras(t,a)).dataset.cmd=a
+ el(box,'small','Tăng tốc · còn ít nhất 10 giây, 10 Tiên Ngọc/lượt. Tiên Ngọc · gói 388 và 688. Đổi · 1.500 Tinh Phách lấy 100 Quy Linh. Tắt tự động áp dụng toàn bang.');t.summary=el(box,'p','');t.catalog=el(box,'div','');t.catalog.style.cssText='white-space:pre-line;max-height:140px;overflow:auto'
+}
+window.tmGroup=(win,id,s,t,kind)=>{
+ const m=members.get(id)
+ if(!m||m.frame.contentWindow!==win||m.team.scope!==s)return 'Trận đã thay đổi'
+ const team=m.team
+ if(['move','guard','fight','route'].includes(kind)){
+ if(!Number.isInteger(t)||t<=0)return 'Chọn thành trước'
+ team.input.value=t
+ }
+ if(kind==='stop'){halt(team);return 'Đang yêu cầu dừng điều quân'}
+ if(kind==='route')return start(team)
+ if(kind in extraNames){extras(team,kind);return}
+ assign(team,kind).catch(e=>notify(e.message))
+}
+function policies(t,box){
+ const bar=el(box,'div','','row')
+ t.lead=el(bar,'select','');t.lead.title='Lead';t.lead.setAttribute('aria-label','Lead');t.lead.add(new Option('Chọn lead',''))
+ t.uid=el(bar,'input','');t.uid.placeholder='UID lead cùng bang';t.uid.inputMode='numeric';t.uid.setAttribute('aria-label',t.uid.placeholder)
+ function watch(mode){
+ const chosen=members.get(t.lead.value)
+ const uid=mode==='lead'?(t.uid.value.trim()||(chosen?.team===t?chosen.frame.contentWindow.tmInfo?.()?.v?.UID:'')):''
+ if(mode==='lead'&&!/^[1-9][0-9]*$/.test(uid||''))return notify('Chọn lead hoặc nhập UID cùng bang')
+ const list=rosterOf(t).filter(m=>{const i=m.frame.contentWindow.tmInfo?.();return i?.v?.Ready&&!i.waiting&&Date.now()-i.synced<12000&&i.v.UID!==uid})
+ if(!list.length)return notify('Chưa có quân sẵn sàng')
+ if(!confirm(t.title+' · '+({home:'Thủ nhà',lead:'Theo lead '+uid,optimal:'Đánh tối ưu'}[mode])+' · '+list.length+' tài khoản. Cho phép di chuyển và đánh bang khác trên đường. Chạy cả khi đóng tab cho đến khi dừng hoặc mất phiên. Tạm ngưng lịch tự bổ sung riêng trong lúc chạy.'))return
+ strategy(t,list,mode,0,true,uid)
+ }
+ button(bar,'Theo lead',()=>watch('lead'))
+ button(bar,'🛡 Giao game thủ nhà',()=>watch('home'))
+ button(bar,'⚔ Đánh tối ưu',()=>watch('optimal'))
+ button(bar,'🏆 BXH nhóm',async()=>{
+ const d=rosterOf(t).map(m=>m.frame.contentWindow.tmExtra?.(t.scope,'rank',0)).find(x=>x?.Account)
+ if(!d)return notify('Chưa đồng bộ')
+ t.catalog.textContent='Đang đọc Điểm Cổ Vực…'
+ try{
+ const r=await fetch('/thienma/api',{method:'POST',body:JSON.stringify(d),headers:{'X-TM':'1','Content-Type':'application/json'},signal:AbortSignal.timeout(10000)})
+ const j=await r.json()
+ if(!r.ok)throw Error(j.error)
+ t.catalog.textContent='Hạng · Bang · Điểm Cổ Vực\n'+(j.result||[]).map(x=>x.Rank+' · '+x.Name+' · '+Number(x.Score).toLocaleString('vi-VN')).join('\n')
+ }catch(e){t.catalog.textContent='Không lấy được BXH · '+e.message}
+ })
+}
+const outbound=new Map()
+window.tmQueue=(win,d,state=false)=>new Promise((resolve,reject)=>{
+ const m=members.get(d.Account)
+ if(!m||m.frame.contentWindow!==win||m.team.scope!==d.Scope)return reject(Error('Tài khoản đã đổi trận'))
+ const k=(state?'state:':'orders:')+d.Scope
+ let q=outbound.get(k)
+ if(!q){
+ q={team:m.team,items:new Map(),start:performance.now()}
+ outbound.set(k,q)
+ if(state)setTimeout(()=>flushQueue(k,true),80);else queueMicrotask(()=>flushQueue(k,false))
+ }
+ let item=q.items.get(d.Account)
+ if(item&&!state)return reject(Error('Lệnh đang chờ gửi'))
+ if(!item){item={d,list:[]};q.items.set(d.Account,item)}
+ item.d=d;item.list.push({resolve,reject})
+})
+async function flushQueue(k,state){
+ const q=outbound.get(k)
+ if(!q)return
+ outbound.delete(k)
+ const items=[...q.items.values()]
+ try{
+ const r=await fetch('/thienma/api?bulk='+(state?'state':'orders'),{method:'POST',headers:{'X-TM':'1','Content-Type':'application/json'},priority:state?'low':'high',body:JSON.stringify({Scope:q.team.scope,Commands:items.map(x=>x.d)}),signal:AbortSignal.timeout(20000)})
+ const j=await r.json()
+ if(!r.ok||!Array.isArray(j.results))throw Error(j.error||'Mất phản hồi đội')
+ const replies=new Map(j.results.map(r=>[r.Account,r]))
+ let accepted=0
+ for(const item of items){
+ const reply=replies.get(item.d.Account)
+ const success=reply&&!reply.Error&&(state?reply.State:reply.Queued)
+ if(success)accepted++
+ for(const promise of item.list){
+ if(success)promise.resolve(state?reply.State:reply)
+ else promise.reject(Error(reply?.Error||'Chưa có phản hồi'))
+ }
+ }
+ if(!state){
+ const sent=j.results.filter(r=>r.Queued).map(r=>r.Elapsed)
+ const spread=sent.length?((Math.max(...sent)-Math.min(...sent))/1000).toFixed(1):'—'
+ q.team.latency.textContent='Lượt gần nhất · '+accepted+'/'+items.length+' lệnh · '+Math.round(performance.now()-q.start)+' ms · backend '+((j.us??j.ms*1000)/1000).toFixed(1)+' ms · độ lệch '+spread+' ms'
+ q.team.latency.title='Đo từ lúc gom lệnh đến phản hồi của bot. Độ lệch tính giữa tài khoản đầu và cuối tại backend, chưa gồm thời gian game xử lý.'
+ q.team.summary.textContent='Đã chuyển '+accepted+'/'+items.length+' lệnh · '+Math.round(performance.now()-q.start)+' ms · chờ game xác nhận'
+ }
+ }catch(e){for(const item of items)for(const p of item.list)p.reject(e)}
+}
+async function assign(team,kind,all=false){
+ const t=team.input.valueAsNumber
+ const selected=rosterOf(team)
+ if(!selected.length)return notify('Chọn tài khoản trước')
+ const level=+team.level.value
+ if(kind!=='return'){
+ try{await syncBalls(team,selected)}catch(e){return notify(e.message)}
+ if(rosterOf(team).map(m=>m.id).join(',')!==selected.map(m=>m.id).join(','))return notify('Đội đã thay đổi')
+ }
+ const ready=[]
+ for(const m of selected){
+ const w=m.frame.contentWindow
+ const d=w.tmPreview?.(team.scope,t,kind,level)
+ m.issue=d?.error||(!d?'Đang tải':'')
+ if(m.issue){m.note.textContent=m.issue;continue}
+ ready.push({m,w,d})
+ }
+ if(!ready.length){const msg='Không có tài khoản đủ điều kiện · '+(selected[0]?.issue||'xem từng dòng');notify(msg);return msg}
+ const d=ready[0].d
+ if(ready.some(r=>r.d.owner!==d.owner||r.d.dest!==d.dest))return notify('Dữ liệu chủ thành chưa thống nhất, chờ cập nhật.')
+ const title=commands[kind]+(team.group?' · Nhóm '+team.group:' · Toàn bang')+' → '+d.dest+' · '+d.name
+ const cost=ready.reduce((s,r)=>s+r.d.cost,0)
+ if(!confirm(team.title+'\n'+title+'\n'+ready.length+'/'+selected.length+' tài khoản đủ điều kiện.\n'+ready.map(r=>r.m.name).join(', ')+'\n'+(cost?'Tối đa '+cost.toLocaleString('vi-VN')+' Quy Linh Bảo Ngọc trong túi theo ngưỡng đã chọn. Không mua thêm.\n':'')+'Mỗi tài khoản nhận một lệnh riêng. Không đánh điểm trung gian.'))return
+ clearInterval(team.follow);team.follow=null;let sent=0
+ for(const {m,w,d} of ready){
+ try{m.issue=w.tmLaunch(team.scope,t,kind,d.owner,d.cost,level);if(!m.issue)sent++}
+ catch{m.issue='Phiên đã thay đổi'}
+ }
+ const summary=title+' · Đang chuyển '+sent+'/'+selected.length+' tài khoản. Xem kết quả từng dòng.';notify(summary);return summary
+}
+const commands={move:'Hành quân',fight:'Đánh thành',guard:'Đánh Thủ Vệ',fill:'Bơm theo mức',return:'Về nhà'}
+function start(team){
+ const target=team.input.valueAsNumber, pvp=team.pvp.checked
+ const group=rosterOf(team).filter(m=>m.frame.contentWindow.tmCan?.(team.scope,target))
+ if(!group.length)return notify('Chọn thành và chờ đồng bộ đội.')
+ if(!Number.isInteger(target)||!group.every(m=>m.frame.contentWindow.tmCan?.(team.scope,target)))return notify('Kiểm tra ID đích và chờ tất cả thành viên đã chọn đồng bộ đúng trận, không có lệnh đang gửi.')
+ if(!confirm(team.title+'\n'+group.map(m=>m.name).join(', ')+' → '+target+'\n'+(pvp?'Cho phép giao chiến với bang khác cả trên đường đi.':'Chỉ đánh Thủ Vệ.')+'\nThay hành trình cũ của thành viên đã chọn. Tự rút và hồi từ Bóng, không dùng ngọc. Chạy cả khi đóng tab. Tạm ngưng tự bổ sung riêng trong lúc chạy.'))return
+ if(!group.every(m=>m.frame.contentWindow.tmCan?.(team.scope,target)))return notify('Dữ liệu đã thay đổi, hãy kiểm tra lại.')
+ strategy(team,group,'route',target,pvp)
+ notify('Đang yêu cầu hành trình cho '+group.length+' thành viên · '+team.title+' → '+target)
+}
+function relayBox(t,parent){
+ const box=el(parent,'section','','relay')
+ box.style.cssText='border:1px solid #41736f;border-radius:10px;padding:10px;margin:9px 0;background:#132d34'
+ el(box,'strong','🛡 Thủ nhà / Xoay tua giữ mỏ')
+ el(box,'small','Chọn mỏ trên bản đồ hoặc nhập ID đích ở trên. Mỗi nhịp chỉ đưa một tài khoản ra.')
+ const row=el(box,'div','','row')
+ function num(label,value,min,max){
+ const l=el(row,'label',label+' '),n=el(l,'input','')
+ n.type='number';n.min=min;n.max=max;n.value=value;n.style.width='72px';return n
+ }
+ const second=num('Mỏ 2 (0 = bỏ qua)',0,0,99999)
+ const k=num('Chặn khi đánh (K)',3,1,50),sec=num('Nhịp (giây)',2,1,15)
+ const stage=num('Đệm mỏ 1',0,0,99999),stage2=num('Đệm mỏ 2',0,0,99999),stock=num('Quân mỗi đệm',1,1,2)
+ el(box,'small','Lúc yên giữ 1 acc canh mỏ · khi giao tranh giữ K acc & không rút quân còn >35% · tiếp viện mỗi nhịp giây · đệm 0 = tắt.')
+ function check(text,on){
+ const l=el(box,'label','','row'),c=el(l,'input','');c.type='checkbox';c.checked=on;el(l,'span',text);return c
+ }
+ const fruit=check('Tự ăn Quy Linh vừa đủ >35% khi hết Bóng',true)
+ const rush=check('Tăng tốc cứu nhịp đầu khi bị đánh úp · 10 Tiên Ngọc/lần, tối đa 1 lần mỗi chặng còn ≥10 giây',true)
+ const home=check('Ưu tiên kéo về nếu Đại Bản Doanh bị đánh',false)
+ const btns=el(box,'div','','row')
+ const start=button(btns,'Bắt đầu xoay tua thủ mỏ',()=>send('defend'),'primary')
+ const stop=button(btns,'Dừng thủ mỏ',()=>send('halt'),'stop')
+ const info=el(box,'div','Đang đọc trạng thái…'),note=el(box,'small','')
+ info.style.cssText='line-height:1.6;white-space:pre-line;margin-top:8px'
+ let generation=0,loading=false,relayActive=false,pollTimer=0
+ function nextPoll(){
+  clearTimeout(pollTimer)
+  if(!box.isConnected)return
+  pollTimer=setTimeout(()=>{if(!document.hidden)send('status');else nextPoll()},relayActive?1500:5000)
+ }
+ async function send(mode){
+  if(mode==='status'&&loading)return
+  const list=mode==='defend'?rosterOf(t):[]
+  const data={Scope:t.scope,Mode:mode,SecondGoal:second.valueAsNumber||0,Goal:t.input.valueAsNumber||0,WaveSize:k.valueAsNumber,StaggerSec:sec.valueAsNumber,AllowFruit:fruit.checked,HomeFirst:home.checked,RelaySpeed:rush.checked,Stage:stage.valueAsNumber||0,SecondStage:stage2.valueAsNumber||0,StageCount:stock.valueAsNumber,Commands:list.map(m=>({Account:m.id}))}
+  if(mode==='defend'){
+  if(!list.length||!data.Goal||!Number.isInteger(data.WaveSize)||data.WaveSize<1||data.WaveSize>list.length||!Number.isInteger(data.StaggerSec)||data.StaggerSec<1||data.StaggerSec>15){notify('Kiểm tra mỏ, nhóm đã chọn, số acc giữ mỏ K (1–số TK) và nhịp (1–15 giây).');return}
+  if(!confirm(t.title+' · giữ mỏ #'+data.Goal+(data.SecondGoal?' và #'+data.SecondGoal+' · chia đôi đội':'')+' · '+list.length+' tài khoản · K = '+data.WaveSize+'\n'+(fruit.checked?'Cho phép dùng ngọc trong túi vừa đủ vượt 35%.':'Chỉ hồi bằng Bóng.')+(rush.checked?'\nTăng tốc dự bị 10 Tiên Ngọc mỗi chặng đủ điều kiện.':'')+'\nThay lộ trình và tự hồi cũ của nhóm. Tự giao chiến nếu mỏ bị chiếm. Chạy nền đến khi dừng.'))return
+  }
+  const seq=++generation;loading=true
+  try{
+  const r=await fetch('/thienma/api?bulk=defend',{method:'POST',headers:{'Content-Type':'application/json','X-TM':'1'},body:JSON.stringify(data),signal:AbortSignal.timeout(6000)})
+  const s=await r.json()
+  if(seq!==generation)return
+  if(!r.ok)throw Error(s.error||'Không thể điều khiển')
+  relayActive=!!s.Running
+  start.disabled=s.Running;stop.disabled=!s.Running
+  info.textContent=s.Running? (s.RelaySpeed?'Tăng tốc dự bị · đã gửi '+(s.Boosts+(s.Second?.Boosts||0))+' lần\n':'')+'Mỏ #'+s.Goal+' · K '+s.WaveSize+' · '+s.StaggerSec+' giây · '+s.Total+' TK\nĐang chốt tại mỏ '+s.OnSite+' · Đang chạy ra gối đầu '+s.EnRoute+'\nSẵn sàng ở nhà (>35%) '+s.Ready+' · Đang hồi sinh / chờ hồi tự nhiên '+s.Waiting+'\nTiếp theo · '+(members.get(s.Next)?.name||'—'):'Chưa chạy xoay tua'
+  if(s.Second){
+  const b=s.Second
+  info.textContent+='\nMỏ #'+b.Goal+' · '+b.Total+' TK · K '+b.WaveSize+' · '+b.StaggerSec+' giây\nĐang chốt '+b.OnSite+' · Đang chạy ra '+b.EnRoute+' · Sẵn sàng '+b.Ready+' · Đang hồi '+b.Waiting+'\nTiếp theo · '+(members.get(b.Next)?.name||'—')
+  }
+  if(s.Running)for(const x of [s,s.Second].filter(Boolean))info.textContent+='\n#'+x.Goal+' · '+(x.Fighting?'Giao tranh':x.EnemyMS?'Địch tới '+(x.EnemyMS/1000).toFixed(1)+'s':'Yên')+' · Đi '+(x.MoveMS?(x.MoveMS/1000).toFixed(1)+'s'+(x.Measured?'':' (ước tính)'):'chưa rõ')+(x.Stage?' · Đệm #'+x.Stage+' đứng '+x.Staged+' / đang tới '+x.Staging:'')
+  note.textContent=[s.Note,s.Second?.Note].filter(Boolean).join(' · ')
+  }catch(e){if(seq===generation){note.textContent=e.message;if(mode!=='status')notify(e.message)}}
+  finally{if(seq===generation){loading=false;nextPoll()}}
+ }
+ send('status')
+}
+function layoutTeam(t,box){
+ const old=[...box.querySelectorAll('button')]
+ const named=prefix=>old.find(b=>b.textContent.includes(prefix))
+ const cmd=k=>old.find(b=>b.dataset.cmd===k)
+ const groupRow=t.n.parentElement,formation=groupRow.querySelector('button')
+ const pvp=t.pvp.parentElement,period=t.period,garden=t.garden.parentElement,use=t.useFruit.parentElement
+ const details=[t.summary,t.catalog]
+ const route=named('Thông đường'),haltBtn=named('Dừng điều quân'),lead=named('Theo lead'),home=named('thủ nhà'),optimal=named('Đánh tối ưu'),rank=named('BXH')
+ box.replaceChildren()
+ const heading=el(box,'div','','bar'),title=el(heading,'div','')
+ t.name=el(title,'h2','Bang '+t.own);el(title,'small','Nhóm trận '+t.scope.split('/')[1]+' · Nhà '+t.scope.split('/').pop())
+ t.badge=el(heading,'span','Đang đồng bộ','badge')
+ t.running=el(box,'div','Đang kiểm tra tự động…','running');const tabs=el(box,'nav','','tabs');tabs.setAttribute('aria-label','Điều khiển bang')
+ const panels=[]
+ function pane(name){
+ const panel=el(box,'div','','pane')
+ const tab=button(tabs,name,()=>select(panel))
+ panels.push({panel,tab});return panel
+ }
+ function select(p){for(const {panel,tab} of panels){panel.hidden=panel!==p;tab.setAttribute('aria-pressed',String(panel===p))}}
+ const battle=pane('Điều quân'),supply=pane('Hậu cần'),auto=pane('Tự động'),team=pane('Đội')
+ const head=(p,x)=>el(p,'h3',x)
+ const group=(p,...bs)=>{const wrap=el(p,'div','','actions');for(const b of bs)if(b)wrap.append(b);return wrap}
+ const target=el(battle,'div','','targetBox');el(target,'b','ĐÍCH');target.append(t.input);t.city=el(target,'span','Chọn thành trên bản đồ')
+ t.input.oninput=()=>updateTeam(t)
+ relayBox(t,battle)
+ group(battle,cmd('fight'),cmd('move'),cmd('guard'),route)
+ pvp.classList.add('row');battle.append(pvp)
+ el(battle,'small','Chỉ định đánh đúng thành. Thông đường có thể giao tranh tại các thành trung gian.')
+ head(battle,'Tiếp sức và rút quân')
+ group(battle,cmd('fill'),cmd('return'),cmd('speed'),haltBtn)
+ cmd('speed').classList.add('charge')
+ el(battle,'small','Tăng tốc · giảm 50% thời gian còn lại, 10 Tiên Ngọc/lượt khi còn ≥ 10 giây. Tối đa 10 lượt/chặng.')
+ head(battle,'Chiến thuật');group(battle,t.lead,t.uid,lead,home,optimal,rank)
+ head(supply,'Quà miễn phí và Tụ Linh Đàn')
+ cmd('free').classList.add('primary','wide')
+ group(supply,cmd('free'),cmd('garden'),cmd('catalog'),cmd('hour'))
+ head(supply,'Phúc lợi bang')
+ cmd('donate').classList.add('charge')
+ group(supply,cmd('milestones'),cmd('records'),cmd('donate'),cmd('quick'),cmd('both'))
+ head(supply,'Quy Linh Bảo Ngọc')
+ t.level=el(battle,'select','');t.level.setAttribute('aria-label','Mức bơm Linh Lực')
+ for(const [value,title] of [[0,'Chỉ hút Bóng · 0 ngọc'],[36,'Vừa đủ xuất quân · trên 35%'],[50,'Bơm đến 50%'],[75,'Bơm đến 75%'],[100,'Bơm đầy 100%']])t.level.add(new Option(title,value))
+ t.level.value='36';cmd('fill').parentElement.prepend(t.level)
+ 
+ const count=el(supply,'label','','row');count.append(t.amount);el(count,'span','ngọc mỗi tài khoản')
+ cmd('useall').classList.add('charge');group(supply,cmd('fruit'),cmd('heal'),cmd('useall'))
+ el(supply,'small','Dùng ngọc để nạp Bóng theo sức chứa. Hồi từ Bóng không tiêu ngọc.')
+ head(supply,'Giao dịch có phí')
+ for(const k of ['jade','essence'])cmd(k).classList.add('charge')
+ group(supply,cmd('jade'),cmd('essence'))
+ el(supply,'small','Xem tỷ lệ, lượt còn lại và tổng chi phí trước khi xác nhận theo bảng giá của từng tài khoản.')
+ head(auto,'Quà tích lũy và gói Free định kỳ')
+ const cycle=el(auto,'div','','row');period.setAttribute('aria-label','Chu kỳ nhận');cycle.append(period,garden)
+ cmd('periodic').classList.add('wide');group(auto,cmd('periodic'))
+ head(auto,'Sau giao tranh')
+ auto.append(use);cmd('autorefill').classList.add('wide');group(auto,cmd('autorefill'))
+ head(auto,'Hành quân');cmd('autospeed').classList.add('charge');cmd('off').classList.add('stop')
+ group(auto,cmd('autospeed'),cmd('off'))
+ el(auto,'small','Tự tăng tốc tốn 10 Tiên Ngọc/lượt. Các chế độ này chạy trong phiên bot. Tắt tự động áp dụng cho cả bang. Chiến thuật chạy kể cả khi đóng tab. Dừng điều quân trước khi ra lệnh trực tiếp.')
+ head(team,'Chia theo Yêu Lực')
+ const formationRow=el(team,'div','','row');formationRow.append(t.n,formation)
+ team.append(t.groups)
+ el(team,'small','Mặc định toàn bang. Chọn nhóm sẽ áp dụng cho cả bốn mục. Xem chỉ đổi góc nhìn.')
+ t.search=el(team,'input','');t.search.type='search';t.search.placeholder='Tìm tên hoặc máy chủ';t.search.setAttribute('aria-label','Tìm trong đội');t.search.style.cssText='margin-top:10px;width:100%'
+ t.search.oninput=()=>filterRows(t);team.append(t.rows)
+ t.summary.className='summary';t.summary.setAttribute('role','status');t.catalog.className='catalog';t.catalog.removeAttribute('style')
+ t.latency=el(box,'small','','timing')
+ t.latency.style.cssText='display:block;color:var(--mint);font-variant-numeric:tabular-nums;line-height:1.6'
+ box.append(...details);select(battle)
+}
+function filterRows(t){for(const id of t.ids){const m=members.get(id);m.row.hidden=!!t.group&&m.group!==t.group||!m.name.toLowerCase().includes(t.search.value.toLowerCase())}}
+function updateTeam(t){
+ if(!t.badge)return
+ const rows=rosterOf(t),n=rows.filter(m=>m.unit&&Date.now()-m.unit.at<12000).length
+ const vm=teamViewMember(t)
+ const state=vm?.frame.contentWindow?.tmInfo?.()?.v||null
+ const bname=state?.Cities?.[state.Home]?.Name||'Bang '+t.own
+ t.name.textContent=bname
+ t.badge.textContent=(t.group?'Nhóm '+t.group:'Toàn bang')+' · '+n+'/'+rows.length+' đồng bộ'
+ const running=k=>rows.filter(m=>m.unit?.timers?.[k]&&Date.now()-m.unit.at<12000).length
+ const total=running('periodic'),freq=[...new Set(rows.map(m=>m.unit?.period).filter(Boolean))]
+ t.running.textContent='Nhận quà '+total+(freq.length?' ('+freq.join('/')+' phút)':'')+' · Hồi lực '+running('autorefill')+' · Tăng tốc '+running('autospeed')
+ t.running.classList.toggle('gold',running('autospeed')>0)
+ const c=state?.Cities?.[t.input.value]
+ t.city.textContent=c?(c.Name||'Thành vô chủ')+(c.Fight?' · giao tranh':''):t.input.value?'Chờ dữ liệu':'Chọn thành trên bản đồ'
+ if(vm?.headTitle)vm.headTitle.textContent=bname+' · Tầng '+(state?.Floor||t.scope.split('/')[2])+' · '+t.ids.size+' TK'+(t.input.value?' · Đích #'+t.input.value:'')
+}
+function create(f){
+ const team={own:f.own,scope:f.scope,ids:new Set(),title:'Bang '+f.own+' · Nhóm '+f.group+' · Tầng '+f.floor}
+ teams.set(f.scope,team)
+ const box=team.box=el($('teams'),'article','')
+ el(box,'h2',team.title);button(box,'Theo dõi bản đồ',()=>{pinned=true;focusId=team.ids.has(focusId)?focusId:team.ids.values().next().value;grid=false;display();jump()},'primary');el(box,'small','Kỳ '+f.activity+' · Nhà '+f.home)
+ team.rows=el(box,'div','','teamrows')
+ const row=el(box,'div','','row')
+ team.input=el(row,'input','');team.input.type='number';team.input.placeholder='ID đích';team.input.setAttribute('aria-label','Đích '+team.title)
+ 
+ for(const [kind,title] of Object.entries(commands))button(row,title,()=>assign(team,kind),kind==='fight'?'primary':'').dataset.cmd=kind
+ button(row,'Thông đường',()=>start(team))
+ el(box,'small','Chỉ định chỉ nhắm đúng ID thành. Thông đường có thể đánh các chặng trung gian.')
+ button(row,'Dừng điều quân',()=>halt(team),'stop')
+ const l=el(box,'label','','row');team.pvp=el(l,'input','');team.pvp.type='checkbox';el(l,'span','Cho phép đánh bang khác trên hành trình')
+ supplyBar(team,box);policies(team,box);layoutTeam(team,box);return team
+}
+const panelTemplate=/*TM_PANEL*/null
+function add(f){
+ const team=teams.get(f.scope)||create(f);team.ids.add(f.id)
+ const m={id:f.id,team,name:f.name+' · S'+f.server};members.set(f.id,m)
+ const row=m.row=el(team.rows,'section',''),line=el(row,'div','','row'),l=el(line,'label','')
+ el(l,'span',m.name);m.tag=el(l,'small','');if(team.group)m.row.hidden=true
+ team.lead.add(new Option(m.name,m.id));if(team.search.value)filterRows(team)
+ m.show=button(line,'Xem',()=>{pinned=true;focusId=f.id;grid=false;display();jump()})
+ m.info=el(row,'strong','Chờ bản đồ…');m.note=el(row,'p','')
+ const slot=m.slot=el($('boards'),'div','','mapslot');slot.hidden=true
+ const head=el(slot,'div','','maphead');m.headTitle=el(head,'strong',team.title)
+ button(head,'Phóng to trận này',()=>{pinned=true;focusId=f.id;grid=false;localStorage.setItem('tm_grid','0');display();jump()})
+ const frame=m.frame=document.createElement('iframe');frame.title=m.name;frame.hidden=true
+ frame.dataset.seat=f.id;frame.dataset.scope=f.scope
+ if(panelTemplate)frame.srcdoc=panelTemplate;else frame.src='/thienma?seat='+encodeURIComponent(f.id)+'&scope='+encodeURIComponent(f.scope)
+ slot.append(frame)
+ 
+}
+function drop(id){
+ const m=members.get(id);m.frame.contentWindow.tmStop?.();for(const o of [...m.team.lead.options])if(o.value===id)o.remove();(m.slot||m.frame).remove();m.row.remove();m.team.ids.delete(id)
+ if(!m.team.ids.size){clearInterval(m.team.follow);teams.delete(m.team.scope);m.team.box.remove()}
+ members.delete(id);if(focusId===id)focusId=''
+}
+let resourceRows=[],resourceBusy=false
+function renderResources(fleet){
+ resourceRows=fleet.filter(f=>f.online&&f.resources)
+ const n=resourceRows.filter(f=>f.resources.on).length,b=$('resToggle')
+ b.disabled=resourceBusy||!resourceRows.length
+ b.setAttribute('aria-checked',String(n>0))
+ $('resCount').textContent=resourceBusy?'Đang cập nhật…':n+'/'+resourceRows.length+' đang bật · Toàn bộ tài khoản online'
+ if($('resMore').open){
+ const list=$('resList');list.replaceChildren()
+ for(const f of resourceRows){
+ const row=el(list,'div','')
+ el(row,'b',f.name+' · '+f.server)
+ el(row,'span',f.resources.text||'Đang tắt')
+ }
+ }
+}
+$('resMore').ontoggle=()=>renderResources(resourceRows)
+$('resToggle').onclick=async()=>{
+ if(resourceBusy)return
+ const on=!resourceRows.some(f=>f.resources.on),ids=resourceRows.map(f=>f.id)
+ if(on&&!confirm('Bật Tài nguyên cho '+ids.length+' tài khoản online thuộc tất cả các bang, kể cả ngoài trận? Chạy ngay rồi lặp sau 24 giờ trong phiên. Mỗi mục gửi một lần, có thể dùng lượt chơi và thể lực hiện có. Không mua thêm.'))return
+ resourceBusy=true;renderResources(resourceRows)
+ try{
+ const r=await fetch('/thienma/api?resources=1',{method:'POST',headers:{'X-TM':'1','Content-Type':'application/json'},body:JSON.stringify({Accounts:ids,On:on}),signal:AbortSignal.timeout(15000)})
+ if(!r.ok)throw Error(await r.text())
+ const j=await r.json();notify((on?'Đã bật':'Đã tắt')+' Tài nguyên · '+j.count+'/'+ids.length)
+ }catch(e){notify(e.message)}
+ finally{resourceBusy=false;renderResources(resourceRows);await refresh()}
+}
+async function refresh(){
+ if(loading)return;loading=true
+ try{
+ const r=await fetch('/thienma/api',{headers:{'X-TM':'1'},signal:AbortSignal.timeout(9000)})
+ if(!r.ok)throw Error()
+ window.tmBootstrap=await r.json();const {fleet}=window.tmBootstrap,live=fleet.filter(f=>f.online&&f.scope)
+ renderResources(fleet);for(const [id,m] of members)if(!live.some(f=>f.id===id&&f.scope===m.team.scope))drop(id)
+ const counts=new Map()
+ for(const f of live)counts.set(f.scope,(counts.get(f.scope)||0)+1)
+ live.sort((a,b)=>counts.get(b.scope)-counts.get(a.scope))
+ for(const f of live)if(!members.has(f.id))add(f)
+ 
+ $('online').textContent=fleet.filter(f=>f.online).length+'/'+fleet.length+' trực tuyến · '+teams.size+' trận'
+ $('pendingCount').textContent='Chưa vào trận ('+(fleet.length-live.length)+')'
+ $('waiting').textContent=fleet.filter(f=>!f.online||!f.scope).map(f=>f.name+' · S'+f.server+(f.online?(f.activity?' đang chờ thông tin bang và trận':' chưa nhận kỳ Thiên Ma'):' ngoại tuyến')).join('  /  ')
+ if(!members.size||!$('msg').dataset.ready)notify(fleet.length?'Đang đồng bộ tài khoản thường và đội sự kiện.':'Mở Quản lý đội để thêm và đăng nhập tài khoản sự kiện.')
+ if(members.size&&$('msg').textContent.startsWith('Đang đồng bộ'))notify('Chọn thành trên bản đồ hoặc nhập ID đích. Mọi lệnh áp dụng theo phạm vi ghi trên bảng điều khiển.');$('msg').dataset.ready=members.size?'1':''
+ display()
+ }catch{notify('Không đọc được danh sách đội. Kiểm tra kết nối.')}finally{loading=false}
+}
+window.tmReport=(win,id,scope,status,note)=>{
+ const m=members.get(id);if(!m||m.frame.contentWindow!==win||scope!==m.team.scope)return
+ const bag=m.unit?.bag
+ const info=status+(bag?' · Quy Linh '+(bag[105342]??'—')+' · Tinh Phách '+(bag[105343]??'—')+' · Tích lũy '+(m.unit.poolMax?m.unit.pool+'/'+m.unit.poolMax:'—'):'');const msg=[m.issue,note,m.unit?.supply].filter(Boolean).join(' · ');if(m.info.textContent!==info)m.info.textContent=info;if(m.note.textContent!==msg)m.note.textContent=msg
+}
+function showFront(){
+ const list=grid&&teams.size>=2?[...teams.values()].map(teamViewMember).filter(Boolean):[members.get(focusId)].filter(Boolean)
+ if(!list.length){$('frontline').textContent='Đang chờ bản đồ mới…';return}
+ const lines=list.map(m=>{
+  const v=m.frame.contentWindow?.tmInfo?.()?.v
+  if(!v?.Ready||!v.MapTime||Date.now()-v.MapTime>12000)return m.team.name.textContent+' · Đang chờ bản đồ mới…'
+  const label=id=>{const c=v.Cities[id];return id+' · '+(c?.Name||(c?.Owner==='0'?'Vô chủ':'Chưa rõ'))+(c?.Fight?' ⚔':'')}
+  return (v.Cities[v.Home]?.Name||m.team.name.textContent)+' (Tầng '+v.Floor+')  |  Nhà '+label(v.Home)+'  |  Trước nhà '+(v.Front||[]).map(label).join('  /  ')+'  |  '+new Date(v.MapTime).toLocaleTimeString('vi-VN')
+ })
+ $('frontline').textContent=lines.join('\n')
+}
+setInterval(showFront,1000)
+$('refresh').textContent='Cập nhật bản đồ'
+$('refresh').onclick=async()=>{
+ const b=$('refresh');b.disabled=true;b.textContent='Đang tải…'
+ try{
+ await refresh()
+ const frames=[...members.values()].filter(m=>!m.frame.hidden)
+ const results=await Promise.allSettled(frames.map(m=>m.frame.contentWindow?.tmRefreshMap?.()))
+ showFront()
+ notify(results.length&&results.every(r=>r.value)?'Đã nhận bản đồ mới từ máy chủ':'Chưa nhận đủ bản đồ mới, đang đồng bộ tiếp')
+ }finally{b.disabled=false;b.textContent='Cập nhật bản đồ'}
+};$('grid').onclick=()=>{grid=!grid;localStorage.setItem('tm_grid',grid?'1':'0');display();showFront();jump()}
+async function stopAllTeams(){
+ const ts=[...teams.values()]
+ for(const t of ts)halt(t)
+ await Promise.allSettled(ts.map(t=>fetch('/thienma/api?bulk=defend',{method:'POST',headers:{'Content-Type':'application/json','X-TM':'1'},body:JSON.stringify({Scope:t.scope,Mode:'halt'}),signal:AbortSignal.timeout(6000)})))
+ notify('Đã yêu cầu dừng hành trình và xoay tua thủ mỏ trên tất cả '+ts.length+' chiến trường.')
+}
+$('halt').onclick=stopAllTeams
+$('dualHalt').onclick=stopAllTeams
+$('dualFree').onclick=()=>{for(const t of teams.values())extras(t,'free')}
+$('dualGarden').onclick=()=>{for(const t of teams.values())extras(t,'garden')}
+refresh();setInterval(refresh,12000)
+</script></html>

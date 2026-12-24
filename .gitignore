@@ -1,0 +1,25 @@
+# Binaries & build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+build/
+dist/
+cmd/gen
+
+# Account data, databases, states, credentials (NEVER COMMIT)
+*.dat
+*.dat-*
+*.db
+*.db-*
+*.sqlite*
+*.csv
+*.xlsx
+*.xls
+*.log
+*.env
+.env*
+leveler_state.json
+*_state.json
+*_accounts*.json
+backup-*/

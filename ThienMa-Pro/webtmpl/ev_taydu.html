@@ -1,0 +1,77 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.xy-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--tx)}
+.xy-chip b{color:var(--gold-hi)}
+.xy-chip.warn{border-color:rgba(255,106,92,.55);color:var(--cinnabar)}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">🐒 Tây Du Phục Ma</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Chính Tuyến: <b>{{.Data.MainN}}</b> · Ảo Cảnh: <b>{{.Data.SecN}}</b>
+  </p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="start_both_all"><button class="g mini" type="submit" title="Bật đồng thời Ải Chính Tuyến (mô phỏng vượt Boss) + Ảo Cảnh + tự Dưỡng thành">▶ Bật cả 2 hết</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="stop_all"><button class="danger mini" type="submit">⏹ Tắt hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="only_main_all"><button class="g mini" type="submit" title="Chỉ bật đánh Ải Chính Tuyến + mô phỏng vượt Boss cuối chương + tự dưỡng thành (tắt Ảo Cảnh để không bị tranh lượt)">⚔️ Chỉ chạy Chính Tuyến</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="only_secret_all"><button class="mini" type="submit" title="Chỉ bật đánh Ảo Cảnh + quét Ảo Cảnh miễn phí 3 lần/ngày">🌀 Chỉ chạy Ảo Cảnh</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="upgrade_all"><button class="g mini" type="submit" title="Tự mặc đồ lực chiến cao hơn / tách đồ yếu lấy Pha Lê Mệnh Cách -> Nâng Đạo Vận + tăng tốc QC miễn phí -> Độ Kiếp Cảnh Giới -> Nâng tất cả Đạo Văn">⚡ Dưỡng thành nhanh</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sim_boss_all"><button class="g mini" type="submit" title="Mô phỏng đa nhân 50 seed → tự tìm bộ Kỹ Năng + Đạo Văn + Tâm Pháp + Pháp Bảo túi tối ưu miễn phí → tự lắp bộ → săn seed thật vượt Boss">🧠 Mô phỏng &amp; Tối ưu Boss</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_lowsam_all"><button class="sec mini" type="submit" title="Bật/Tắt chế độ tiết kiệm 1 Nhân Sâm/nhịp để leo ải khi thiếu sâm lên cấp">🌿 1 Sâm/nhịp</button></form>
+    <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="sec mini" type="submit" title="Điểm danh + Nhận thưởng mốc + Thành tựu/Chiến lệnh + Mua gói Miễn Phí, Quảng Cáo &amp; Tiên Ngọc">🎁 Phúc lợi &amp; Quà</button></form>
+  </div>
+  <p class="small" style="margin:8px 0 0;color:var(--faint)">
+    Khi chạm Boss, Chính Tuyến tự mô phỏng đa nhân để đo % thắng → tự tìm &amp; lắp bộ Kỹ Năng / Đạo Văn / Tâm Pháp / Pháp Bảo tối ưu (miễn phí) → săn seed vượt Boss; nếu vẫn 0% thắng sẽ báo % máu Boss còn lại và tự dừng sạch. Khi thiếu Nhân Sâm lên cấp sẽ tự chuyển sang chế độ <b>1 sâm/nhịp</b>.
+  </p>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      {{if .Snap.Synced}}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="xy-chip">Ải <b>{{.Snap.Progress}}</b></span>
+        <span class="xy-chip">Cảnh giới <b>{{.Snap.Realm}}</b></span>
+        {{if .Snap.Power}}<span class="xy-chip">Lực <b>{{.Snap.Power}}</b></span>{{end}}
+        <span class="xy-chip">Ảo Cảnh <b>{{.Snap.SecretID}}</b></span>
+        {{if gt .Snap.Ginseng 0}}<span class="xy-chip">Nhân Sâm <b>{{.Snap.Ginseng}}</b></span>{{end}}
+        {{if .Snap.LowSamMode}}<span class="xy-chip">🌿 <b>1 sâm/nhịp</b></span>{{end}}
+        {{if .Snap.MainParked}}<span class="xy-chip warn">⏸ Chính tuyến đang dừng (thiếu lực)</span>{{end}}
+        {{if .Snap.SecretParked}}<span class="xy-chip warn">⏸ Ảo Cảnh đang dừng</span>{{end}}
+      </div>
+      {{else}}
+      <div class="lsub">{{if .Online}}Online — bấm 🔄 Đồng bộ để tải thông số{{else}}Offline{{end}}</div>
+      {{end}}
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_main_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="{{if .Snap.MainOn}}danger{{else}}g{{end}} mini" type="submit">⚔️ Chính tuyến: {{if .Snap.MainOn}}BẬT{{else}}TẮT{{end}}</button></form>
+        <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_secret_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="{{if .Snap.SecretOn}}danger{{else}}g{{end}} mini" type="submit">🌀 Ảo Cảnh: {{if .Snap.SecretOn}}BẬT{{else}}TẮT{{end}}</button></form>
+        <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sim_boss_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🧠 Tối ưu Boss</button></form>
+        <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_lowsam_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🌿 {{if .Snap.LowSamMode}}1 sâm (BẬT){{else}}1 sâm (TỰ ĐỘNG){{end}}</button></form>
+        <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="upgrade_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">⚡ Dưỡng thành</button></form>
+        <form method="post" action="/ev/taydu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Phúc lợi</button></form>
+        {{end}}
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

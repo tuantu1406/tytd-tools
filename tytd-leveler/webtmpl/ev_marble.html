@@ -1,0 +1,83 @@
+{{define "content"}}
+{{$c := .CSRF}}
+{{$cfg := .Data.Cfg}}
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">Toàn Châu Bảo Cảnh — Bắn Bi (Type 343)</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b>
+  </p>
+  <p class="small" style="margin:2px 0;color:var(--faint)">
+    Cơ chế server: Hệ số bắn ×1 / ×5 (mở sau 10 lượt) / ×10 (mở sau 50 lượt) · 2 Vòng Sao Trái &amp; Phải tích lũy va chạm nhận quà tự chọn · Gói Free/QC/Tiên Ngọc.
+  </p>
+  <div class="btns" style="margin-top:10px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Trung tâm Sự kiện</button></a>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">Bật Auto hết</button></form>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1>⚙️ Chiến lược Bắn Bi (Áp cho toàn bộ tài khoản)</h1>
+  <form method="post" action="/ev/toanchau">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <input type="hidden" name="action" value="save_strategy_all">
+    <div class="grid">
+      <div>
+        <label>Hệ số bắn mặc định</label>
+        <select name="draw_multiplier">
+          <option value="1"{{if eq $cfg.DrawMultiplier 1}} selected{{end}}>×1 (từng viên)</option>
+          <option value="5"{{if eq $cfg.DrawMultiplier 5}} selected{{end}}>×5 (mở sau 10 lượt)</option>
+          <option value="10"{{if eq $cfg.DrawMultiplier 10}} selected{{end}}>×10 (mở sau 50 lượt)</option>
+        </select>
+      </div>
+      <div>
+        <label>Số phát tối đa mỗi đợt auto (1–20)</label>
+        <input type="number" name="max_draws_per_cycle" min="1" max="20" value="{{$cfg.MaxDrawsPerCycle}}">
+      </div>
+    </div>
+    <label class="sw" style="margin-top:12px"><input type="checkbox" name="auto_claim_star_loop"{{if $cfg.AutoClaimStarLoop}} checked{{end}}><i></i><span>⭐ Tự nhận thưởng Vòng Sao Trái &amp; Phải (234304) + Mốc điều kiện</span></label>
+    <label class="sw"><input type="checkbox" name="buy_jade_packs"{{if $cfg.BuyJadePacks}} checked{{end}}><i></i><span>💠 Cho phép mua gói Bi bằng Tiên Ngọc trong Shop (21005)</span></label>
+    <p style="margin-top:12px"><button type="submit">Lưu chiến lược Bắn Bi</button></p>
+  </form>
+</div>
+
+<div class="card">
+  <h1>🎱 Điều khiển Hàng loạt (Toàn bộ acc online)</h1>
+  <div class="btns">
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="draw_all"><input type="hidden" name="times" value="1"><button class="g mini" type="submit">🎱 Bắn ×1 hết</button></form>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="draw_all"><input type="hidden" name="times" value="5"><button class="mini" type="submit">🎱 Bắn ×5 hết</button></form>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="draw_all"><input type="hidden" name="times" value="10"><button class="mini" type="submit">🎱 Bắn ×10 hết</button></form>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="claim_left_all"><button class="sec mini" type="submit">⭐ Nhận Vòng Sao Trái</button></form>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="claim_right_all"><button class="sec mini" type="submit">⭐ Nhận Vòng Sao Phải</button></form>
+    <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit">🎁 Nhận Vòng Sao + Mốc + Shop</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1>Danh sách Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      <div class="lsub">{{if .Snap.Synced}}Chạm Trái: <b>{{.Snap.HitLeftCount}}</b> · Chạm Phải: <b>{{.Snap.HitRightCount}}</b> (cập nhật {{.Snap.LastSyncStr}}){{else if .Online}}Online — bấm Bắn bi hoặc Welfare để đồng bộ{{else}}Offline{{end}}</div>
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="draw_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="times" value="1"><button class="g mini" type="submit">🎱 ×1</button></form>
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="draw_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="times" value="5"><button class="mini" type="submit">🎱 ×5</button></form>
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="draw_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="times" value="10"><button class="mini" type="submit">🎱 ×10</button></form>
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="claim_left_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">⭐ Trái</button></form>
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="claim_right_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">⭐ Phải</button></form>
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Welfare</button></form>
+        {{end}}
+        <form method="post" action="/ev/toanchau"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Tắt Auto{{else}}Bật Auto{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

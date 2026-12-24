@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#091219"/>
+<title>TYTD Leveler — Cày Acc Lv 1 → #100081 Mở Sự Kiện (Đa Tài Khoản)</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#091219;--surface:#101f28;--surface2:#162935;--surface3:#1e3645;--sunk:#0b161e;
+  --line:#243944;--line2:#36505c;--ink:#edf5f7;--sub:#9cb6c2;--faint:#66818e;
+  --mint:#78e2c0;--mint-hi:#a0f4d9;--mint-ink:#062b25;--mint-bg:#13312a;--mint-line:#2f7d67;
+  --gold:#f6ca83;--gold-bg:#2e281d;--gold-line:#685334;
+  --danger:#ffb8ae;--danger-bg:#351f25;--danger-line:#693940;
+  --sky:#7cc4ff;
+}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:#36505c #0b161e}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:#0b161e}
+*::-webkit-scrollbar-thumb{background:#2d4552;border-radius:99px;border:2px solid #0b161e}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+body{background:var(--bg);color:var(--ink);font:12.5px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{min-width:140px}
+.brand h1{font-size:14.5px;font-weight:700;color:var(--mint);letter-spacing:.3px}
+.brand small{color:var(--sub);font-size:11px}
+.act-grid{display:grid;grid-template-columns:auto repeat(3,auto);gap:4px 6px;align-items:center}
+.act-lbl{color:var(--sub);font-size:11.5px;text-align:right;padding-right:4px}
+.btn{border:1px solid transparent;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:4px;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn-green{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
+.btn-green:hover{background:var(--mint-hi);border-color:var(--mint-hi);filter:none}
+.btn-amber{background:var(--gold-bg);border-color:var(--gold-line);color:var(--gold)}
+.btn-red{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
+.btn-blue{background:var(--mint-bg);border-color:var(--mint-line);color:var(--mint)}
+.btn-slate{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)}
+.btn-slate:hover{background:var(--surface3);border-color:#517287;filter:none}
+.sel-box{display:flex;flex-direction:column;gap:4px;border-left:1px solid var(--line);padding-left:12px}
+.sel-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stats{margin-left:auto;text-align:right;font-size:11.5px;color:var(--sub);line-height:1.5}
+.stats b{color:var(--mint)}
+input[type=checkbox]{accent-color:var(--mint)}
+
+.workspace{flex:1;display:flex;min-height:0;overflow:hidden}
+.left-pane{flex:1;display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}
+.table-wrap{flex:1;overflow:auto;background:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{position:sticky;top:0;background:var(--surface2);color:var(--sub);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+tbody tr{border-bottom:1px solid #182934;cursor:pointer;background:var(--surface)}
+tbody tr:nth-child(even){background:#0c1820}
+tbody tr:hover{background:var(--surface3)}
+tbody tr.selected{background:var(--mint-bg)}
+td{padding:5px 8px;white-space:nowrap}
+.st-running{color:var(--mint);font-weight:600}
+.st-queued{color:var(--gold);font-weight:600}
+.st-done{color:var(--sky);font-weight:700}
+.st-online{color:var(--mint-hi)}
+.st-error{color:var(--danger);font-weight:600}
+.st-offline{color:var(--faint)}
+.ico-btn{background:var(--surface2);border:1px solid var(--line2);color:var(--ink);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;margin-right:2px}
+.ico-btn:hover{background:var(--surface3)}
+
+.group-bar{background:var(--surface);border-top:1px solid var(--line);padding:5px 8px;display:flex;align-items:center;gap:6px;overflow-x:auto}
+.gtab{background:var(--surface2);border:1px solid var(--line);color:var(--sub);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.gtab.active{background:var(--mint);border-color:var(--mint);color:var(--mint-ink);font-weight:600}
+.gtab .x{opacity:.7;font-weight:700}
+.gtab .x:hover{opacity:1;color:var(--danger)}
+
+.right-pane{width:340px;background:var(--surface);display:flex;flex-direction:column;overflow-y:auto;padding:10px 12px;gap:10px}
+.mode-tabs{display:flex;gap:6px}
+.mtab{flex:1;text-align:center;padding:5px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);color:var(--sub);cursor:pointer;font-size:11.5px;font-weight:600}
+.mtab.active{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
+.cfg-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #182934}
+.cfg-row label{color:var(--ink);font-size:12px}
+.cfg-row small{display:block;color:var(--faint);font-size:10.5px}
+.inp{background:var(--sunk);border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:4px 7px;font-size:12px;width:100%}
+textarea.inp{resize:vertical;min-height:62px;font-family:Consolas,monospace;font-size:11.5px}
+.switch{position:relative;display:inline-block;width:36px;height:19px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:var(--sunk);border:1px solid var(--line2);border-radius:20px;transition:.15s}
+.slider:before{content:"";position:absolute;height:13px;width:13px;left:2px;bottom:2px;background:var(--sub);border-radius:50%;transition:.15s}
+.switch input:checked+.slider{background:var(--mint);border-color:var(--mint)}
+.switch input:checked+.slider:before{transform:translateX(17px);background:var(--mint-ink)}
+
+.log-pane{height:185px;background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column}
+.log-tabs{background:var(--surface);border-bottom:1px solid var(--line);padding:4px 8px;display:flex;gap:4px;overflow-x:auto}
+.ltab{background:var(--surface2);border:1px solid var(--line);color:var(--sub);padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;white-space:nowrap}
+.ltab.active{background:var(--mint-bg);border-color:var(--mint-line);color:var(--mint);font-weight:600}
+.log-body{flex:1;overflow-y:auto;padding:6px 10px;font-family:Consolas,monospace;font-size:11.5px;color:#c9dde4}
+.log-line{padding:1px 0}
+.log-t{color:var(--faint);margin-right:6px}
+.log-n{color:var(--mint);margin-right:6px;font-weight:600}
+
+.modal-bg{position:fixed;inset:0;background:rgba(2,8,14,.72);display:none;align-items:center;justify-content:center;z-index:50}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line2);border-radius:10px;padding:16px;width:460px;max-width:94vw;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.modal h3{font-size:14px;color:var(--ink)}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>🌱 TYTD LEVELER</h1>
+    <small>Cày Lv 1 → NV #100081 (Mở Bang + Toàn Bộ Sự Kiện)</small>
+  </div>
+
+  <div class="act-grid">
+    <span class="act-lbl">Đã tích - nhóm này</span>
+    <button class="btn btn-green" onclick="runAct('start','checked')">▶ Chạy</button>
+    <button class="btn btn-amber" onclick="runAct('stop','checked')">⏸ Dừng</button>
+    <button class="btn btn-red" onclick="runAct('logout','checked')">⏏ Đăng xuất</button>
+
+    <span class="act-lbl">Tất cả - nhóm này</span>
+    <button class="btn btn-green" onclick="runAct('start','group')">▶ Chạy</button>
+    <button class="btn btn-amber" onclick="runAct('stop','group')">⏸ Dừng</button>
+    <button class="btn btn-red" onclick="runAct('logout','group')">⏏ Đăng xuất</button>
+
+    <span class="act-lbl">Tất cả - mọi nhóm</span>
+    <button class="btn btn-green" onclick="runAct('start','all')">▶ Chạy</button>
+    <button class="btn btn-amber" onclick="runAct('stop','all')">⏸ Dừng</button>
+    <button class="btn btn-red" onclick="runAct('logout','all')">⏏ Đăng xuất</button>
+  </div>
+
+  <div class="sel-box">
+    <div class="sel-row">
+      <button class="btn btn-slate" onclick="toggleGroupCheck(true)">☑ Tích tất cả (nhóm này)</button>
+      <button class="btn btn-slate" onclick="toggleGroupCheck(false)">☐ Bỏ tích hết</button>
+      <button class="btn btn-red" onclick="runAct('delete','checked')">🗑 Xóa đã tích</button>
+      <button class="btn btn-red" onclick="runAct('delete','all')">🗑 Xóa tất cả</button>
+      <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+        <input type="checkbox" id="showPw" onchange="render()"/> Hiện MK
+      </label>
+    </div>
+    <div class="sel-row">
+      <button class="btn btn-blue" onclick="openModal('modalFile')">📥 Nhập Excel (.xlsx) / CSV</button>
+      <button class="btn btn-blue" onclick="openModal('modalSheet')">🔗 Nhập Google Sheet</button>
+      <button class="btn btn-slate" onclick="openModal('modalText')">✎ Nhập nhanh</button>
+      <button class="btn btn-slate" onclick="exportCSV()">📤 Xuất CSV</button>
+    </div>
+  </div>
+
+  <div class="stats" id="statsBox">
+    nhóm này: đang chạy <b>0</b> · xong <b>0</b> · đã tích <b>0</b><br/>
+    mọi nhóm: đang chạy <b>0</b> · xong <b>0</b> · tổng <b>0</b>
+  </div>
+</div>
+
+<div class="workspace">
+  <div class="left-pane">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26px">✓</th>
+            <th style="width:32px">#</th>
+            <th>Tài khoản</th>
+            <th>Mật khẩu</th>
+            <th>SV</th>
+            <th>Proxy</th>
+            <th>UID</th>
+            <th>Nhân vật</th>
+            <th>Cấp</th>
+            <th>Tiên Thụ</th>
+            <th>Ải</th>
+            <th>Cảnh giới</th>
+            <th>NV hiện tại</th>
+            <th>Bang</th>
+            <th>Tiên Ngọc</th>
+            <th>Tiên Đào</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="accBody"></tbody>
+      </table>
+    </div>
+    <div class="group-bar" id="groupBar"></div>
+  </div>
+
+  <div class="right-pane">
+    <div class="mode-tabs">
+      <div class="mtab active" id="tabGlobal" onclick="setCfgMode('global')">Chung - acc đã tích</div>
+      <div class="mtab" id="tabSingle" onclick="setCfgMode('single')">Riêng - chưa chọn</div>
+    </div>
+
+    <div class="cfg-row">
+      <div>
+        <label>Mục tiêu dừng</label>
+        <small>#100081 = Mở Sự Kiện (Cảnh giới 6 · Cấp 28+)</small>
+        <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">
+          <button type="button" class="ico-btn" onclick="setTargetPreset(100073)">Bang (#73)</button>
+          <button type="button" class="ico-btn" style="border-color:var(--mint-line);color:var(--mint)" onclick="setTargetPreset(100081)">Sự kiện (#81)</button>
+          <button type="button" class="ico-btn" onclick="setTargetPreset(100097)">CG7 (#97)</button>
+        </div>
+      </div>
+      <input class="inp" style="width:92px" type="number" id="cfgTarget" value="100081"/>
+    </div>
+    <div class="cfg-row">
+      <div><label>Xoay vòng mỗi lượt (acc)</label><small>Chạy tuần tự từng đợt (mặc định 10, tối đa 65)</small></div>
+      <input class="inp" style="width:72px" type="number" id="cfgWorkers" value="10" min="1" max="65"/>
+    </div>
+    <div class="cfg-row">
+      <div><label>Giãn cách đăng nhập (giây)</label><small>Chống chặn IP khi nhiều acc chung IP</small></div>
+      <input class="inp" style="width:72px" type="number" id="cfgLoginDelay" value="2" min="1" max="30"/>
+    </div>
+    <div class="cfg-row">
+      <div><label>Chặt cây + Mặc/Tách đồ</label><small>Mặc đồ mạnh & giữ phẩm qua NV</small></div>
+      <label class="switch"><input type="checkbox" id="cfgChop" checked/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>Nâng Tiên Thụ + Tịnh Bình</label><small>Tự lên cấp cây 2→3→4, giảm giờ</small></div>
+      <label class="switch"><input type="checkbox" id="cfgTree" checked/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>Vượt ải + Độ Kiếp</label><small>Ải 1→22 &amp; đột phá cảnh giới 2→6/7</small></div>
+      <label class="switch"><input type="checkbox" id="cfgStage" checked/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>Tự làm NV mở khóa phụ</label><small>Đấu Pháp · Cưỡi · Phúc Địa · Tiên Hữu · Linh Thú</small></div>
+      <label class="switch"><input type="checkbox" id="cfgSide" checked/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>Nhận Thư + Nhập Giftcode</label><small>Chạy 1 lần ngay khi đăng nhập</small></div>
+      <label class="switch"><input type="checkbox" id="cfgMail" checked/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>💎 Nhận Ngọc (Lì xì / Phúc lợi)</label><small>Tự nhận lì xì Ngọc & treo nhận sau khi xong</small></div>
+      <label class="switch"><input type="checkbox" id="cfgGems" checked/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>🍑 Quét Yêu Vương bằng Ngọc</label><small>Tắt = chỉ đánh tới hết + 1 lượt quét miễn phí</small></div>
+      <label class="switch"><input type="checkbox" id="cfgWBGems"/><span class="slider"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div><label>Tự xin vào Bang (#100073)</label><small>Hoàn tất mục tiêu mở Bang</small></div>
+      <label class="switch"><input type="checkbox" id="cfgUnion" checked/><span class="slider"></span></label>
+    </div>
+
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <label style="font-size:11.5px;color:#9ab0cc">🏰 Chọn Bang xin vào (hoặc nhập ID)</label>
+        <button type="button" class="ico-btn" onclick="fetchUnions()">🔄 Tải DS Bang</button>
+      </div>
+      <select class="inp" style="margin-top:4px" id="cfgUnionSelect" onchange="onSelectUnion(this.value)">
+        <option value="0">— Tự vào Bang mở sẵn —</option>
+      </select>
+      <input class="inp" style="margin-top:4px" type="number" id="cfgUnionId" placeholder="ID Bang mục tiêu (0 = tự chọn)"/>
+    </div>
+    <div>
+      <label style="font-size:11.5px;color:#9ab0cc">Danh sách Giftcode (mỗi dòng 1 mã)</label>
+      <textarea class="inp" style="margin-top:4px" id="cfgCodes" placeholder="TYTD666&#10;TYTD888"></textarea>
+    </div>
+
+    <div>
+      <label style="font-size:11.5px;color:#9ab0cc">🌐 Danh sách Proxy (mỗi dòng 1 proxy — chia 1 acc / 1 IP)</label>
+      <div style="font-size:10.5px;color:#64748b;margin-top:2px">Hỗ trợ: <code>ip:port</code> · <code>ip:port:user:pass</code> · <code>socks5://...</code></div>
+      <textarea class="inp" style="margin-top:4px;min-height:76px" id="cfgProxies" placeholder="103.1.2.3:8080:user:pass&#10;socks5://user:pass@103.1.2.4:1080"></textarea>
+      <div style="display:flex;gap:6px;margin-top:5px">
+        <button class="btn btn-blue" style="flex:1;justify-content:center" onclick="assignProxies(true)">🌐 Chia nhóm này</button>
+        <button class="btn btn-slate" style="flex:1;justify-content:center" onclick="assignProxies(false)">🌐 Chia tất cả</button>
+      </div>
+    </div>
+
+    <button class="btn btn-green" style="justify-content:center;padding:7px" onclick="saveCfg()">💾 Lưu cấu hình</button>
+  </div>
+</div>
+
+<div class="log-pane">
+  <div class="log-tabs" id="logTabs"></div>
+  <div class="log-body" id="logBody"></div>
+</div>
+
+<!-- Modal Import Excel/CSV -->
+<div class="modal-bg" id="modalFile">
+  <div class="modal">
+    <h3>📥 Nhập danh sách từ Excel (.xlsx) hoặc CSV</h3>
+    <div style="font-size:11.5px;color:#94a3b8">
+      Cột hỗ trợ: <b>Tài khoản, Mật khẩu, SV</b> (tùy chọn: <i>Nhóm, Tên mới, ID Bang</i>).<br/>
+      File Excel có nhiều Sheet sẽ tự tách thành từng Nhóm riêng!
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.csv,.txt" class="inp"/>
+    <input type="text" id="fileGroup" class="inp" placeholder="Tên nhóm mặc định (nếu là file CSV)"/>
+    <div class="modal-foot">
+      <button class="btn btn-slate" onclick="closeModal('modalFile')">Đóng</button>
+      <button class="btn btn-blue" onclick="uploadFile()">Nhập ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Import Google Sheet -->
+<div class="modal-bg" id="modalSheet">
+  <div class="modal">
+    <h3>🔗 Nhập từ Google Sheet</h3>
+    <div style="font-size:11.5px;color:#94a3b8">
+      Bật chia sẻ Google Sheet ở chế độ <b>"Bất kỳ ai có đường liên kết đều có thể xem"</b> rồi dán link vào đây:
+    </div>
+    <input type="text" id="sheetUrl" class="inp" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0"/>
+    <input type="text" id="sheetGroup" class="inp" placeholder="Tên nhóm (vd: Nhóm 1)"/>
+    <div class="modal-foot">
+      <button class="btn btn-slate" onclick="closeModal('modalSheet')">Đóng</button>
+      <button class="btn btn-blue" onclick="importSheet()">Tải & Nhập</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Quick Text -->
+<div class="modal-bg" id="modalText">
+  <div class="modal">
+    <h3>✎ Nhập nhanh nhiều tài khoản</h3>
+    <div style="font-size:11.5px;color:#94a3b8">Mỗi dòng: <code>tai_khoan|mat_khau|serverId</code></div>
+    <textarea id="quickText" class="inp" style="min-height:130px" placeholder="acc01|pass123|109&#10;acc02|pass123|109"></textarea>
+    <input type="text" id="textGroup" class="inp" placeholder="Tên nhóm (để trống = nhóm đang chọn)"/>
+    <div class="modal-foot">
+      <button class="btn btn-slate" onclick="closeModal('modalText')">Đóng</button>
+      <button class="btn btn-blue" onclick="importText()">Thêm vào danh sách</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let STATE = {groups:['Nhóm 1'], global:{}, accounts:[], logs:[]};
+let CUR_GROUP = 'Nhóm 1';
+let SELECTED_ID = '';
+let CFG_MODE = 'global';
+let LOG_FILTER = 'ALL';
+let CFG_DIRTY = false;
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function setTargetPreset(val){ document.getElementById('cfgTarget').value = val; CFG_DIRTY = true; }
+function onSelectUnion(val){ document.getElementById('cfgUnionId').value = val && val !== '0' ? val : ''; CFG_DIRTY = true; }
+function renderUnionDropdown(){
+  const sel = document.getElementById('cfgUnionSelect');
+  if(!sel) return;
+  const curId = String(document.getElementById('cfgUnionId').value || '0');
+  const map = STATE.unionsByServer || {};
+  const list = [];
+  Object.keys(map).sort().forEach(sv=>{
+    (map[sv]||[]).forEach(u=> list.push(u));
+  });
+  let html = '<option value="0">— Tự vào Bang mở sẵn —</option>';
+  list.forEach(u=>{
+    const mode = u.isFreedom ? 'Tự do' : 'Cần duyệt';
+    const cap = u.maxMembers ? `${u.members||0}/${u.maxMembers}` : `${u.members||0} TV`;
+    html += `<option value="${u.unionId}">[SV ${u.serverId}] ${esc(u.name)} (${cap} · ${mode}) — #${u.unionId}</option>`;
+  });
+  sel.innerHTML = html;
+  if(list.some(u=>String(u.unionId)===curId)) sel.value = curId;
+  else sel.value = '0';
+}
+async function fetchUnions(){
+  const acc = (STATE.accounts||[]).find(a=>a.id===SELECTED_ID) || groupAccounts(CUR_GROUP)[0];
+  const r = await fetch('/api/unions/fetch', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({accId: SELECTED_ID || '', serverId: acc ? acc.serverId : 0})
+  });
+  const j = await r.json();
+  if(!r.ok){ alert(j.error||'Cần có ít nhất 1 acc đang online để tải danh sách Bang'); return; }
+  await fetchState();
+  renderUnionDropdown();
+}
+
+async function fetchState(){
+  try{
+    const r = await fetch('/api/state');
+    STATE = await r.json();
+    if(!STATE.groups || !STATE.groups.length) STATE.groups = ['Nhóm 1'];
+    if(!STATE.groups.includes(CUR_GROUP)) CUR_GROUP = STATE.groups[0];
+    render();
+    if(!CFG_DIRTY) fillCfgForm();
+  }catch(e){}
+}
+
+function groupAccounts(g){
+  return (STATE.accounts||[]).filter(a => a.group === g);
+}
+
+function render(){
+  const showPw = document.getElementById('showPw').checked;
+  const gAccs = groupAccounts(CUR_GROUP);
+  const allAccs = STATE.accounts || [];
+
+  // Stats
+  const gRun = gAccs.filter(a=>a.status==='running').length;
+  const gDone = gAccs.filter(a=>a.status==='done').length;
+  const gChk = gAccs.filter(a=>a.checked).length;
+  const aRun = allAccs.filter(a=>a.status==='running').length;
+  const aDone = allAccs.filter(a=>a.status==='done').length;
+  document.getElementById('statsBox').innerHTML =
+    `nhóm này: đang chạy <b>${gRun}</b> · xong <b>${gDone}</b> · đã tích <b>${gChk}</b><br/>` +
+    `mọi nhóm: đang chạy <b>${aRun}</b> · xong <b>${aDone}</b> · tổng <b>${allAccs.length}</b>`;
+
+  // Table
+  const tb = document.getElementById('accBody');
+  tb.innerHTML = gAccs.map((a, idx) => {
+    const stCls = 'st-' + (a.status || 'offline');
+    const stTxt = a.status === 'done' ? ('✅ Xong #' + ((a.customCfg && a.customCfg.targetTaskId) || (STATE.global && STATE.global.targetTaskId) || 100081)) :
+                  a.status === 'running' ? '▶ Đang cày' :
+                  a.status === 'queued' ? '⏳ Chờ lượt' :
+                  a.status === 'error' ? ('❌ ' + (a.lastErr||'Lỗi')) :
+                  a.status === 'online' ? 'online' : 'offline';
+    return `<tr class="${a.id===SELECTED_ID?'selected':''}" onclick="selectAcc('${esc(a.id)}')">
+      <td onclick="event.stopPropagation()"><input type="checkbox" ${a.checked?'checked':''} onchange="setOneCheck('${esc(a.id)}',this.checked)"/></td>
+      <td>${idx+1}</td>
+      <td><b>${esc(a.username)}</b></td>
+      <td>${showPw ? esc(a.password) : '••••••••'}</td>
+      <td>${a.serverId}</td>
+      <td title="${esc(a.proxy||'')}">${esc(shortProxy(a.proxy))}</td>
+      <td>${a.uid||''}</td>
+      <td>${esc(a.nickName||a.newNick||'')}</td>
+      <td>${a.level||''}</td>
+      <td>${a.dreamLv||''}</td>
+      <td>${a.stage||''}</td>
+      <td>${a.realmsId||''}</td>
+      <td>${esc(a.curTaskTxt||'—')}</td>
+      <td>${esc(a.unionName||'')}</td>
+      <td>${a.gems||0}</td>
+      <td>${a.peaches||0}</td>
+      <td class="${stCls}" title="${esc(a.lastErr||'')}">${esc(stTxt)}</td>
+      <td onclick="event.stopPropagation()">
+        <button class="ico-btn" title="Chạy" onclick="runAct('start','one','${esc(a.id)}')">▶</button>
+        <button class="ico-btn" title="Dừng" onclick="runAct('stop','one','${esc(a.id)}')">⏸</button>
+        <button class="ico-btn" title="Xóa" onclick="runAct('delete','one','${esc(a.id)}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Group tabs
+  const gb = document.getElementById('groupBar');
+  gb.innerHTML = STATE.groups.map(g => {
+    const cnt = groupAccounts(g).length;
+    return `<div class="gtab ${g===CUR_GROUP?'active':''}" onclick="switchGroup('${esc(g)}')">
+      <span>${esc(g)} · ${cnt}</span>
+      ${STATE.groups.length>1 ? `<span class="x" onclick="event.stopPropagation();delGroup('${esc(g)}')">×</span>`:''}
+    </div>`;
+  }).join('') + `<button class="gtab" onclick="addGroup()">+ Thêm nhóm</button>`;
+
+  // Log tabs
+  const lt = document.getElementById('logTabs');
+  lt.innerHTML = `<div class="ltab ${LOG_FILTER==='ALL'?'active':''}" onclick="setLogFilter('ALL')">Tất cả</div>` +
+    gAccs.map((a,i)=>`<div class="ltab ${LOG_FILTER===a.id?'active':''}" onclick="setLogFilter('${esc(a.id)}')">${i+1}. ${esc(a.nickName||a.username)}</div>`).join('');
+
+  // Log lines
+  const logs = (STATE.logs||[]).filter(l => LOG_FILTER==='ALL' || l.accId===LOG_FILTER).slice(-120);
+  const lb = document.getElementById('logBody');
+  const atBottom = lb.scrollHeight - lb.scrollTop - lb.clientHeight < 40;
+  lb.innerHTML = logs.map(l => `<div class="log-line"><span class="log-t">${esc(l.time)}</span><span class="log-n">${esc(l.name)}</span>${esc(l.detail)}</div>`).join('');
+  if(atBottom) lb.scrollTop = lb.scrollHeight;
+  renderUnionDropdown();
+}
+
+function esc(s){ return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function shortProxy(p){
+  if(!p) return 'Trực tiếp';
+  let s = String(p).replace(/^[a-z0-9]+:\/\//i,'');
+  if(s.includes('@')) s = s.split('@').pop();
+  const parts = s.split(':');
+  return parts.length >= 2 ? (parts[0]+':'+parts[1]) : s;
+}
+function switchGroup(g){ CUR_GROUP = g; LOG_FILTER = 'ALL'; render(); }
+function setLogFilter(id){ LOG_FILTER = id; render(); }
+
+function selectAcc(id){
+  SELECTED_ID = id;
+  const a = (STATE.accounts||[]).find(x=>x.id===id);
+  document.getElementById('tabSingle').textContent = a ? ('Riêng - ' + (a.nickName||a.username)) : 'Riêng - chưa chọn';
+  if(CFG_MODE === 'single'){ CFG_DIRTY = false; fillCfgForm(); }
+  render();
+}
+
+function setCfgMode(m){
+  CFG_MODE = m;
+  CFG_DIRTY = false;
+  document.getElementById('tabGlobal').classList.toggle('active', m==='global');
+  document.getElementById('tabSingle').classList.toggle('active', m==='single');
+  fillCfgForm();
+}
+
+function fillCfgForm(){
+  let c = STATE.global || {};
+  if(CFG_MODE === 'single' && SELECTED_ID){
+    const a = (STATE.accounts||[]).find(x=>x.id===SELECTED_ID);
+    if(a && a.customCfg) c = a.customCfg;
+  }
+  document.getElementById('cfgTarget').value = c.targetTaskId || 100073;
+  document.getElementById('cfgWorkers').value = c.maxWorkers || 65;
+  document.getElementById('cfgLoginDelay').value = c.loginDelaySec || 2;
+  document.getElementById('cfgChop').checked = c.autoChop !== false;
+  document.getElementById('cfgTree').checked = c.autoTree !== false;
+  document.getElementById('cfgStage').checked = c.autoStage !== false;
+  document.getElementById('cfgSide').checked = c.autoSideTasks !== false;
+  document.getElementById('cfgMail').checked = c.autoMailGift !== false;
+  document.getElementById('cfgGems').checked = c.autoRecvGems !== false;
+  document.getElementById('cfgWBGems').checked = !!c.autoWildBossGems;
+  document.getElementById('cfgUnion').checked = c.autoJoinUnion !== false;
+  document.getElementById('cfgUnionId').value = c.targetUnionId || '';
+  document.getElementById('cfgCodes').value = c.giftCodes || '';
+  document.getElementById('cfgProxies').value = c.proxyList || '';
+}
+
+document.querySelectorAll('.right-pane input,.right-pane select,.right-pane textarea').forEach(el=>{
+  el.addEventListener('input', ()=>{ CFG_DIRTY = true; });
+  el.addEventListener('change', ()=>{ CFG_DIRTY = true; });
+});
+
+async function saveCfg(){
+  const cfg = {
+    targetTaskId: parseInt(document.getElementById('cfgTarget').value)||100073,
+    maxWorkers: parseInt(document.getElementById('cfgWorkers').value)||65,
+    loginDelaySec: parseInt(document.getElementById('cfgLoginDelay').value)||2,
+    autoChop: document.getElementById('cfgChop').checked,
+    autoTree: document.getElementById('cfgTree').checked,
+    autoStage: document.getElementById('cfgStage').checked,
+    autoSideTasks: document.getElementById('cfgSide').checked,
+    autoMailGift: document.getElementById('cfgMail').checked,
+    autoRecvGems: document.getElementById('cfgGems').checked,
+    autoWildBossGems: document.getElementById('cfgWBGems').checked,
+    autoJoinUnion: document.getElementById('cfgUnion').checked,
+    targetUnionId: parseInt(document.getElementById('cfgUnionId').value)||0,
+    giftCodes: document.getElementById('cfgCodes').value || '',
+    proxyList: document.getElementById('cfgProxies').value || ''
+  };
+  await fetch('/api/config', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({scope: CFG_MODE, accId: SELECTED_ID, config: cfg})
+  });
+  CFG_DIRTY = false;
+  fetchState();
+}
+
+async function assignProxies(onlyGroup){
+  const proxyText = document.getElementById('cfgProxies').value || '';
+  await saveCfg();
+  const r = await fetch('/api/proxies/assign', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({group: onlyGroup ? CUR_GROUP : '', proxyText})
+  });
+  const j = await r.json();
+  if(!r.ok){ alert(j.error||'Lỗi chia proxy'); return; }
+  fetchState();
+}
+
+async function runAct(action, scope, oneId){
+  let ids = [];
+  if(scope==='one') ids = [oneId];
+  else if(scope==='checked') ids = groupAccounts(CUR_GROUP).filter(a=>a.checked).map(a=>a.id);
+  else if(scope==='group') ids = groupAccounts(CUR_GROUP).map(a=>a.id);
+  else if(scope==='all') ids = (STATE.accounts||[]).map(a=>a.id);
+  if(!ids.length) return;
+  if(action==='delete' && !confirm(`Xóa ${ids.length} tài khoản khỏi danh sách?`)) return;
+  await fetch('/api/action', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({action, ids})
+  });
+  fetchState();
+}
+
+async function setOneCheck(id, val){
+  await fetch('/api/action', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({action: val?'check':'uncheck', ids:[id]})
+  });
+  fetchState();
+}
+
+async function toggleGroupCheck(val){
+  const ids = groupAccounts(CUR_GROUP).map(a=>a.id);
+  if(!ids.length) return;
+  await fetch('/api/action', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({action: val?'check':'uncheck', ids})
+  });
+  fetchState();
+}
+
+async function addGroup(){
+  const nm = prompt('Nhập tên nhóm mới:');
+  if(!nm || !nm.trim()) return;
+  await fetch('/api/group', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'add', name:nm.trim()})});
+  CUR_GROUP = nm.trim();
+  fetchState();
+}
+
+async function delGroup(nm){
+  if(!confirm('Xóa nhóm "'+nm+'" và toàn bộ acc trong nhóm?')) return;
+  await fetch('/api/group', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'delete', name:nm})});
+  fetchState();
+}
+
+async function uploadFile(){
+  const inp = document.getElementById('fileInput');
+  if(!inp.files.length){ alert('Hãy chọn file .xlsx hoặc .csv'); return; }
+  const fd = new FormData();
+  fd.append('file', inp.files[0]);
+  fd.append('group', document.getElementById('fileGroup').value || CUR_GROUP);
+  const r = await fetch('/api/import/file', {method:'POST', body:fd});
+  const j = await r.json();
+  if(!r.ok){ alert(j.error||'Lỗi nhập file'); return; }
+  closeModal('modalFile');
+  fetchState();
+}
+
+async function importSheet(){
+  const url = document.getElementById('sheetUrl').value.trim();
+  if(!url){ alert('Hãy dán link Google Sheet'); return; }
+  const r = await fetch('/api/import/sheet', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({url, group: document.getElementById('sheetGroup').value || CUR_GROUP})
+  });
+  const j = await r.json();
+  if(!r.ok){ alert(j.error||'Lỗi nhập Google Sheet'); return; }
+  closeModal('modalSheet');
+  fetchState();
+}
+
+async function importText(){
+  const text = document.getElementById('quickText').value.trim();
+  if(!text) return;
+  const r = await fetch('/api/import/text', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({text, group: document.getElementById('textGroup').value || CUR_GROUP})
+  });
+  const j = await r.json();
+  if(!r.ok){ alert(j.error||'Lỗi nhập'); return; }
+  document.getElementById('quickText').value = '';
+  closeModal('modalText');
+  fetchState();
+}
+
+function exportCSV(){
+  window.location.href = '/api/export/csv?group=' + encodeURIComponent(CUR_GROUP);
+}
+
+fetchState();
+setInterval(fetchState, 2000);
+</script>
+</body>
+</html>

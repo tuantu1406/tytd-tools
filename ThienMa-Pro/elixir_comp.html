@@ -1,0 +1,373 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091219">
+<title>Thi Đấu Bang · Bảng cây & Điều phối nhiệm vụ</title>
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--tm-bg);color:var(--tm-ink);font:14px/1.5 var(--tm-font);--muted:var(--tm-sub);--line:var(--tm-line);--mint:var(--tm-mint);--gold:var(--tm-gold);--rose:var(--tm-danger);--sky:var(--tm-sky);color-scheme:dark}
+main{max-width:1560px;margin:auto;padding:18px 24px 28px}
+header,.row,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.bar{justify-content:space-between}
+header{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+a{color:var(--mint);text-decoration:none}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,2.4vw,26px);letter-spacing:-.4px;font-weight:650}
+h2{font-size:17px;font-weight:600}
+small,.muted{color:var(--muted)}
+.eyebrow{color:var(--mint);font-size:11px;letter-spacing:1.8px;font-weight:700}
+button,input,select{font:inherit;color:inherit;background:var(--tm-surface-2);border:1px solid var(--tm-line-strong);border-radius:8px;min-height:36px;padding:6px 12px;transition:background .15s,border-color .15s,color .15s}
+input,select{background:var(--tm-sunk)}
+button,select,input[type=checkbox]{cursor:pointer}
+button:hover:not(:disabled){background:var(--tm-surface-3);border-color:#517287}
+button.primary{background:var(--mint);color:var(--tm-mint-ink);font-weight:650;border-color:var(--mint)}
+button.primary:hover:not(:disabled){background:var(--tm-mint-hi);border-color:var(--tm-mint-hi);color:var(--tm-mint-ink)}
+button.stop{background:var(--tm-danger-bg);color:var(--rose);border-color:var(--tm-danger-line)}
+button.stop:hover:not(:disabled){background:#472830;border-color:#8a4b54}
+button.warn{background:var(--tm-gold-bg);color:var(--gold);border-color:var(--tm-gold-line);font-weight:600}
+button.warn:hover:not(:disabled){background:#3d3018;border-color:var(--gold)}
+button.warn.on{background:var(--gold);color:#1a1406;border-color:var(--gold);box-shadow:0 0 0 2px rgba(246,202,131,.28)}
+.modal-bg{position:fixed;inset:0;background:rgba(5,10,14,.78);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
+.modal-bg[hidden]{display:none}
+.modal{background:var(--tm-surface);border:1px solid var(--tm-gold-line);border-radius:14px;max-width:480px;width:100%;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h3{color:var(--gold);font-size:17px;margin-bottom:8px}
+.modal p{color:#cfe2e8;font-size:13.5px;line-height:1.55;margin:0 0 12px}
+.modal .step-box{background:var(--tm-sunk);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:10px 0 14px}
+.modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.modal button:disabled{opacity:.45;cursor:not-allowed}
+input[type=checkbox]{accent-color:var(--mint);width:16px;min-height:16px;margin:0}
+.strip,.card{background:var(--tm-surface);border:1px solid var(--line);border-radius:12px;padding:15px}
+.strip{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.strip b{color:var(--mint);font-size:20px;padding-right:6px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(330px,36%) minmax(0,1fr);gap:14px}
+.rules{background:var(--tm-surface);border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#cfe2e8;line-height:1.55}
+.rules b{color:var(--mint)}
+.rules code{background:var(--tm-sunk);border:1px solid var(--line);padding:1px 5px;border-radius:5px;font-size:12px}
+.table{overflow:auto;max-height:54vh;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{position:sticky;top:0;background:var(--tm-surface-2);color:var(--muted);font-weight:600;font-size:12px}
+tr:hover td{background:var(--tm-surface-3)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.b50{background:var(--tm-gold-bg);color:var(--gold);border:1px solid var(--tm-gold-line)}
+.b35{background:var(--tm-mint-bg);color:var(--mint);border:1px solid var(--tm-mint-line)}
+.b20{background:var(--tm-surface-2);color:var(--muted);border:1px solid var(--line)}
+.btv{background:#122b3e;color:var(--sky);border:1px solid #2b5a7d}
+.bclone{background:#251f38;color:#d0b8ff;border:1px solid #52427a}
+.bon{color:var(--mint)}.boff{color:var(--tm-faint)}
+.guild{margin-bottom:14px;background:var(--tm-surface);border:1px solid var(--line);border-radius:12px;padding:15px}
+.subgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.plant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:36vh;overflow:auto;margin-top:8px}
+.plant-chip{background:var(--tm-sunk);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.plant-chip strong{display:block;color:var(--tm-ink)}
+.plant-chip small{display:block;margin-top:2px;line-height:1.35}
+.log-err{color:var(--rose)}.log-ok{color:var(--mint)}
+@media(max-width:1020px){.grid,.subgrid{grid-template-columns:1fr}main{padding:14px}}
+</style></head><body><main>
+<header>
+  <div><div class="eyebrow">PHÚC ĐỊA · ĐAN GIỚI</div><h1>Thi Đấu Bang — Bảng cây & Điều phối</h1></div>
+  <nav class="tm-nav">
+    <a href="/phucdia">Bảng tài khoản</a>
+    <a href="/su-kien">Sự kiện</a>
+    <a href="/thi-dau-bang" class="active">Thi Đấu Bang</a>
+    <a href="/thienma?multi=1">Thiên Ma</a>
+    <a href="/bao-mat">Bảo mật</a>
+    <button id="btnReload">↻ Tải lại</button>
+  </nav>
+</header>
+
+<div class="rules">
+  <b>Quy trình tự động:</b>
+  • <b>Clone chỉ làm Chợ Tiên Tài &amp; trồng cây</b>: Nhận 1 NV bất kỳ, tự <b>roll liên tục trong 1 lượt</b> (3 lượt miễn phí → đổi ngọc Bậc Tiên ≥35đ) cho tới khi ra <b>Chợ Tiên Tài / trồng cây mở khóa (≥35đ)</b> thì làm ngay (xong chợ trả thưởng liền), hoặc ra <b>50đ có Thành viên làm được</b> thì nhả &amp; <b>gọi Thành viên nhận ngay</b>. <b>Bỏ qua 15 đơn Dược Tiên, Thu hoạch Đan Hữu và Nâng cấp Linh Thực</b> — gặp thì roll luôn tới hết lượt.<br>
+  • <b>Bang chủ / Phó bang chỉ xóa khi hết lượt roll</b>: Chỉ khi <b>toàn bộ Clone online trong bang đã hết lượt roll</b>, Bang chủ/Phó bang mới quét xóa các ô &lt;35đ (và ô 35–50đ không ai làm được) để tiếp tục quy trình bình thường.<br>
+  • <b>Thành viên</b> (acc chính): Ưu tiên <b>50đ (cây hiếm trước)</b>; <b>cũng roll đủ 20 lượt</b> (3 lượt miễn phí → đổi ngọc Bậc Tiên ≥35đ). Ra <b>50đ</b> mình có thì làm ngay, <b>Thành viên khác có mà mình không có</b> thì nhả &amp; gọi họ làm ngay; ra <b>35đ Chợ Tiên Tài</b> hoặc <b>35đ trồng cây mà Clone làm được</b> thì nhả cho Clone làm; không ai làm được thì roll tiếp. <b>Bỏ qua 15 đơn Dược Tiên cho cả Thành viên lẫn Clone.</b><br>
+  • <b>Chừa lượt nhiệm vụ cuối</b>: Nếu <b>không phải ngày cuối sự kiện (Chủ Nhật)</b> và acc chỉ còn đúng <b>1 lượt NV cuối</b>, acc sẽ <b>không nhận làm</b> mà chỉ <b>nhận-roll-nhả</b> để nhường NV ngon (≥35đ / 50đ) cho các acc khác; tới ngày cuối mới làm nốt.<br>
+  • <b>Bỏ qua &amp; giới hạn</b>: Tự mở tối đa lượt nhận NV bằng Tiên Ngọc; bỏ qua <b>15 đơn Dược Tiên</b>, <b>Nâng cấp Linh Thực</b> và <b>Thu hoạch Đan Hữu</b> cho toàn bộ acc; <b>Chợ Tiên Tài</b> tự mua bằng Xu Đan Giới (không tốn Tiên Ngọc).
+</div>
+
+<div class="strip">
+  <span><b id="stEnabled">0</b>tài khoản tham gia</span>
+  <span><b id="stTv">0</b>Thành viên</span>
+  <span><b id="stClone">0</b>Clone</span>
+  <span><b id="stGuilds">0</b>Bang hội</span>
+  <div class="row" style="margin-left:auto">
+    <label class="row">Chu kỳ (giây) <input id="inInterval" type="number" min="5" max="300" value="15" style="width:70px"></label>
+    <label class="row"><input id="chkBuyMax" type="checkbox" checked> Mở max lượt (Ngọc)</label>
+    <label class="row"><input id="chkGemRef" type="checkbox" checked> Đổi ngọc Bậc Tiên (≥35đ)</label>
+    <label class="row"><input id="chkPlant" type="checkbox" checked> Tự hái & trồng cây</label>
+    <label class="row"><input id="chkWork35" type="checkbox" checked> Tự mua Chợ Tiên Tài (Xu Đan Giới)</label>
+    <label class="row"><input id="chkTv35" type="checkbox"> TV lấy 35đ cả ngày thường</label>
+    <label class="row"><input id="chkDel50" type="checkbox" checked> Xóa 50đ không ai trồng</label>
+    <label class="row"><input id="chkSprint" type="checkbox" checked> Nước rút CN</label>
+    <button id="btnSync">Đồng bộ bảng cây</button>
+    <button id="btnStep">Chạy 1 lượt</button>
+    <button id="btnDoAllClone" class="warn">⚡ Clone làm hết NV: TẮT</button>
+    <button id="btnDoAllTV" class="warn">⚡ Thành viên làm hết NV: TẮT</button>
+    <button id="btnStart" class="primary">⏻ Bật chạy ngầm (Treo như Daily)</button>
+    <button id="btnStop" class="stop" hidden>⏻ Đang chạy ngầm · Bấm để Tắt</button>
+  </div>
+</div>
+
+<div id="doAllModal" class="modal-bg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="doAllTitle">
+    <h3 id="doAllTitle">⚠ Xác minh bật chế độ: Làm tất cả NV có thể</h3>
+    <div id="doAllStep1">
+      <p>Khi bật chế độ này, toàn bộ <b id="doAllRoleLabel1">Clone</b> sẽ:</p>
+      <div class="step-box">
+        • <b>Mở khóa lượt nhiệm vụ cuối</b> (không còn chừa 1 lượt cho Chủ Nhật).<br>
+        • Nhận và làm <b>TẤT CẢ NV trồng được &amp; Chợ Tiên Tài</b>, bao gồm cả <b>NV &lt;35đ (20đ / 28đ)</b>.<br>
+        • Vẫn bỏ qua: 15 đơn Dược Tiên, Nâng cấp Linh Thực, Thu hoạch Đan Hữu.
+      </div>
+      <div class="actions">
+        <button id="doAllCancel1">Hủy</button>
+        <button id="doAllNext" class="warn">Tiếp tục xác minh (1/2) →</button>
+      </div>
+    </div>
+    <div id="doAllStep2" hidden>
+      <p><b>Xác minh lần 2/2:</b> Thao tác này sẽ dùng cả lượt nhiệm vụ cuối và làm cả nhiệm vụ điểm thấp (&lt;35đ) cho <b id="doAllRoleLabel2">Clone</b>. Hãy tích xác nhận bên dưới để tránh bấm nhầm:</p>
+      <label class="row step-box">
+        <input id="doAllChk" type="checkbox">
+        <span>Tôi xác nhận muốn <b>BẬT chế độ <span id="doAllRoleLabel3">Clone</span> làm tất cả NV có thể</b></span>
+      </label>
+      <div class="actions">
+        <button id="doAllBack">← Quay lại</button>
+        <button id="doAllCancel2">Hủy</button>
+        <button id="doAllConfirm" class="warn on" disabled>✓ Xác nhận BẬT (2/2)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <div class="bar"><h2>Chọn tài khoản & Vai trò</h2><small id="accCount"></small></div>
+    <div class="row" style="margin-top:10px">
+      <select id="fClan"><option value="">Tất cả bang</option></select>
+      <select id="fRole"><option value="">Tất cả vai trò</option><option value="tv">Thành viên</option><option value="clone">Clone</option></select>
+      <input id="fSearch" type="search" placeholder="Tìm tên nhân vật" style="flex:1;min-width:120px">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnAddSel" class="primary">+ Đưa vào Thi Đấu</button>
+      <button id="btnRemSel">− Gỡ khỏi Thi Đấu</button>
+      <button id="btnSetTv">Gắn Thành viên</button>
+      <button id="btnSetClone">Gắn Clone</button>
+    </div>
+    <div class="table">
+      <table>
+        <thead><tr><th><input id="chkAll" type="checkbox"></th><th>Nhân vật</th><th>Vai trò</th><th>Bang</th><th>Trạng thái</th><th>Cây</th></tr></thead>
+        <tbody id="accBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div id="guildsBox"><div class="card muted" style="text-align:center;padding:30px">Chưa có tài khoản nào được đưa vào Thi Đấu Bang. Chọn tài khoản ở cột trái rồi bấm <b>+ Đưa vào Thi Đấu</b>.</div></div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="bar"><h2>Nhật ký điều phối</h2><small id="logMeta"></small></div>
+      <div class="table" style="max-height:28vh">
+        <table>
+          <thead><tr><th>Giờ VN</th><th>Tài khoản</th><th>Vai trò</th><th>Bang</th><th>Nội dung</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const fmtTime=t=>t?new Date(t).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}):'—'
+const headers={'X-EC':'1','Content-Type':'application/json'}
+let state=null, selected=new Set()
+
+async function api(method, body){
+  const res=await fetch('/thi-dau-bang/api',{method,headers,body:body?JSON.stringify(body):undefined})
+  if(!res.ok) throw new Error(await res.text())
+  return res.json()
+}
+
+function scoreBadge(s){
+  const cls=s>=50?'b50':s>=35?'b35':'b20'
+  return `<span class="badge ${cls}">${s||0}đ</span>`
+}
+function roleBadge(r){
+  return r==='clone'?'<span class="badge bclone">Clone</span>':'<span class="badge btv">Thành viên</span>'
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+function filteredAccounts(){
+  if(!state) return []
+  const fc=$('fClan').value, fr=$('fRole').value, q=$('fSearch').value.trim().toLowerCase()
+  return (state.accounts||[]).filter(a=>{
+    if(fc && (a.clanName||'')!==fc) return false
+    if(fr && a.role!==fr) return false
+    if(q && !(a.name||'').toLowerCase().includes(q)) return false
+    return true
+  })
+}
+
+function render(){
+  if(!state) return
+  const accs=state.accounts||[]
+  const enabled=accs.filter(a=>a.enabled)
+  $('stEnabled').textContent=enabled.length
+  $('stTv').textContent=enabled.filter(a=>!a.isClone).length
+  $('stClone').textContent=enabled.filter(a=>a.isClone).length
+  $('stGuilds').textContent=(state.guilds||[]).length
+  $('btnStart').hidden=!!state.running
+  $('btnStop').hidden=!state.running
+  if(document.activeElement!==$('inInterval')) $('inInterval').value=state.intervalSec||15
+  $('chkBuyMax').checked=!!state.autoBuyMax
+  $('chkGemRef').checked=!!state.useGemRefresh
+  $('chkPlant').checked=!!state.autoPlant
+  $('chkWork35').checked=!!state.autoWork35
+  $('chkTv35').checked=!!state.tvAllow35
+  $('chkDel50').checked=!!state.deleteDead50
+  $('chkSprint').checked=!!state.weekendSprint
+  const doAllClone=!!state.doAllClone, doAllTV=!!state.doAllTV
+  $('btnDoAllClone').classList.toggle('on', doAllClone)
+  $('btnDoAllClone').textContent=doAllClone?'⚡ Clone ĐANG làm hết NV · Tắt':'⚡ Clone làm hết NV: TẮT'
+  $('btnDoAllTV').classList.toggle('on', doAllTV)
+  $('btnDoAllTV').textContent=doAllTV?'⚡ Thành viên ĐANG làm hết NV · Tắt':'⚡ Thành viên làm hết NV: TẮT'
+
+  const curClan=$('fClan').value
+  const clans=[...new Set(accs.map(a=>a.clanName).filter(Boolean))].sort()
+  $('fClan').innerHTML='<option value="">Tất cả bang</option>'+clans.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')
+  $('fClan').value=curClan
+
+  const vis=filteredAccounts()
+  $('accCount').textContent=`${vis.length}/${accs.length} TK`
+  $('accBody').innerHTML=vis.map(a=>`<tr>
+    <td><input type="checkbox" class="achk" data-id="${esc(a.id)}" ${selected.has(a.id)?'checked':''}></td>
+    <td><strong>${esc(a.name)}</strong><br><small class="${a.online?'bon':'boff'}">${a.online?'Trực tuyến':'Ngoại tuyến'} · SV ${a.server}</small></td>
+    <td>${roleBadge(a.role)}</td>
+    <td>${esc(a.clanName||'—')}</td>
+    <td>${a.enabled?'<span class="badge b35">Đang tham gia</span>':'<span class="muted">Chưa chọn</span>'}${a.lastAction?'<br><small class="muted">'+esc(a.lastAction)+'</small>':''}</td>
+    <td>${(a.canPlant||[]).length}</td>
+  </tr>`).join('')
+  document.querySelectorAll('.achk').forEach(el=>el.onchange=()=>{el.checked?selected.add(el.dataset.id):selected.delete(el.dataset.id)})
+
+  const guilds=state.guilds||[]
+  if(!guilds.length){
+    $('guildsBox').innerHTML='<div class="card muted" style="text-align:center;padding:30px">Chưa có bang nào có tài khoản tham gia. Chọn tài khoản bên trái và bấm <b>+ Đưa vào Thi Đấu</b>.</div>'
+  } else {
+    $('guildsBox').innerHTML=guilds.map(g=>{
+      const tasks=(g.tasks||[]).map(t=>`<tr>
+        <td>#${t.slotId||'-'}</td>
+        <td>${scoreBadge(t.score)}</td>
+        <td><strong>${esc(t.desc)}</strong>${t.plantName?'<br><small class="muted">Cây: '+esc(t.plantName)+'</small>':''}</td>
+        <td>${t.state==='accepted'?esc(t.holderName||'Đã nhận'):t.state==='refreshing'?'<span class="muted">Đang làm mới</span>':'<span class="bon">Trống</span>'}</td>
+        <td>${t.curProgress||0}/${t.target||0}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa đồng bộ bảng nhiệm vụ — bấm "Đồng bộ bảng cây"</td></tr>'
+
+      const plants=(g.plants||[]).map(p=>`<div class="plant-chip">
+        <strong>${esc(p.plantName)}</strong>
+        <small>${p.totalCount} TK trồng được (${p.memberCount} TV · ${p.cloneCount} Clone)</small>
+        <small class="muted">${esc((p.accountNames||[]).slice(0,5).join(', '))}${p.accountNames&&p.accountNames.length>5?'…':''}</small>
+      </div>`).join('') || '<div class="muted">Chưa có dữ liệu cây — bấm "Đồng bộ bảng cây"</div>'
+
+      return `<div class="guild">
+        <div class="bar">
+          <h2>${esc(g.unionName)}</h2>
+          <small>${g.memberCount} Thành viên · ${g.cloneCount} Clone · ${(g.plants||[]).length} loại cây chung · Cập nhật ${fmtTime(g.updatedAt)}</small>
+        </div>
+        <div class="subgrid">
+          <div>
+            <h3>Bảng nhiệm vụ chung (${(g.tasks||[]).length} ô)</h3>
+            <div class="table" style="max-height:36vh"><table><thead><tr><th>Ô</th><th>Điểm</th><th>Nhiệm vụ</th><th>Trạng thái</th><th>Tiến độ</th></tr></thead><tbody>${tasks}</tbody></table></div>
+          </div>
+          <div>
+            <h3>Bảng cây chung cả bang (${(g.plants||[]).length} loại cây)</h3>
+            <div class="plant-grid">${plants}</div>
+          </div>
+        </div>
+      </div>`
+    }).join('')
+  }
+
+  const logs=state.logs||[]
+  $('logMeta').textContent=`${logs.length} dòng gần nhất`
+  $('logBody').innerHTML=logs.map(l=>`<tr>
+    <td>${fmtTime(l.at)}</td>
+    <td>${esc(l.account)}</td>
+    <td>${roleBadge(l.role)}</td>
+    <td>${esc(l.clan)}</td>
+    <td class="${l.isError?'log-err':'log-ok'}">${esc(l.message)}</td>
+  </tr>`).join('')
+}
+
+async function refresh(){
+  try{ state=await api('GET'); render() }catch(e){ console.error(e) }
+}
+$('btnReload').onclick=refresh
+$('fClan').onchange=$('fRole').onchange=$('fSearch').oninput=render
+$('chkAll').onchange=()=>{
+  const vis=filteredAccounts()
+  if($('chkAll').checked) vis.forEach(a=>selected.add(a.id)); else vis.forEach(a=>selected.delete(a.id))
+  render()
+}
+$('btnAddSel').onclick=async()=>{ if(!selected.size)return; await api('POST',{action:'set_enabled',ids:[...selected],enabled:true}); refresh() }
+$('btnRemSel').onclick=async()=>{ if(!selected.size)return; await api('POST',{action:'set_enabled',ids:[...selected],enabled:false}); refresh() }
+$('btnSetTv').onclick=async()=>{ if(!selected.size)return; await api('POST',{action:'set_role',ids:[...selected],role:'tv'}); refresh() }
+$('btnSetClone').onclick=async()=>{ if(!selected.size)return; await api('POST',{action:'set_role',ids:[...selected],role:'clone'}); refresh() }
+const saveCfg=()=>api('POST',{
+  action:'config',
+  intervalSec:+$('inInterval').value||15,
+  autoBuyMax:$('chkBuyMax').checked,
+  useGemRefresh:$('chkGemRef').checked,
+  autoPlant:$('chkPlant').checked,
+  autoWork35:$('chkWork35').checked,
+  tvAllow35:$('chkTv35').checked,
+  deleteDead50:$('chkDel50').checked,
+  weekendSprint:$('chkSprint').checked
+})
+$('inInterval').onchange=$('chkBuyMax').onchange=$('chkGemRef').onchange=$('chkPlant').onchange=$('chkWork35').onchange=$('chkTv35').onchange=$('chkDel50').onchange=$('chkSprint').onchange=saveCfg
+$('btnSync').onclick=async()=>{ await api('POST',{action:'sync'}); setTimeout(refresh,1500) }
+$('btnStep').onclick=async()=>{ await api('POST',{action:'step'}); setTimeout(refresh,1500) }
+$('btnStart').onclick=async()=>{ await api('POST',{action:'start'}); refresh() }
+$('btnStop').onclick=async()=>{ await api('POST',{action:'stop'}); refresh() }
+
+let doAllTarget='clone'
+const closeDoAllModal=()=>{
+  $('doAllModal').hidden=true
+  $('doAllStep1').hidden=false
+  $('doAllStep2').hidden=true
+  $('doAllChk').checked=false
+  $('doAllConfirm').disabled=true
+}
+const openDoAllFlow=async(target)=>{
+  const isClone=target==='clone'
+  const label=isClone?'Clone':'Thành viên'
+  const field=isClone?'doAllClone':'doAllTV'
+  if(state && state[field]){
+    if(confirm(`Tắt chế độ "${label} làm tất cả NV có thể" và quay lại quy trình chuẩn?`)){
+      await api('POST',{action:'config',[field]:false})
+      refresh()
+    }
+    return
+  }
+  doAllTarget=target
+  $('doAllTitle').textContent=`⚠ Xác minh bật chế độ: ${label} làm tất cả NV có thể`
+  $('doAllRoleLabel1').textContent=label
+  $('doAllRoleLabel2').textContent=label
+  $('doAllRoleLabel3').textContent=label
+  closeDoAllModal()
+  $('doAllModal').hidden=false
+}
+$('btnDoAllClone').onclick=()=>openDoAllFlow('clone')
+$('btnDoAllTV').onclick=()=>openDoAllFlow('tv')
+$('doAllCancel1').onclick=$('doAllCancel2').onclick=closeDoAllModal
+$('doAllModal').onclick=e=>{ if(e.target===$('doAllModal')) closeDoAllModal() }
+$('doAllNext').onclick=()=>{ $('doAllStep1').hidden=true; $('doAllStep2').hidden=false }
+$('doAllBack').onclick=()=>{ $('doAllStep2').hidden=true; $('doAllStep1').hidden=false; $('doAllChk').checked=false; $('doAllConfirm').disabled=true }
+$('doAllChk').onchange=()=>{ $('doAllConfirm').disabled=!$('doAllChk').checked }
+$('doAllConfirm').onclick=async()=>{
+  if(!$('doAllChk').checked) return
+  const field=doAllTarget==='clone'?'doAllClone':'doAllTV'
+  await api('POST',{action:'config',[field]:true})
+  closeDoAllModal()
+  refresh()
+}
+
+refresh()
+setInterval(()=>{ if(!document.hidden) refresh() }, 5000)
+</script></body></html>

@@ -1,0 +1,157 @@
+package tytd_go
+
+import (
+	"fmt"
+	"time"
+	"tytd_go/internal/pack"
+	"tytd_go/internal/proto"
+
+	"google.golang.org/protobuf/encoding/protowire"
+	pb "google.golang.org/protobuf/proto"
+)
+
+// BlindSweepAchievementsAndRanks implements rule.md Section 0.2:
+//   - 21045 (cross-server union recharge milestones: type==84 or conditionId>=20000)
+//   - 21033 (one call per distinct milestone/task type to batch-settle ready rows)
+//   - 21022 (generic achievement array claim for all conditionIds)
+//   - 21006 (season rank reward claim for rankType=1 personal, rankType=2 union)
+// Never gates on stale local progress counters — server is the sole arbiter and all
+// claims are idempotent and free (0 items spent).
+func (p *Player) BlindSweepAchievementsAndRanks(aid int32, condCfgs []*proto.ActivityConditionConfig) int {
+	if aid <= 0 {
+		return 0
+	}
+	claimed := 0
+	seenTypes := map[int32]bool{}
+	var arrIDs []int32
+	for _, c := range condCfgs {
+		cid := c.GetConditionId()
+		ct := c.GetType()
+		if ct == 84 || cid >= 20000 {
+			req, err := pb.Marshal(&proto.ReceiveCrossUnionRechargeRewardReq{
+				ActivityId:  pb.Int32(aid),
+				ConditionId: pb.Int32(cid),
+			})
+			if err == nil {
+				p.write(pack.Pack(ACTIVITY_CROSS_RECHARGE_CMD, req, p.UID))
+				claimed++
+				time.Sleep(60 * time.Millisecond)
+			}
+		} else {
+			if cid > 0 {
+				arrIDs = append(arrIDs, cid)
+			}
+			if !seenTypes[ct] && ct > 0 {
+				seenTypes[ct] = true
+				req, err := pb.Marshal(&proto.ReqGetActivityConditionReward{
+					ActivityId:  pb.Int32(aid),
+					ConditionId: pb.Int32(ct),
+				})
+				if err == nil {
+					p.write(pack.Pack(ACTIVITY_TOKEN_REWARD_CMD, req, p.UID))
+					claimed++
+					time.Sleep(60 * time.Millisecond)
+				}
+			}
+		}
+	}
+	// 21022: batch-claim achievement panel rows in chunks of 25 (ReqGetActivityConditionRewardByArr: aid=1, repeated cid=2)
+	for i := 0; i < len(arrIDs); i += 25 {
+		end := i + 25
+		if end > len(arrIDs) {
+			end = len(arrIDs)
+		}
+		var b []byte
+		b = pwVarintField(b, 1, uint64(aid))
+		for _, cid := range arrIDs[i:end] {
+			b = pwVarintField(b, 2, uint64(cid))
+		}
+		p.write(pack.Pack(ACTIVITY_COND_REWARD_ARR_CMD, b, p.UID))
+		claimed++
+		time.Sleep(60 * time.Millisecond)
+	}
+	// 21006: claim personal (rankType=1) and union (rankType=2) rank rewards (free & idempotent)
+	for _, rt := range []int32{1, 2} {
+		var b []byte
+		b = pwVarintField(b, 1, uint64(aid))
+		b = pwVarintField(b, 2, uint64(rt))
+		p.write(pack.Pack(ACTIVITY_RANK_REWARD_CMD, b, p.UID))
+		time.Sleep(50 * time.Millisecond)
+	}
+	return claimed
+}
+
+// DoEventDailyMissions automatically performs the free daily missions that grant
+// event items/stamina/dice for actType, then runs a blind sweep of all task,
+// milestone, and achievement rewards (21045 + 21033 + 21022 + 21006) — strictly
+// NEVER consuming paid or banned items.
+func (p *Player) DoEventDailyMissions(actType int32) string {
+	aid, ok := p.activeIDForType(actType)
+	if !ok || aid <= 0 {
+		return "Sự kiện hiện chưa mở"
+	}
+	// Pull latest 21003 config so conditionConfig/mallConfig are populated.
+	p.activityPull(aid)
+	time.Sleep(700 * time.Millisecond)
+
+	var steps []string
+	switch actType {
+	case monoActivityType:
+		_ = p.MonopolyAssistAndRescue()
+		b := p.MonopolyClaimBlessings()
+		_, _ = p.phase2RoundTrip(MONO_WORSHIP_CMD, SERVER_MONO_WORSHIP, tylooReqActID(aid), 3*time.Second)
+		steps = append(steps, fmt.Sprintf("Tế lễ + Hỗ trợ bang + %d Phúc Duyên", b))
+	case puppetActivityType:
+		_ = p.PuppetAssistAndRescue()
+		_ = p.PuppetResolveAndClaimBox()
+		steps = append(steps, "Hỗ trợ bang + Tách đồ mở rương")
+	case tylooActivityType:
+		_ = p.TylooSlaveRevoltAndRescue()
+		_ = p.TylooClaimBlessings()
+		steps = append(steps, "Giải cứu bang + Nhận Phúc Nguyên")
+	case skyTradeActivityType:
+		p.skyTradeReport(aid)
+		_ = p.SkyTradeAutoLiquid()
+		steps = append(steps, "Báo giá cảng + Tưới/Nhận Linh Dịch")
+	case 305:
+		_ = p.HeavenBattleDailyWelfare()
+		steps = append(steps, "Tế lễ + Nhận quà ô/rương")
+	case uawActivityType:
+		_, _ = p.phase2RoundTrip(UAW_WORSHIP_CMD, SERVER_UAW_WORSHIP, tylooReqActID(aid), 3*time.Second)
+		_, _ = p.phase2RoundTrip(UAW_BET_REWARD_CMD, SERVER_UAW_BET_REWARD, tylooReqActID(aid), 3*time.Second)
+		steps = append(steps, "Tế lễ + Dự đoán")
+	case 175:
+		_ = p.WarSeasonSignIn()
+		_ = p.WarSeasonClaimManorBonus()
+		steps = append(steps, "Điểm danh + Thưởng lãnh địa")
+	}
+
+	// Buy 0-cost/AD/Jade shop items (completes daily AD/pack missions) + blind sweep all achievements/milestones.
+	var bought, claimed int
+	switch actType {
+	case tylooActivityType:
+		st := p.tylooEnsure()
+		st.mu.Lock()
+		malls, conds := st.mallCfgs, st.condCfgs
+		st.mu.Unlock()
+		bought, claimed = p.genericWelfareCore(aid, malls, conds, true)
+	case skyTradeActivityType:
+		st := p.stEx()
+		st.mu.Lock()
+		malls, conds := st.mallCfgs, st.condCfgs
+		st.mu.Unlock()
+		bought, claimed = p.genericWelfareCore(aid, malls, conds, true)
+	default:
+		bought, claimed = p.phase2RunGeneric21003(actType, aid)
+	}
+	if mt := backendMallTypeForEvent(actType); mt > 0 {
+		bm, _, _ := p.BuyBackendMallFreeAndJade(mt, 0)
+		bought += bm
+	}
+	var note string
+	if len(steps) > 0 {
+		note = steps[0] + " · "
+	}
+	_ = protowire.SizeVarint(0)
+	return fmt.Sprintf("Làm nhiệm vụ xong (%sNhận %d mốc/thành tựu, mua %d gói Free/Ngọc)", note, claimed, bought)
+}

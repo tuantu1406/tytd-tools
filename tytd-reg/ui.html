@@ -1,0 +1,230 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TYTD Reg Tool · Tạo tài khoản Funtap</title>
+<style>
+:root{
+  --bg:#091219;--surface:#101f28;--surface2:#162934;--surface3:#1c3442;--sunk:#0b161e;
+  --line:#243944;--line-hi:#34505f;--ink:#e7f2f5;--sub:#8da7b5;
+  --mint:#78e2c0;--mint-hi:#95edd0;--mint-ink:#07241d;--mint-bg:rgba(120,226,192,.13);
+  --gold:#f6ca83;--gold-bg:rgba(246,202,131,.13);--gold-line:rgba(246,202,131,.38);
+  --rose:#ff9c90;--rose-bg:rgba(255,156,144,.14);--rose-line:rgba(255,156,144,.42);
+  --sky:#7ac9ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color-scheme:dark}
+main{max-width:1380px;margin:auto;padding:18px 22px 28px}
+header,.row,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.bar{justify-content:space-between}
+header{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1,h2,p{margin:0}
+h1{font-size:23px;font-weight:650}
+h2{font-size:16px;font-weight:600}
+small,.muted{color:var(--sub)}
+.eyebrow{color:var(--mint);font-size:11px;letter-spacing:1.8px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--surface2);border:1px solid var(--line-hi);border-radius:8px;padding:7px 12px}
+input,select,textarea{background:var(--sunk)}
+button,select,input[type=radio]{cursor:pointer}
+button:hover:not(:disabled){background:var(--surface3)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--mint);color:var(--mint-ink);border-color:var(--mint);font-weight:650}
+button.primary:hover:not(:disabled){background:var(--mint-hi)}
+button.danger{background:var(--rose-bg);color:var(--rose);border-color:var(--rose-line);font-weight:600}
+button.warn{background:var(--gold-bg);color:var(--gold);border-color:var(--gold-line);font-weight:600}
+.strip,.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px}
+.strip{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.strip b{color:var(--mint);font-size:20px;padding-right:5px;font-variant-numeric:tabular-nums}
+.strip b.bad{color:var(--rose)}
+.grid{display:grid;grid-template-columns:minmax(360px,42%) minmax(0,1fr);gap:14px}
+.field{margin-top:10px}
+.field label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:4px}
+.field input[type=text],.field input[type=number],.field textarea{width:100%}
+.table{overflow:auto;max-height:46vh;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{position:sticky;top:0;background:var(--surface2);color:var(--sub);font-size:12px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.bok{background:var(--mint-bg);color:var(--mint)}
+.bbad{background:var(--rose-bg);color:var(--rose)}
+.log-ok{color:var(--mint)}.log-err{color:var(--rose)}.log-warn{color:var(--gold)}.log-info{color:#cfe2e8}
+code{background:var(--sunk);border:1px solid var(--line);padding:1px 5px;border-radius:5px;font-size:12px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<header>
+  <div><div class="eyebrow">FUNTAP PASSPORT · STANDALONE</div><h1>TYTD Reg Tool — Tạo tài khoản Funtap độc lập</h1></div>
+  <div class="row">
+    <a href="/api?download=txt"><button type="button" class="primary">⬇ Tải file user|pass (.txt)</button></a>
+    <button id="btnCopy">📋 Copy acc thành công</button>
+    <button id="btnClear">Xóa bảng tạm</button>
+  </div>
+</header>
+
+<div class="strip">
+  <span><b id="stProg">0/0</b>tiến độ</span>
+  <span><b id="stOk">0</b>thành công</span>
+  <span><b id="stFail" class="bad">0</b>thất bại</span>
+  <span class="muted">Tự động lưu vào: <code id="stPath">accounts_created.txt</code></span>
+  <div class="row" style="margin-left:auto">
+    <button id="btnStart" class="primary">▶ Bắt đầu tạo tài khoản</button>
+    <button id="btnStop" class="danger" hidden>■ Dừng ngay</button>
+  </div>
+</div>
+
+<div class="grid">
+  <section>
+    <div class="card">
+      <h2>1. Cấu hình tài khoản muốn tạo</h2>
+      <div class="row field">
+        <label class="row"><input type="radio" name="nameMode" value="seq" checked> Tiền tố + số thứ tự</label>
+        <label class="row"><input type="radio" name="nameMode" value="rand"> Tiền tố + ngẫu nhiên</label>
+        <label class="row"><input type="radio" name="nameMode" value="list"> Tự nhập danh sách</label>
+      </div>
+      <div id="boxAutoName" class="row field">
+        <div style="flex:1.4;min-width:140px"><label>Tiền tố (vd: beeclone)</label><input id="inPrefix" type="text" value="beeclone" style="width:100%"></div>
+        <div id="boxStartNum" style="flex:0.7;min-width:80px"><label>Số bắt đầu</label><input id="inStartNum" type="number" value="100" style="width:100%"></div>
+        <div style="flex:0.7;min-width:80px"><label>Số lượng</label><input id="inCount" type="number" min="1" max="500" value="5" style="width:100%"></div>
+      </div>
+      <div id="boxListName" class="field" hidden>
+        <label>Mỗi dòng 1 <code>username</code> hoặc <code>username|password</code></label>
+        <textarea id="inList" rows="4" placeholder="beeclone101&#10;beeclone102|MatKhauRieng123"></textarea>
+      </div>
+      <div class="row field" style="margin-top:14px">
+        <label class="row"><input type="radio" name="pwdMode" value="same" checked> 1 mật khẩu chung</label>
+        <label class="row"><input type="radio" name="pwdMode" value="random"> Tự sinh MK mạnh 12 ký tự riêng</label>
+      </div>
+      <div id="boxFixedPwd" class="field">
+        <label>Mật khẩu chung (6–20 ký tự)</label>
+        <input id="inFixedPwd" type="text" placeholder="Nhập mật khẩu cho các acc mới">
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;border-left:3px solid var(--sky)">
+      <div class="bar">
+        <h2>2. Chống chặn IP &amp; Xoay Proxy</h2>
+        <button id="btnSaveCfg" class="warn">💾 Lưu cấu hình</button>
+      </div>
+      <div class="field">
+        <label>Giãn cách giữa mỗi acc (ms, tự cộng jitter ngẫu nhiên +0..50%)</label>
+        <input id="inDelayMs" type="number" min="300" max="30000" value="2000">
+      </div>
+      <div class="field">
+        <label>Danh sách Proxy xoay vòng (tùy chọn — <code>ip:port:user:pass</code>, <code>http://...</code> hoặc <code>socks5://...</code>)</label>
+        <textarea id="inProxies" rows="4" placeholder="Để trống = chạy mạng trực tiếp&#10;103.1.2.3:8080:user:pass"></textarea>
+      </div>
+      <small class="muted">Tự động phanh dừng lô nếu gặp 3 lỗi giới hạn tốc độ (429/403) hoặc lỗi mạng liên tiếp.</small>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <div class="bar"><h2>Danh sách kết quả</h2><small id="recMeta"></small></div>
+      <div class="table">
+        <table>
+          <thead><tr><th>Giờ VN</th><th>Tài khoản</th><th>Mật khẩu</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
+          <tbody id="recBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="bar"><h2>Nhật ký</h2><small id="logMeta"></small></div>
+      <div class="table" style="max-height:26vh">
+        <table>
+          <thead><tr><th>Giờ VN</th><th>Tài khoản</th><th>Nội dung</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
+const fmtTime=t=>t?new Date(t).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}):'—'
+let state=null
+
+async function api(method, body){
+  const res=await fetch('/api',{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+  if(!res.ok) throw new Error(await res.text())
+  return res.json()
+}
+
+function updateModeUI(){
+  const nm=document.querySelector('input[name="nameMode"]:checked').value
+  $('boxAutoName').hidden=nm==='list'
+  $('boxStartNum').hidden=nm!=='seq'
+  $('boxListName').hidden=nm!=='list'
+  const pm=document.querySelector('input[name="pwdMode"]:checked').value
+  $('boxFixedPwd').hidden=pm!=='same'
+}
+document.querySelectorAll('input[name="nameMode"],input[name="pwdMode"]').forEach(el=>el.onchange=updateModeUI)
+
+function render(){
+  if(!state) return
+  $('stProg').textContent=`${state.done||0}/${state.total||0}`
+  $('stOk').textContent=state.okCount||0
+  $('stFail').textContent=state.failCount||0
+  $('stPath').textContent=state.outTxtPath||'accounts_created.txt'
+  $('btnStart').hidden=!!state.running
+  $('btnStop').hidden=!state.running
+  if(document.activeElement!==$('inDelayMs')) $('inDelayMs').value=state.delayMs||2000
+  if(document.activeElement!==$('inProxies')) $('inProxies').value=(state.proxies||[]).join('\n')
+
+  const recs=state.records||[]
+  $('recMeta').textContent=`${recs.length} dòng`
+  $('recBody').innerHTML=recs.map(r=>`<tr>
+    <td>${fmtTime(r.at)}</td>
+    <td><b>${esc(r.username)}</b></td>
+    <td><code>${esc(r.password)}</code></td>
+    <td>${r.status==='ok'?'<span class="badge bok">OK</span>':'<span class="badge bbad">Lỗi</span>'}</td>
+    <td><small class="muted">${esc(r.message)}</small></td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa tạo tài khoản nào</td></tr>'
+
+  const logs=state.logs||[]
+  $('logMeta').textContent=`${logs.length} dòng`
+  $('logBody').innerHTML=logs.map(l=>`<tr>
+    <td>${fmtTime(l.at)}</td>
+    <td>${esc(l.account)}</td>
+    <td class="log-${esc(l.level||'info')}">${esc(l.message)}</td>
+  </tr>`).join('')
+}
+
+async function refresh(){
+  try{ state=await api('GET'); render() }catch(e){ console.error(e) }
+}
+
+$('btnSaveCfg').onclick=async()=>{
+  try{
+    await api('POST',{action:'config',delayMs:+$('inDelayMs').value||2000,proxiesText:$('inProxies').value})
+    alert('Đã lưu cấu hình chống chặn IP & Proxy!')
+    refresh()
+  }catch(e){ alert('Lỗi: '+e.message) }
+}
+$('btnStart').onclick=async()=>{
+  try{
+    await api('POST',{action:'config',delayMs:+$('inDelayMs').value||2000,proxiesText:$('inProxies').value})
+    await api('POST',{action:'start',start:{
+      nameMode:document.querySelector('input[name="nameMode"]:checked').value,
+      prefix:$('inPrefix').value.trim(),
+      startNum:+$('inStartNum').value||1,
+      count:+$('inCount').value||1,
+      listText:$('inList').value,
+      pwdMode:document.querySelector('input[name="pwdMode"]:checked').value,
+      fixedPwd:$('inFixedPwd').value.trim()
+    }})
+    refresh()
+  }catch(e){ alert('Lỗi: '+e.message) }
+}
+$('btnStop').onclick=async()=>{ await api('POST',{action:'stop'}); refresh() }
+$('btnClear').onclick=async()=>{ await api('POST',{action:'clear'}); refresh() }
+$('btnCopy').onclick=async()=>{
+  if(!state) return
+  const lines=(state.records||[]).filter(r=>r.status==='ok').reverse().map(r=>`${r.username}|${r.password}`).join('\n')
+  if(!lines){ alert('Chưa có tài khoản thành công nào để copy'); return }
+  await navigator.clipboard.writeText(lines)
+  alert('Đã copy danh sách user|pass thành công vào clipboard!')
+}
+
+updateModeUI()
+refresh()
+setInterval(()=>{ if(!document.hidden) refresh() }, 1500)
+</script></body></html>

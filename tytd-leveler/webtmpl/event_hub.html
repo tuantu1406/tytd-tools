@@ -1,0 +1,155 @@
+{{define "content"}}
+<style>
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:8px}
+.ev-card{display:flex;flex-direction:column;gap:6px;padding:13px 14px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(0,0,0,.22);text-decoration:none;color:var(--tx);
+  transition:border-color .15s,transform .08s}
+.ev-card:hover{border-color:rgba(212,175,55,.55);transform:translateY(-1px)}
+.ev-card.open{border-color:rgba(63,224,161,.42);background:rgba(63,224,161,.04)}
+.ev-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ev-title{font-weight:700;font-size:14.5px;color:var(--gold-hi)}
+.ev-desc{font-size:12.5px;color:var(--dim);line-height:1.45}
+.ev-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--faint);margin-top:auto;padding-top:4px}
+.ev-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ev-filter button.active{background:linear-gradient(180deg,#e8c766,var(--gold) 45%,#b08c22);color:#241b06}
+</style>
+
+<div class="card">
+  <h1>Trung tâm Sự kiện ({{.Data.TotalSpecs}} giao diện riêng)</h1>
+  <p class="small">Mỗi sự kiện &amp; phó bản có 1 trang điều khiển đa tài khoản riêng (hỗ trợ cả <b>Auto</b> + <b>💊 Dùng Item</b>) cho <b>{{.Data.TotalAccs}}</b> tài khoản. <a href="/events">Trang Điều quân / Đội SK →</a></p>
+  <input type="text" id="ev-search" placeholder="Tìm nhanh theo tên sự kiện hoặc Type ID (VD: tyloo, 345, câu cá, bắn bi, thượng cổ…)" oninput="evFilter()" style="margin-top:8px;max-width:100%">
+  <div class="ev-filter" id="ev-tabs">
+    <button type="button" class="sec mini active" onclick="evTab('all',this)">Tất cả</button>
+    <button type="button" class="sec mini" onclick="evTab('open',this)">🔥 Đang mở</button>
+    <button type="button" class="sec mini" onclick="evTab('war',this)">⚔️ Chiến trường</button>
+    <button type="button" class="sec mini" onclick="evTab('gameplay',this)">🎮 Gameplay</button>
+    <button type="button" class="sec mini" onclick="evTab('permanent',this)">🏛️ Phó bản thường trực</button>
+    <button type="button" class="sec mini" onclick="evTab('daily',this)">⚙️ Hàng ngày</button>
+  </div>
+</div>
+
+{{with .Data.OpenCards}}
+<div class="card ev-sec" data-cat="open">
+  <h1>🔥 Đang mở trên server</h1>
+  <div class="ev-grid">
+    {{range .}}
+    <a class="ev-card open" href="/ev/{{.Spec.Slug}}" data-q="{{.Spec.Name}} {{.Spec.Slug}} {{.Spec.ActType}} {{.Spec.Desc}}">
+      <div class="ev-top">
+        <span class="ev-title">{{.Spec.Name}}</span>
+        <span class="pill on">MỞ</span>
+      </div>
+      <div class="ev-desc">{{.Spec.Desc}}</div>
+      <div class="ev-meta">
+        <span>Type {{.Spec.ActType}}</span>
+        <span>· Auto: <b>{{.EnabledN}}/{{.TotalAccs}}</b></span>
+        <span>· 💊 Item: <b>{{.ItemN}}/{{.TotalAccs}}</b></span>
+      </div>
+    </a>
+    {{end}}
+  </div>
+</div>
+{{end}}
+
+<div class="card ev-sec" data-cat="war">
+  <h1>⚔️ Sự kiện Chiến trường, Bản đồ &amp; Thám hiểm</h1>
+  <div class="ev-grid">
+    {{range .Data.WarCards}}
+    <a class="ev-card{{if .Open}} open{{end}}" href="/ev/{{.Spec.Slug}}" data-q="{{.Spec.Name}} {{.Spec.Slug}} {{.Spec.ActType}} {{.Spec.Desc}}">
+      <div class="ev-top">
+        <span class="ev-title">{{.Spec.Name}}</span>
+        <span class="pill {{if .Open}}on{{else}}off{{end}}">{{if .Open}}MỞ{{else}}ĐÓNG{{end}}</span>
+      </div>
+      <div class="ev-desc">{{.Spec.Desc}}</div>
+      <div class="ev-meta">
+        <span>Type {{.Spec.ActType}}</span>
+        {{if .Spec.MapURL}}<span>· Bản đồ</span>{{end}}
+        <span>· Auto: <b>{{.EnabledN}}/{{.TotalAccs}}</b></span>
+        <span>· 💊 <b>{{.ItemN}}</b></span>
+      </div>
+    </a>
+    {{end}}
+  </div>
+</div>
+
+<div class="card ev-sec" data-cat="gameplay">
+  <h1>🎮 Sự kiện Gameplay, Mini-game, Thí luyện &amp; Boss</h1>
+  <div class="ev-grid">
+    {{range .Data.GameCards}}
+    <a class="ev-card{{if .Open}} open{{end}}" href="/ev/{{.Spec.Slug}}" data-q="{{.Spec.Name}} {{.Spec.Slug}} {{.Spec.ActType}} {{.Spec.Desc}}">
+      <div class="ev-top">
+        <span class="ev-title">{{.Spec.Name}}</span>
+        <span class="pill {{if .Open}}on{{else}}off{{end}}">{{if .Open}}MỞ{{else}}ĐÓNG{{end}}</span>
+      </div>
+      <div class="ev-desc">{{.Spec.Desc}}</div>
+      <div class="ev-meta">
+        <span>Type {{.Spec.ActType}}</span>
+        <span>· Auto: <b>{{.EnabledN}}/{{.TotalAccs}}</b></span>
+        <span>· 💊 <b>{{.ItemN}}</b></span>
+      </div>
+    </a>
+    {{end}}
+  </div>
+</div>
+
+<div class="card ev-sec" data-cat="permanent">
+  <h1>🏛️ Phó bản &amp; Tính năng Thường trực (20 hệ thống)</h1>
+  <div class="ev-grid">
+    {{range .Data.PermCards}}
+    <a class="ev-card" href="/ev/{{.Spec.Slug}}" data-q="{{.Spec.Name}} {{.Spec.Slug}} {{.Spec.Desc}}">
+      <div class="ev-top">
+        <span class="ev-title">{{.Spec.Name}}</span>
+        <span class="pill on">SẴN SÀNG</span>
+      </div>
+      <div class="ev-desc">{{.Spec.Desc}}</div>
+      <div class="ev-meta">
+        <span>Auto: <b>{{.EnabledN}}/{{.TotalAccs}}</b></span>
+        <span>· 💊 Item: <b>{{.ItemN}}/{{.TotalAccs}}</b></span>
+      </div>
+    </a>
+    {{end}}
+  </div>
+</div>
+
+<div class="card ev-sec" data-cat="daily">
+  <h1>⚙️ Tính năng Hàng ngày (Đa tài khoản)</h1>
+  <div class="ev-grid">
+    {{range .Data.DailyCards}}
+    <a class="ev-card" href="/ev/{{.Spec.Slug}}" data-q="{{.Spec.Name}} {{.Spec.Slug}} {{.Spec.Desc}}">
+      <div class="ev-top">
+        <span class="ev-title">{{.Spec.Name}}</span>
+        <span class="pill on">SẴN SÀNG</span>
+      </div>
+      <div class="ev-desc">{{.Spec.Desc}}</div>
+      <div class="ev-meta">
+        <span>Auto: <b>{{.EnabledN}}/{{.TotalAccs}}</b></span>
+        <span>· Online: <b>{{.OnlineN}}</b></span>
+      </div>
+    </a>
+    {{end}}
+  </div>
+</div>
+
+<script>
+var _evCurCat = 'all';
+function evTab(cat, btn) {
+  _evCurCat = cat;
+  document.querySelectorAll('#ev-tabs button').forEach(function(b){ b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  evFilter();
+}
+function evFilter() {
+  var q = (document.getElementById('ev-search').value || '').toLowerCase().trim();
+  document.querySelectorAll('.ev-sec').forEach(function(sec) {
+    var catOk = (_evCurCat === 'all' || sec.dataset.cat === _evCurCat);
+    var anyVis = false;
+    sec.querySelectorAll('.ev-card').forEach(function(c) {
+      var hay = (c.dataset.q || '').toLowerCase();
+      var ok = catOk && (!q || hay.indexOf(q) !== -1);
+      c.style.display = ok ? '' : 'none';
+      if (ok) anyVis = true;
+    });
+    sec.style.display = anyVis ? '' : 'none';
+  });
+}
+</script>
+{{end}}

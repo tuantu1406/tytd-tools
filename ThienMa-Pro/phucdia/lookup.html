@@ -1,0 +1,38 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091219"><title>Tra cứu H5 · Phúc Địa</title><link rel="stylesheet" href="/static/theme.css"><style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--tm-bg);color:var(--tm-ink);font:14px/1.55 var(--tm-font)}
+main{max-width:1040px;margin:auto;padding:24px 18px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--tm-line)}
+.eyebrow{color:var(--tm-mint);font-size:11px;letter-spacing:2px;font-weight:700}
+h1{margin:2px 0 0;font-size:24px;letter-spacing:-.4px}
+p{color:var(--tm-sub);margin:0 0 12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+input,button,select{font:inherit;padding:8px 13px;min-height:38px;border:1px solid var(--tm-line-strong);border-radius:8px;background:var(--tm-surface-2);color:var(--tm-ink);transition:background .15s,border-color .15s}
+input,select{background:var(--tm-sunk)}
+input[type=search]{flex:1;min-width:220px}
+button{cursor:pointer;font-weight:500}
+button:hover{background:var(--tm-surface-3);border-color:#517287}
+button.active{background:var(--tm-mint);color:var(--tm-mint-ink);border-color:var(--tm-mint);font-weight:650}
+section{background:var(--tm-surface);border:1px solid var(--tm-line);border-radius:10px;padding:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+section[hidden]{display:none!important}
+.tbl-wrap{overflow:auto;max-height:66vh;background:var(--tm-surface);border:1px solid var(--tm-line);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 12px;border-bottom:1px solid var(--tm-line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--tm-surface-2);color:var(--tm-sub);font-size:12px;font-weight:600}
+tbody tr:hover{background:var(--tm-surface-3)}
+</style></head><body><main>
+<header>
+  <div><div class="eyebrow">PHÚC ĐỊA · DỮ LIỆU THAM KHẢO</div><h1>Tra cứu H5</h1></div>
+  <nav class="tm-nav">
+    <a href="/phucdia">Bảng tài khoản</a>
+    <a href="/su-kien">Sự kiện</a>
+    <a href="/thi-dau-bang">Thi Đấu Bang</a>
+    <a href="/thienma?multi=1">Thiên Ma</a>
+  </nav>
+</header>
+<p>Hai bảng H5 là dữ liệu tham khảo. Tiến độ phiên lấy từ bot đang chạy. Tham số và phần thưởng giữ nguyên theo bảng H5, có thể khác phiên bản hiện tại.</p>
+<div class="bar"><button>Vật phẩm</button><button>Nhiệm vụ</button><button>Tiến độ phiên</button></div>
+<section hidden><select aria-label="Tài khoản" style="max-width:100%"></select><button id="refresh">Cập nhật</button><p id="status" style="margin:0"></p></section>
+<div class="bar"><input placeholder="Tìm tên hoặc ID" type="search"><p id="count" style="margin:0"></p></div>
+<div class="tbl-wrap"><table></table></div>
+</main><script src="lookup.js"></script></body></html>

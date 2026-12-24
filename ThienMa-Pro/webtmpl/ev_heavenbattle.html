@@ -1,0 +1,82 @@
+{{define "content"}}{{$c := .CSRF}}{{$d := .Data}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+</style>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <h1 style="margin:0">☁️ Đại Náo Thiên Cung (305)</h1>
+    <span class="pill {{if $d.Open}}on{{else}}off{{end}}">{{if $d.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">Khung giờ: <b>{{$d.Window}}</b> · Online: <b>{{$d.OnlineN}}/{{$d.TotalN}}</b> · Auto: <b>{{$d.AutoN}}/{{$d.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="missions_all"><button class="g mini" title="Làm nhiệm vụ ngày + Quét toàn bộ mốc &amp; thành tựu + Mua gói Free/Ngọc">📋 Làm nhiệm vụ</button></form>
+    <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" title="Tế lễ + Quà ô chiếm + Đồng bộ 3 Phân thân + Nhận Thành tựu + Mua gói Free &amp; Tiên Ngọc">🎁 Phúc lợi &amp; Gói</button></form>
+    <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="delegate_on_all"><button class="sec mini" title="Xin ủy thác chỉ huy bang">🤝 Xin Ủy thác</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/dainao" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="attack_all">
+      <span class="small">Mục tiêu:</span>
+      <select id="hb_grid_sel" name="grid_id" style="width:auto;min-width:170px;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.hb-grid-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Tự chọn Boss / Mục tiêu</option>
+        {{range $d.Targets}}<option value="{{.GridID}}">{{.Label}}</option>{{end}}
+      </select>
+      <select id="hb_body_sel" name="body_idx" style="width:auto;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.hb-body-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Nguyên Thể</option><option value="1">Dương Thần</option><option value="2">Âm Thần</option>
+      </select>
+      <button class="g mini" title="Tấn công Boss / Ô đã chọn bằng thể lực hiện có">⚔️ Khiêu chiến</button>
+    </form>
+
+    <form method="post" action="/ev/dainao" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sweep_all">
+      <input type="hidden" name="grid_id" class="hb-grid-target" value="0">
+      <span class="small">Quét:</span>
+      <input type="number" name="count" value="5" min="1" max="20" style="width:54px;padding:5px 6px;font-size:13px">
+      <button class="mini" title="Quét nhanh mục tiêu đã chọn bằng thể lực hiện có">⚡ Quét nhanh</button>
+    </form>
+
+    <form method="post" action="/ev/dainao" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="energy_all">
+      <span class="small">Bình lực:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:60px;padding:5px 6px;font-size:13px">
+      <button class="sec mini" title="Dùng đúng số bình thể lực đã nhập">💊 Dùng bình</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{$d.TotalN}})</h1>
+  {{range $d.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .M.IngameName}}{{.M.IngameName}}{{else}}{{.M.Username}}{{end}} <span class="small">({{.M.Username}} · sv {{.M.ServerID}})</span></div>
+      <div class="lsub">{{if .Snap.Synced}}Lực <b>{{.Snap.Energy}}</b> · Boss lớn #<b>{{.Snap.BigBossGrid}}</b> · Boss nhỏ #<b>{{.Snap.LittleBossGrid}}</b> · Quà ô: <b>{{.Snap.PendingTiles}}</b>{{else if .Online}}Online — bấm 🔄 Đồng bộ để tải mục tiêu Boss{{else}}Offline{{end}}</div>
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><button class="g mini">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="attack_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="hidden" name="grid_id" class="hb-grid-target" value="0"><input type="hidden" name="body_idx" class="hb-body-target" value="0"><button class="mini">⚔️ Khiêu chiến</button></form>
+        <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sweep_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="hidden" name="grid_id" class="hb-grid-target" value="0"><input type="hidden" name="count" value="5"><button class="sec mini">⚡ Quét ×5</button></form>
+        <form method="post" action="/ev/dainao" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="energy_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:48px;padding:4px 6px;font-size:12px"><button class="sec mini" title="Dùng bình thể lực">💊</button></form>
+        {{end}}
+        <form method="post" action="/ev/dainao"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="hidden" name="on" value="{{if .M.AutoHeavenBattle}}0{{else}}1{{end}}"><button class="{{if .M.AutoHeavenBattle}}danger{{else}}g{{end}} mini">{{if .M.AutoHeavenBattle}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

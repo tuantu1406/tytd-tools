@@ -1,0 +1,98 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+.wy-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--tx)}
+.wy-chip b{color:var(--gold-hi)}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">🌄 Tiên Cảnh Vị Ương</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b>
+  </p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="drain_all"><button class="g mini" type="submit" title="Quét sương mù, đánh toàn bộ quái trên tầng, giải sự kiện &amp; mở rương tầng bằng thể lực sẵn có (KHÔNG tiêu vật phẩm)">🗺️ Xả thể lực khám phá</button></form>
+    <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Tế lễ · Quà nạp Bang · Cứu bẫy hỗ trợ · Rương tầng · Thành tựu &amp; Gói Free/QC/Tiên Ngọc → Tưới hết 3 Đá Linh Vũ → Nhận nhanh Đá Linh Vũ &amp; Hương Ngưng Thần">🎁 Phúc lợi &amp; Ngọc Thụ đủ</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/tiencanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_all">
+      <span class="small">Chiến Trường Vân Khuyết (19h–22h):</span>
+      <select id="wy_chall_select" name="target_union_id" style="width:auto;min-width:200px;max-width:300px;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.wy-chall-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Tự chọn Bang còn Phúc Trạch hạng cao nhất</option>
+        {{range .Data.Unions}}<option value="{{.UnionID}}">{{if .ServerID}}[sv{{.ServerID}}] {{end}}{{.UnionName}} · #{{.Rank}} · Phúc Trạch {{.Star}} · Cấp {{.Level}}</option>{{end}}
+      </select>
+      <button class="g mini" type="submit" title="Chỉ xả lượt thách đấu miễn phí (5 lượt/ngày), KHÔNG tiêu lệnh">⚔️ Thách đấu Free</button>
+    </form>
+    <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_challenge_list"><button class="sec mini" type="submit">🔄 Tải DS Bang</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/tiencanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_all">
+      <span class="small">Hương Ngưng Thần Quy Nguyên:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:62px;padding:5px 7px;font-size:13px">
+      <button class="sec mini" type="submit">🧪 Dùng Hương</button>
+    </form>
+    <form method="post" action="/ev/tiencanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_fight_all">
+      <span class="small">Lệnh Chiến Vị Ương:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:62px;padding:5px 7px;font-size:13px">
+      <button class="sec mini" type="submit">🎫 Dùng Lệnh</button>
+    </form>
+    <span class="small" style="color:var(--faint)">Auto &amp; nút xả tuyệt đối không tự tiêu vật phẩm (chỉ tưới Đá Linh Vũ miễn phí)</span>
+  </div>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      {{if .Snap.Synced}}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="wy-chip">Tầng <b>{{.Snap.Floor}}</b></span>
+        <span class="wy-chip">Thể lực <b>{{.Snap.Hp}}</b></span>
+        <span class="wy-chip">Linh lực <b>{{.Snap.Power}}</b></span>
+        <span class="wy-chip">Điểm <b>{{.Snap.Points}}</b></span>
+        <span class="wy-chip">Hỗ trợ <b>{{.Snap.AssistNum}}</b></span>
+        <span class="wy-chip">KC Free <b>{{.Snap.FreeChalls}}</b></span>
+      </div>
+      {{else}}
+      <div class="lsub">{{if .Online}}Online — bấm 🔄 Đồng bộ để tải thông số Tiên Cảnh{{else}}Offline{{end}}</div>
+      {{end}}
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="drain_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🗺️ Khám phá</button></form>
+        <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="target_union_id" class="wy-chall-target" value="0"><button class="sec mini" type="submit">⚔️ Thách đấu</button></form>
+        <form method="post" action="/ev/tiencanh" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px"><button class="sec mini" type="submit" title="Dùng Hương Ngưng Thần Quy Nguyên">🧪</button></form>
+        <form method="post" action="/ev/tiencanh" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_fight_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px"><button class="sec mini" type="submit" title="Dùng Lệnh Chiến Vị Ương">🎫</button></form>
+        {{end}}
+        <form method="post" action="/ev/tiencanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

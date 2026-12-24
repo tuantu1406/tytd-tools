@@ -1,0 +1,5418 @@
+{
+ "tv": {
+  "hang_ngay": [
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🐭",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Chuột",
+      "phu": false
+     },
+     {
+      "t": "nut",
+      "ma": "dao_bat",
+      "chu": "Đào",
+      "ten": "Thu Đào Tiên"
+     },
+     {
+      "t": "so",
+      "ma": "dao",
+      "nhan": "≥",
+      "buoc": 1,
+      "mn": 1,
+      "mx": 5,
+      "dv": ""
+     },
+     {
+      "t": "nut",
+      "ma": "binh_bat",
+      "chu": "Bình",
+      "ten": "Thu Tịnh Bình Thủy"
+     },
+     {
+      "t": "so",
+      "ma": "binh",
+      "nhan": "≥",
+      "buoc": 1,
+      "mn": 1,
+      "mx": 5,
+      "dv": ""
+     },
+     {
+      "t": "chon",
+      "ma": "uu",
+      "ds": [
+       [
+        "none",
+        "ưu tiên: —"
+       ],
+       [
+        "dao_tien",
+        "ưu tiên: Đào"
+       ],
+       [
+        "tinh_binh",
+        "ưu tiên: Bình"
+       ]
+      ],
+      "cot": 0
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "⏰ Giờ treo chuột",
+      "phu": false
+     },
+     {
+      "t": "khung_gio",
+      "ma": "gt",
+      "toi_da": 3
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🌱",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Vườn Linh Thực",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "vuon"
+     },
+     {
+      "t": "nut",
+      "ma": "dl",
+      "chu": "✨",
+      "ten": "✨ Tạo Hóa Linh Thực"
+     },
+     {
+      "t": "nut",
+      "ma": "tr",
+      "chu": "🖐",
+      "ten": "🖐 Trộm Thuốc Nhanh"
+     },
+     {
+      "t": "so",
+      "ma": "dh",
+      "nhan": "📦 mốc",
+      "buoc": 5,
+      "mn": 0,
+      "mx": 40,
+      "dv": ""
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "so",
+      "ma": "tr_tu",
+      "nhan": "🖐 trộm",
+      "buoc": 1,
+      "mn": 0,
+      "mx": 24,
+      "dv": "h"
+     },
+     {
+      "t": "so",
+      "ma": "tr_den",
+      "nhan": "–",
+      "buoc": 1,
+      "mn": 0,
+      "mx": 24,
+      "dv": "h"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🌳",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Tiên Thụ",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "cay"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "📜",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Treo Thưởng",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "tt"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "👹",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Diệt Yêu Tà",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "yt"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🌸",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Dao Trì",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "dt"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🔮",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Nguyên Thần",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "nt"
+     },
+     {
+      "t": "so",
+      "ma": "nt_gio",
+      "nhan": "từ",
+      "buoc": 1,
+      "mn": 0,
+      "mx": 23,
+      "dv": "h"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🏯",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Trấn Yêu Tháp",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "ty"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "☯",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Mở Tụ Linh",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "tl"
+     },
+     {
+      "t": "so",
+      "ma": "tl_gio",
+      "nhan": "mở",
+      "buoc": 2,
+      "mn": 2,
+      "mx": 24,
+      "dv": "h"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🙏",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Ngồi Tụ Linh",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "tn"
+     },
+     {
+      "t": "so",
+      "ma": "tn_lk",
+      "nhan": "LK ≥",
+      "buoc": 50,
+      "mn": 300,
+      "mx": 1500,
+      "dv": ""
+     },
+     {
+      "t": "so",
+      "ma": "tn_gio",
+      "nhan": "còn ≥",
+      "buoc": 1,
+      "mn": 2,
+      "mx": 24,
+      "dv": "h"
+     },
+     {
+      "t": "so",
+      "ma": "tn_gmax",
+      "nhan": "≤",
+      "buoc": 1,
+      "mn": 2,
+      "mx": 28,
+      "dv": "h"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🪓",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Chặt cây",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "cc"
+     },
+     {
+      "t": "so",
+      "ma": "cc_moc",
+      "nhan": "mốc",
+      "buoc": 500,
+      "mn": 500,
+      "mx": 100000,
+      "dv": ""
+     },
+     {
+      "t": "nut",
+      "ma": "cc_vc",
+      "chu": "∞",
+      "ten": "∞ Chặt tới hết đào (bỏ mốc)"
+     },
+     {
+      "t": "nhan",
+      "chu": "giờ",
+      "phu": true
+     },
+     {
+      "t": "gio",
+      "ma": "cc_tu"
+     },
+     {
+      "t": "nhan",
+      "chu": "–",
+      "phu": true
+     },
+     {
+      "t": "gio",
+      "ma": "cc_den"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "thay đồ",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "cc_thay",
+      "ds": [
+       [
+        "het",
+        "Tăng toàn bộ"
+       ],
+       [
+        "yl",
+        "Tăng Yêu Lực"
+       ],
+       [
+        "khong",
+        "Không thay"
+       ]
+      ],
+      "cot": 0
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🏠",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Quản lý",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "ql"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🐸",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Tụ Bảo Yêu",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "tby"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🏅",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Quần Hùng",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "qh"
+     },
+     {
+      "t": "nut",
+      "ma": "qh_mua",
+      "chu": "🎟",
+      "ten": "🎟 Mua vé Quần Hùng (CN 10 + T2 10 = 1000 ngọc/tuần)"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🏯",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Tông Môn",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "tgm"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "⚔",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Cửu U (thứ 7)",
+      "phu": false
+     },
+     {
+      "t": "lenh",
+      "chu": "Mở bản đồ",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "tự vào 19:45 · điều quân trên bản đồ",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "nhan",
+    "chu": "Ngọc · NV Bang · Phát tặng phúc · quà QC Tụ Linh luôn chạy. Đổi công tắc / ngưỡng áp ngay cả khi acc đang chạy. ≠ = các acc đang chỉnh chung có giá trị khác nhau.",
+    "phu": true
+   }
+  ],
+  "su_kien": [
+   {
+    "ma": "bc",
+    "emo": "🌀",
+    "ten": "Bí Cảnh Luân Hồi",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌀 Rèn luyện Thể Lực",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bc_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free / video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 398"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bc_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng Bàn Đào"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌸 Cam Lộ cả Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bc_cl"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Khiêu Chiến",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "kc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "kc_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free"
+       ],
+       [
+        "lenh",
+        "Free + dùng lệnh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "kc_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "ID lead",
+          "phu": false
+         },
+         {
+          "t": "chu",
+          "ma": "kc_lead_id"
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Tên lead",
+          "phu": false
+         },
+         {
+          "t": "chu",
+          "ma": "kc_lead_ten"
+         }
+        ]
+       },
+       {
+        "t": "nhan",
+        "chu": "Chờ lead đánh rồi đánh theo (1 lần → 1 lượt). ID ưu tiên, tên dự phòng. Chỉ theo được lead cùng bang.",
+        "phu": true
+       }
+      ],
+      "an": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "chon_dong"
+         },
+         {
+          "t": "lenh",
+          "chu": "↻",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "⏰ Giờ hẹn đánh",
+          "phu": true
+         },
+         {
+          "t": "gio",
+          "ma": "kc_gio"
+         },
+         {
+          "t": "nhan",
+          "chu": "(19–22h)",
+          "phu": true
+         }
+        ],
+        "an": true
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null,
+        "an": true
+       },
+       {
+        "t": "nhan",
+        "chu": "🏠 = Bang mình (chỉ xem hạng, không chọn được)",
+        "phu": true
+       }
+      ],
+      "an": true
+     },
+     {
+      "t": "nhan",
+      "chu": "🌀 Mua Free: gói free + video · Mua Tiên Ngọc: thêm 2 gói 398/ngày. Dùng Free: Thể Lực ngày + hồi, lượt chót bù lẻ · Dùng Bàn Đào: dùng quả trong ngày (giữ 2 cho lượt chót). Ngày cuối dùng hết. Chạy 10:05–22h, 21:55 chạy sạch.\n🌸 Mỗi Bang 1 acc kiểm 30': mốc Bang, phát Cam Lộ, nhận nhanh, cây Bàn Đào.\n⚔ 19–22h · Free: 5 lượt/ngày · + lệnh: dùng thêm Lệnh Khiêu Chiến.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "ct",
+    "emo": "🏯",
+    "ten": "Công Thành Chiến Bang",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Công Thành",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Đánh Thể Lực free",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_danh"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_xa",
+      "ds": [
+       [
+        "day",
+        "Xả hết, chờ gần đầy (như Bí Cảnh)"
+       ],
+       [
+        "giu",
+        "Giữ 4 cho chủ acc"
+       ],
+       [
+        "het",
+        "Có là đánh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chọn thành",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_mt",
+      "ds": [
+       [
+        "bang",
+        "Theo Bang"
+       ],
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "chon_dong"
+         },
+         {
+          "t": "lenh",
+          "chu": "↻",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "⏰ Giờ hẹn đánh",
+          "phu": true
+         },
+         {
+          "t": "gio",
+          "ma": "ct_gio"
+         }
+        ],
+        "an": true
+       },
+       {
+        "t": "lenh",
+        "chu": "🏯 Đánh ngay",
+        "ma": null,
+        "an": true
+       }
+      ],
+      "an": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🐉 Vảy Rồng",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_vay"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_vay_cd",
+      "ds": [
+       [
+        "so",
+        "Số tự chọn"
+       ],
+       [
+        "het",
+        "Dùng hết"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "so",
+        "ma": "ct_vay_so",
+        "nhan": "số/ngày",
+        "buoc": 1,
+        "mn": 0,
+        "mx": 200,
+        "dv": ""
+       },
+       {
+        "t": "nhan",
+        "chu": "từ",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "ct_vay_gio"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "💎 Góp Linh Thạch",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_lt"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Nhận mốc nạp Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_moc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🪵 Góp Gỗ (khi có)",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_go"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "🎁 Gói Công Thành",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_goi",
+      "ds": [
+       [
+        "tat",
+        "Tắt"
+       ],
+       [
+        "free",
+        "Miễn phí"
+       ],
+       [
+        "mua",
+        "+ mua (không Vảy)"
+       ],
+       [
+        "full",
+        "+ mua hết (có Vảy)"
+       ]
+      ],
+      "cot": 2
+     },
+     {
+      "t": "nhan",
+      "chu": "🏯 10–22h · đánh tới Thể Lực 0 rồi chờ hồi (+1/90') — KHÔNG tốn Lệnh Công Thành.\nTheo Bang: thành Bang mình đang dồn đánh (đọc Chiến Báo 2' 1 lần). Thành cháy → thành tiếp, cháy hết → Tu La.\n🎁 Mỗi đợt mua (trước sự kiện + 4 vòng) — Miễn phí: gói Miễn Phí + 3 Video · + mua (không Vảy): thêm Gỗ Vàng 75 ×1 + Gói 398 ×5 (~2.065 Tiên Ngọc/đợt) · + mua hết: thêm Gói Lệnh 988 ×5 có Vảy Rồng (~6.975/đợt). Không mua gói tiền thật.\n🐉 Phi Long Tại Thiên vào đúng thành đang đánh. 💎 / 🏯 / 🪵 kiểm 30' 1 lần, cả ngoài giờ đánh (Linh Thạch mở từ 18h hôm trước, lúc nghỉ 16–19h ngày cuối).",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tmcv",
+    "emo": "🌑",
+    "ten": "Thiên Ma Cổ Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🔮 Quy Linh Bảo Ngọc",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tma"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Gói",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tma_goi",
+      "ds": [
+       [
+        "free",
+        "Free"
+       ],
+       [
+        "tn",
+        "Tiên Ngọc"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Nhận (gấp mới chọn Liên tục 5')",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tma_nhan",
+      "ds": [
+       [
+        "gio",
+        "1 tiếng"
+       ],
+       [
+        "5p",
+        "Liên tục 5'"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng Quy Linh (mặc định Không dùng — Điều quân Bổ sung mới dùng)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tma_dung",
+      "ds": [
+       [
+        "khong",
+        "Không dùng"
+       ],
+       [
+        "dung",
+        "Dùng sạch"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌳 Tụ Linh Đàn",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tmc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "lenh",
+      "chu": "⚔ Điều quân (bản đồ)",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🔮 1 tiếng 1 lần: nhận Quy Linh Bảo Ngọc + Tinh Phách · Gói Free: 2 gói miễn phí · Tiên Ngọc: thêm gói 388 ×3 + 688 ×3 (đủ Tiên Ngọc tới đâu mua tới đó, thiếu thì lượt sau mua tiếp) · Tiệm: mua đủ 100 Quy Linh Bảo Ngọc theo Tinh Phách.\n🌳 Nhận mốc Nạp Bang + Phát Huyền Tinh; chờ cả Bang phát xong rồi Nhận Nhanh Phúc Lợi Bang 1 thể (đọc lịch sử phát / nhận cả Bang) + quà cấp Tụ Linh Huyền Thiên Đàn.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "nktp",
+    "emo": "🎭",
+    "ten": "Ngự Khôi Tranh Phong",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎎 Phiêu Lưu",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "nk"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nk_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free / video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 × 3"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nk_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Tinh Bàn tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng hết Tinh Bàn Thiên Diễn"
+       ],
+       [
+        "luon",
+        "Dùng hết Thiên Diễn luôn"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🔐 Khóa Thiên Địa Huyền Cơ",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "nkb"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Bang Tranh Phong",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "nkc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nkc_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free"
+       ],
+       [
+        "lenh",
+        "Free + dùng Lệnh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nkc_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "nkc_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "nkc_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🎎 10–22h · tung hết Tinh Bàn (hẹn lúc sắp đầy, lượt chót 21:55) · tự xử lý ô · xếp đồ lực cao nhất · rèn / Như Ý dồn ngày cuối · Bang cứu / đánh hộ · ngày cuối xả sạch Thiên Diễn.\n🔐 Mốc nạp Bang + phát Khóa Linh Lung; cả Bang phát xong rồi nhận 1 thể + quà cấp.\n⚔ 19–22h · Chọn Bang (↻ lấy 12 Bang cùng nhóm từ acc online, 🏠 = Bang của acc, không chọn được) + giờ hẹn / Đánh ngay · Theo lead: ID hoặc tên.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tdtv",
+    "emo": "🛒",
+    "ten": "Thương Đồ Tiên Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "📋 Nhiệm vụ ngày",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdn"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⛵ Chạy thuyền",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdb"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "td_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free + video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 × 3"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (Huyền Tinh)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "td_dung",
+      "ds": [
+       [
+        "free",
+        "Free (giữ Huyền Tinh)"
+       ],
+       [
+        "tang",
+        "Tăng tốc cuối ngày"
+       ],
+       [
+        "het",
+        "Dùng hết (ngày cuối xả)"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "so",
+      "ma": "td_ht",
+      "nhan": "trần Huyền Tinh / ngày",
+      "buoc": 1,
+      "mn": 0,
+      "mx": 48,
+      "dv": " viên"
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Tinh Thạch Thiên Địa",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdp"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Khiêu chiến Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tdc_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free"
+       ],
+       [
+        "lenh",
+        "Free + dùng Lệnh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tdc_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "tdc_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "tdc_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "📋 làm NV còn thiếu rồi nhận thưởng · ⛵ gói free + video (Tiên Ngọc chỉ khi chọn Mua) + canh giờ tới → quà cập bến → báo cáo đảo (luôn làm) → bán hết → mua đặc sản hết vốn → đi đảo thiếu hụt; Huyền Tinh chỉ để tăng tốc cuối ngày trong trần\n🎁 mốc Nạp Bang + phát Tinh Thạch, cả Bang phát xong mới nhận · ⚔ 19–22h · Chọn Bang (↻ lấy các Bang cùng nhóm, 🏠 = Bang của acc, không chọn được) + giờ hẹn / Đánh ngay · lượt free (Lệnh chỉ khi chọn) · không đánh Bang của acc / Bang đã bại, chờ hết khiên.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tkcd",
+    "emo": "🏛",
+    "ten": "Thần Khư Cấm Địa",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏛 Thám hiểm",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tkl"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tk_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 / 688"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (đồ hồi thể lực)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tk_dung",
+      "ds": [
+       [
+        "free",
+        "Free (ngày cuối 21:30 xả hết)"
+       ],
+       [
+        "dung",
+        "Dùng hết"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Tinh Thạch Thần Khư",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tkp"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🏛 đánh người chơi luôn · chỉ rút ở tầng an toàn · tại mỗi tầng an toàn tính thể lực / túi / Linh Lực tới tầng an toàn kế: đủ thì leo, thiếu thì rút rồi chờ hồi đủ đoạn kế (không để thể lực chạm trần) · Free: ngày cuối từ 21:30 xả hết đồ · Dùng hết: dùng đúng lúc thiếu, không chạm trần\n🎁 mốc Nạp Bang + phát Tinh Thạch, cả Bang phát xong mới nhận.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "ttbv",
+    "emo": "💎",
+    "ten": "Tứ Thánh Bảo Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🗺 Khám phá",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttk"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free + video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (La Bàn Thánh Vực)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng hết La Bàn TV"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Quái thua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_quai",
+      "ds": [
+       [
+        "dau",
+        "Đánh dấu"
+       ],
+       [
+        "qua",
+        "Bỏ qua"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Như Ý Bàn (ngày cuối 21:30 vẫn xả)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_ny",
+      "ds": [
+       [
+        "khong",
+        "Không dùng"
+       ],
+       [
+        "dung",
+        "Dùng (Đường Ẩn Rương ≥ ×2)"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🤝 Hỗ trợ Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttt"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Mốc quà",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Đoạt Bảo",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttd"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttd_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "ttd_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "ttd_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🗺 10–22h · Free: Thể Lực tự hồi, sắp đầy (14/15) mới đổ · Dùng hết: hết Thể Lực dùng La Bàn Thánh Vực nạp tới 14 · 21:55 đổ hết · ngày cuối từ 21:30 dùng sạch La Bàn Thánh Vực + Như Ý Bàn · Ban Phước mở 3 ô theo hình · Đường Ẩn Rương ≥ ×2 + còn Như Ý Bàn + ô Như Ý = Dùng → nhảy vào ô rương · 🛒 gói free + 3 video, Gói Tiên Ngọc 388 chỉ khi chọn Mua.\n🤝 trợ quái Bang (bỏ quái mạnh hơn acc) · cứu bẫy · nhận quà quái đã diệt — đầu mỗi lượt Khám phá + khi acc bot cùng Bang báo.\n🎁 mốc Nạp Bang + tiêu hao Thể Lực + Linh Khí Bang (không có phần phát) · ⚔ 10–21h, Túi Càn Khôn, Chọn Bang (↻) + giờ hẹn / Đánh ngay.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "dbm",
+    "emo": "🌊",
+    "ten": "Đỉnh Bắc Minh",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏔 Bắc Minh",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bm_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 / 688 / Luân Hồi Lệnh 188"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (đồ Thể Lực)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bm_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng hết đồ Thể Lực"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏆 Tự nhận thành tựu",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bm_tt"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Tiên Thụ Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bmp"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "lenh",
+      "chu": "⚔ Điều quân (bản đồ)",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🏔 Thể Lực tự hồi tới 20. Bot chừa 10 để mở đường: tới 19 thì càn quét xuống 10 · Dùng hết: về 10 thì dùng đồ Thể Lực nạp tới 19 · 21:55 dùng sạch · ngày cuối từ 21:30 xả cả đồ · gói free luôn nhận, gói Tiên Ngọc chỉ khi chọn Mua, gói nạp tiền thật không bao giờ.\n🎁 mốc Nạp Bang + phát hết Linh Lộ lên Tiên Thụ, cả Bang phát xong mới nhận 1 thể + quà cấp cây.\n⚔ Điều quân: bản đồ điều acc đang online đi / mở đường / chiếm (cần thư mục bm_web cạnh exe).",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tmyv",
+    "emo": "🦊",
+    "ten": "Thương Minh Yêu Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🦊 Khám phá Thể Lực",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói Miễn phí)"
+       ],
+       [
+        "mua",
+        "Mua gói Tiên Ngọc 388 + 688"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng Dừa"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Lên tầng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_tang",
+      "ds": [
+       [
+        "3",
+        "Tới tầng 3"
+       ],
+       [
+        "max",
+        "Lên max (tầng 5)"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Thua mục tiêu",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_dau",
+      "ds": [
+       [
+        "danh_dau",
+        "Đánh dấu"
+       ],
+       [
+        "bo_qua",
+        "Bỏ qua"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "💧 Linh Lộ cả Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tm_ll"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🦊 10:05–22h: mỗi bước tốn Thể Lực = số tầng; tự lên tầng (dừng ở tầng 3 hoặc lên max), sắp đầy 50 mới chạy, 21:55 chạy sạch.\nMua Free: gói Miễn phí 2 lần/ngày · Mua Tiên Ngọc: thêm gói 388 + 688 (3 lần/ngày) — không mua gói tiền thật. Dùng Free: lượt chót bù đúng phần lẻ bằng Dừa · Dùng Dừa: dùng trong ngày (giữ đủ bù lẻ). Ngày cuối dùng hết Dừa.\n💧 30' 1 lần + 21:55: mốc nạp Bang (1–25 người), phát hết Linh Lộ, nhận quà Linh Lộ, cây Dừa.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tcvu",
+    "emo": "🌙",
+    "ten": "Tiên Cảnh Vị Ương",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌙 Khám phá Vị Ương",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vu"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vu_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free / video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 288 × 3"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vu_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng Hương Ngưng Thần"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌲 Ngọc Thụ Thần Đàn",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vuc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Vân Khuyết",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vuk"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vuk_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free (5 lượt)"
+       ],
+       [
+        "lenh",
+        "Free + dùng Lệnh Chiến"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vuk_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước (Bang + giờ hẹn)"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "vuk_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "vuk_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🌙 10–22h · Mua Free: gói free + 3 video · Mua Tiên Ngọc: thêm gói 288 ×3. Dùng Free: Thể Lực tự hồi (sắp đầy mới chạy), bù lẻ 1 lần lúc chốt, ngày cuối xả hết Hương · Dùng Hương: dùng Hương khi hết Thể Lực. Có boss → thôi khám phá, cả Bang đánh boss.\n🌲 Phát Đá Linh Vũ lên cây, nhận quà cây + mốc nạp Bang.\n⚔ 19–22h · Chọn Bang (↻ lấy 12 Bang từ acc online, 🏠 = Bang của acc, không chọn được) + giờ hẹn / Đánh ngay · Theo lead: nhập ID hoặc tên lead cùng Bang.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "ctum",
+    "emo": "🌑",
+    "ten": "Chiến Trường U Minh",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌑 U Minh",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🧹 Càn quét",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um_cq"
+       },
+       {
+        "t": "gio",
+        "ma": "um_cq_gio"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "📦 Mở rương",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um_mo"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Chiếm lãnh địa tự động",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um_ld"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ phát rương (18:30–22:00)",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "um_phat_gio"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "⚡ Làm ngay (acc đang chọn, đang online)",
+      "phu": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "lenh",
+        "chu": "🧹 Càn quét",
+        "ma": null
+       },
+       {
+        "t": "lenh",
+        "chu": "📦 Rương",
+        "ma": null
+       },
+       {
+        "t": "lenh",
+        "chu": "🏯 Lãnh địa",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🌑 điểm danh · mua 2 gói Tiên Ngọc · quà Bang · chiếm lãnh địa (0h + từ 19h mỗi 30') · hồi sinh free (phân thân lực cao trước).\n🧹 càn quét phó bản theo lượt free tới giờ đặt · 📦 rương: có phát thì chờ cả Bang phát xong rồi nhận 1 thể.",
+      "phu": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Dời thành",
+        "phu": false
+       },
+       {
+        "t": "lenh",
+        "chu": "↻ Đọc thành (acc đang chọn)",
+        "ma": null
+       },
+       {
+        "t": "nhan",
+        "chu": "Bấm ↻ để đọc danh sách thành",
+        "phu": true
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Thành",
+          "phu": false
+         },
+         {
+          "t": "nhan",
+          "chu": "▼",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "chon",
+        "ma": null,
+        "ds": [
+         [
+          "chon",
+          "Theo acc đã chọn"
+         ],
+         [
+          "luc",
+          "Theo lực (acc online cả nhóm)"
+         ]
+        ],
+        "cot": 0
+       },
+       {
+        "t": "lenh",
+        "chu": "🏯 Dời thành",
+        "ma": null
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Xuất chiến / 🛡 Thủ thành",
+        "phu": false
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Đánh",
+          "phu": false
+         },
+         {
+          "t": "nhan",
+          "chu": "▼",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Thủ",
+          "phu": false
+         },
+         {
+          "t": "nhan",
+          "chu": "▼",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Phân thân",
+          "phu": true
+         },
+         {
+          "t": "nut",
+          "ma": null,
+          "chu": "Nguyên Thể",
+          "ten": "Xuất chiến Nguyên Thể"
+         },
+         {
+          "t": "nut",
+          "ma": null,
+          "chu": "Dương Thân",
+          "ten": "Xuất chiến Dương Thân"
+         },
+         {
+          "t": "nut",
+          "ma": null,
+          "chu": "Âm Thân",
+          "ten": "Xuất chiến Âm Thân"
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Hồi sinh",
+          "phu": true
+         },
+         {
+          "t": "ct",
+          "ma": null
+         },
+         {
+          "t": "nhan",
+          "chu": "💫 Free",
+          "phu": false
+         },
+         {
+          "t": "ct",
+          "ma": null
+         },
+         {
+          "t": "nhan",
+          "chu": "💊 Vật phẩm",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "ct",
+          "ma": null
+         },
+         {
+          "t": "nhan",
+          "chu": "🔁 Tự hồi sinh + xuất lại",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "lenh",
+          "chu": "⚔ Xuất chiến",
+          "ma": null
+         },
+         {
+          "t": "lenh",
+          "chu": "🛡 Thủ thành",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "lenh",
+          "chu": "💫 Hồi sinh Free",
+          "ma": null
+         },
+         {
+          "t": "lenh",
+          "chu": "💊 Hồi sinh VP",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "lenh",
+        "chu": "↩ Thu hồi phân thân",
+        "ma": null
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "🏯 hiện mọi thành Bang đang giữ (x/y = đang có / tối đa). Theo acc đã chọn: dời nhóm đã chọn, quá chỗ thì Yêu Lực sự kiện cao trước · Theo lực: mọi acc online của nhóm đang mở cùng Bang, chưa ở thành đó, không đang dời / đang đánh thành, Yêu Lực cao nhất cho đủ chỗ. Phân thân đi lãnh địa thì thu hồi; đang xuất chiến / đánh / về thì chờ về rồi dời (tử trận vẫn dời được); acc đang dời để nguyên.\n⚔ thành Bang đã tuyên chiến mà ít nhất 1 acc đã chọn đứng ở thành nối thẳng (x/N acc đánh được) — chỉ acc nối thẳng xuất chiến. Hồi sinh phân thân đã chọn đang tử trận, lực cao trước: free (qua 5' chờ, còn lượt) trước, vật phẩm sau. 🔁 bật lúc bấm ⚔: phân thân đã chọn tử trận thì hồi sinh rồi xuất chiến lại thành đó, tới khi game không cho / thành đã chiếm / Bang hết tuyên chiến; tắt 🔁 là thôi ngay.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "vmtp",
+    "emo": "🏆",
+    "ten": "Vạn Minh Tranh Phong",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏆 Nhiệm vụ thường Vạn Minh",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Chạy 21:00 hàng ngày trong trận (T2–T4, T6–CN) — tự nhận điểm Vạn Minh:\n• Khí Hải Đan Điền · Yêu Vương & Dị Thú (sạch lượt ngày, Dị Thú chọn phân thân Bạo cao nhất) · Trấn Yêu Tháp\n• Quần Hùng (đánh trên hạng yếu hơn nhiều → dưới hạng cao nhất → càn quét) · Chư Thiên (đối thủ cao nhất) · Đấu Pháp / Chặt cây\n• Thí Luyện Nguyên Thần: 21:00 NGÀY CUỐI đợt (T4 & CN), tiêu đủ 3 Nguyên Thần Ngọc.",
+      "phu": true
+     }
+    ]
+   }
+  ],
+  "khoa": [
+   "bc",
+   "bc_cl",
+   "bc_dung",
+   "bc_mua",
+   "binh",
+   "binh_bat",
+   "bm",
+   "bm_dung",
+   "bm_mua",
+   "bm_tt",
+   "bmp",
+   "cay",
+   "cc",
+   "cc_den",
+   "cc_moc",
+   "cc_thay",
+   "cc_tu",
+   "cc_vc",
+   "ct",
+   "ct_danh",
+   "ct_gio",
+   "ct_go",
+   "ct_goi",
+   "ct_lt",
+   "ct_moc",
+   "ct_mt",
+   "ct_vay",
+   "ct_vay_cd",
+   "ct_vay_gio",
+   "ct_vay_so",
+   "ct_xa",
+   "dao",
+   "dao_bat",
+   "dh",
+   "dl",
+   "dt",
+   "kc",
+   "kc_cd",
+   "kc_gio",
+   "kc_lead_id",
+   "kc_lead_ten",
+   "kc_mt",
+   "nk",
+   "nk_dung",
+   "nk_mua",
+   "nkb",
+   "nkc",
+   "nkc_bang",
+   "nkc_cd",
+   "nkc_gio",
+   "nkc_lead",
+   "nkc_mt",
+   "nt",
+   "nt_gio",
+   "qh",
+   "qh_mua",
+   "ql",
+   "tby",
+   "td_dung",
+   "td_ht",
+   "td_mua",
+   "tdb",
+   "tdc",
+   "tdc_bang",
+   "tdc_cd",
+   "tdc_gio",
+   "tdc_lead",
+   "tdc_mt",
+   "tdn",
+   "tdp",
+   "tgm",
+   "tk_dung",
+   "tk_mua",
+   "tkl",
+   "tkp",
+   "tl",
+   "tl_gio",
+   "tm",
+   "tm_dau",
+   "tm_dung",
+   "tm_ll",
+   "tm_mua",
+   "tm_tang",
+   "tma",
+   "tma_dung",
+   "tma_goi",
+   "tma_nhan",
+   "tmc",
+   "tn",
+   "tn_gio",
+   "tn_gmax",
+   "tn_lk",
+   "tr",
+   "tr_den",
+   "tr_tu",
+   "tt",
+   "ttd",
+   "ttd_bang",
+   "ttd_gio",
+   "ttd_lead",
+   "ttd_mt",
+   "ttk",
+   "ttk_dung",
+   "ttk_mua",
+   "ttk_ny",
+   "ttk_quai",
+   "ttm",
+   "ttt",
+   "ty",
+   "um",
+   "um_cq",
+   "um_cq_gio",
+   "um_ld",
+   "um_mo",
+   "um_phat_gio",
+   "uu",
+   "vm",
+   "vu",
+   "vu_dung",
+   "vu_mua",
+   "vuc",
+   "vuk",
+   "vuk_bang",
+   "vuk_cd",
+   "vuk_gio",
+   "vuk_lead",
+   "vuk_mt",
+   "vuon",
+   "yt"
+  ]
+ },
+ "clone": {
+  "hang_ngay": [
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "lenh",
+      "chu": "",
+      "ma": null
+     },
+     {
+      "t": "lenh",
+      "chu": "",
+      "ma": null
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "📦",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Tài nguyên",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "tng"
+     },
+     {
+      "t": "nhan",
+      "chu": "Tiên Cung · Du Ngoạn · Đạo Đồ · Yêu Vương · Dị Thú · Trấn Yêu · Pháp Tắc",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🪓",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Chặt cây",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "cc"
+     },
+     {
+      "t": "so",
+      "ma": "cc_moc",
+      "nhan": "mốc",
+      "buoc": 50,
+      "mn": 50,
+      "mx": 100000,
+      "dv": ""
+     },
+     {
+      "t": "nut",
+      "ma": "cc_vc",
+      "chu": "∞",
+      "ten": "∞ Chặt sạch: chặt tới hết đào (bỏ mốc)"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "thay đồ",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "cc_thay",
+      "ds": [
+       [
+        "het",
+        "Tăng toàn bộ"
+       ],
+       [
+        "yl",
+        "Tăng Yêu Lực"
+       ],
+       [
+        "khong",
+        "Không thay"
+       ]
+      ],
+      "cot": 0
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🏯",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "NV Bang",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "nvb"
+     },
+     {
+      "t": "nhan",
+      "chu": "nộp dòng chặt · trả giá · rương Sôi Nổi",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "👹",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Yêu Tà",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "ytn"
+     },
+     {
+      "t": "nhan",
+      "chu": "T2–T6 0h–22h · chờ buff 20 · cả nhóm đánh xong mới nhận quà",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "💎",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Ngọc",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "ngoc"
+     },
+     {
+      "t": "nhan",
+      "chu": "treo tới đủ giới hạn / 10' không có ngọc mới",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🌳",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Cây",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "cay"
+     },
+     {
+      "t": "nhan",
+      "chu": "lúc online: Tăng Cấp + giảm 30' (không xem QC) · không giữ acc lại",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "⚔",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Đoạt Bang",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "db"
+     },
+     {
+      "t": "nhan",
+      "chu": "xin ra trận T4–T6 0h–19h30 · bỏ acc đã xin / hết Thể Lực tuần / Bang không được đánh",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "⚔",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Cửu U",
+      "phu": false
+     },
+     {
+      "t": "ct",
+      "ma": "cuu"
+     },
+     {
+      "t": "lenh",
+      "chu": "Mở bản đồ",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "thứ 7 tự vào 19:55 · điều quân trên bản đồ",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "✏",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Đổi tên",
+      "phu": false
+     },
+     {
+      "t": "lenh",
+      "chu": "✏ Đổi tên theo cột Tên mới",
+      "ma": null
+     },
+     {
+      "t": "lenh",
+      "chu": "↩ Hủy đổi tên",
+      "ma": null
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "⏰",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Treo ngọc 22:00",
+      "phu": false
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T2",
+      "ten": "Hẹn treo ngọc 22:00 T2"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T3",
+      "ten": "Hẹn treo ngọc 22:00 T3"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T4",
+      "ten": "Hẹn treo ngọc 22:00 T4"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T5",
+      "ten": "Hẹn treo ngọc 22:00 T5"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T6",
+      "ten": "Hẹn treo ngọc 22:00 T6"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T7",
+      "ten": "Hẹn treo ngọc 22:00 T7"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "CN",
+      "ten": "Hẹn treo ngọc 22:00 CN"
+     }
+    ]
+   },
+   {
+    "t": "khoi",
+    "con": [
+     {
+      "t": "nhan",
+      "chu": "🗓",
+      "phu": false
+     },
+     {
+      "t": "nhan",
+      "chu": "Chạy sự kiện",
+      "phu": false
+     },
+     {
+      "t": "gio",
+      "ma": null
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T2",
+      "ten": "Hẹn chạy sự kiện T2"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T3",
+      "ten": "Hẹn chạy sự kiện T3"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T4",
+      "ten": "Hẹn chạy sự kiện T4"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T5",
+      "ten": "Hẹn chạy sự kiện T5"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T6",
+      "ten": "Hẹn chạy sự kiện T6"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "T7",
+      "ten": "Hẹn chạy sự kiện T7"
+     },
+     {
+      "t": "nut",
+      "ma": null,
+      "chu": "CN",
+      "ten": "Hẹn chạy sự kiện CN"
+     }
+    ]
+   }
+  ],
+  "su_kien": [
+   {
+    "ma": "bc",
+    "emo": "🌀",
+    "ten": "Bí Cảnh Luân Hồi",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌀 Rèn luyện Thể Lực",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bc_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free / video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 398"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bc_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng Bàn Đào"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌸 Cam Lộ cả Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bc_cl"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Khiêu Chiến",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "kc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "kc_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free"
+       ],
+       [
+        "lenh",
+        "Free + dùng lệnh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "kc_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "ID lead",
+          "phu": false
+         },
+         {
+          "t": "chu",
+          "ma": "kc_lead_id"
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Tên lead",
+          "phu": false
+         },
+         {
+          "t": "chu",
+          "ma": "kc_lead_ten"
+         }
+        ]
+       },
+       {
+        "t": "nhan",
+        "chu": "Chờ lead đánh rồi đánh theo (1 lần → 1 lượt). ID ưu tiên, tên dự phòng. Chỉ theo được lead cùng bang.",
+        "phu": true
+       }
+      ],
+      "an": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "chon_dong"
+         },
+         {
+          "t": "lenh",
+          "chu": "↻",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "⏰ Giờ hẹn đánh",
+          "phu": true
+         },
+         {
+          "t": "gio",
+          "ma": "kc_gio"
+         },
+         {
+          "t": "nhan",
+          "chu": "(19–22h)",
+          "phu": true
+         }
+        ],
+        "an": true
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null,
+        "an": true
+       },
+       {
+        "t": "nhan",
+        "chu": "🏠 = Bang mình (chỉ xem hạng, không chọn được)",
+        "phu": true
+       }
+      ],
+      "an": true
+     },
+     {
+      "t": "nhan",
+      "chu": "🌀 Mua Free: gói free + video · Mua Tiên Ngọc: thêm 2 gói 398/ngày. Dùng Free: Thể Lực ngày + hồi, lượt chót bù lẻ · Dùng Bàn Đào: dùng quả trong ngày (giữ 2 cho lượt chót). Ngày cuối dùng hết. Chạy 10:05–22h, 21:55 chạy sạch.\n🌸 Mỗi Bang 1 acc kiểm 30': mốc Bang, phát Cam Lộ, nhận nhanh, cây Bàn Đào.\n⚔ 19–22h · Free: 5 lượt/ngày · + lệnh: dùng thêm Lệnh Khiêu Chiến.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "ct",
+    "emo": "🏯",
+    "ten": "Công Thành Chiến Bang",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Công Thành",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Đánh Thể Lực free",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_danh"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_xa",
+      "ds": [
+       [
+        "day",
+        "Xả hết, chờ gần đầy (như Bí Cảnh)"
+       ],
+       [
+        "giu",
+        "Giữ 4 cho chủ acc"
+       ],
+       [
+        "het",
+        "Có là đánh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chọn thành",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_mt",
+      "ds": [
+       [
+        "bang",
+        "Theo Bang"
+       ],
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "chon_dong"
+         },
+         {
+          "t": "lenh",
+          "chu": "↻",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "⏰ Giờ hẹn đánh",
+          "phu": true
+         },
+         {
+          "t": "gio",
+          "ma": "ct_gio"
+         }
+        ],
+        "an": true
+       },
+       {
+        "t": "lenh",
+        "chu": "🏯 Đánh ngay",
+        "ma": null,
+        "an": true
+       }
+      ],
+      "an": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🐉 Vảy Rồng",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_vay"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_vay_cd",
+      "ds": [
+       [
+        "so",
+        "Số tự chọn"
+       ],
+       [
+        "het",
+        "Dùng hết"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "so",
+        "ma": "ct_vay_so",
+        "nhan": "số/ngày",
+        "buoc": 1,
+        "mn": 0,
+        "mx": 200,
+        "dv": ""
+       },
+       {
+        "t": "nhan",
+        "chu": "từ",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "ct_vay_gio"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "💎 Góp Linh Thạch",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_lt"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Nhận mốc nạp Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_moc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🪵 Góp Gỗ (khi có)",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ct_go"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "🎁 Gói Công Thành",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ct_goi",
+      "ds": [
+       [
+        "tat",
+        "Tắt"
+       ],
+       [
+        "free",
+        "Miễn phí"
+       ],
+       [
+        "mua",
+        "+ mua (không Vảy)"
+       ],
+       [
+        "full",
+        "+ mua hết (có Vảy)"
+       ]
+      ],
+      "cot": 2
+     },
+     {
+      "t": "nhan",
+      "chu": "🏯 10–22h · đánh tới Thể Lực 0 rồi chờ hồi (+1/90') — KHÔNG tốn Lệnh Công Thành.\nTheo Bang: thành Bang mình đang dồn đánh (đọc Chiến Báo 2' 1 lần). Thành cháy → thành tiếp, cháy hết → Tu La.\n🎁 Mỗi đợt mua (trước sự kiện + 4 vòng) — Miễn phí: gói Miễn Phí + 3 Video · + mua (không Vảy): thêm Gỗ Vàng 75 ×1 + Gói 398 ×5 (~2.065 Tiên Ngọc/đợt) · + mua hết: thêm Gói Lệnh 988 ×5 có Vảy Rồng (~6.975/đợt). Không mua gói tiền thật.\n🐉 Phi Long Tại Thiên vào đúng thành đang đánh. 💎 / 🏯 / 🪵 kiểm 30' 1 lần, cả ngoài giờ đánh (Linh Thạch mở từ 18h hôm trước, lúc nghỉ 16–19h ngày cuối).",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tmcv",
+    "emo": "🌑",
+    "ten": "Thiên Ma Cổ Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🔮 Quy Linh Bảo Ngọc",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tma"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Gói",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tma_goi",
+      "ds": [
+       [
+        "free",
+        "Free"
+       ],
+       [
+        "tn",
+        "Tiên Ngọc"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Nhận (gấp mới chọn Liên tục 5')",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tma_nhan",
+      "ds": [
+       [
+        "gio",
+        "1 tiếng"
+       ],
+       [
+        "5p",
+        "Liên tục 5'"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng Quy Linh (mặc định Không dùng — Điều quân Bổ sung mới dùng)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tma_dung",
+      "ds": [
+       [
+        "khong",
+        "Không dùng"
+       ],
+       [
+        "dung",
+        "Dùng sạch"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌳 Tụ Linh Đàn",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tmc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "lenh",
+      "chu": "⚔ Điều quân (bản đồ)",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🔮 1 tiếng 1 lần: nhận Quy Linh Bảo Ngọc + Tinh Phách · Gói Free: 2 gói miễn phí · Tiên Ngọc: thêm gói 388 ×3 + 688 ×3 (đủ Tiên Ngọc tới đâu mua tới đó, thiếu thì lượt sau mua tiếp) · Tiệm: mua đủ 100 Quy Linh Bảo Ngọc theo Tinh Phách.\n🌳 Nhận mốc Nạp Bang + Phát Huyền Tinh; chờ cả Bang phát xong rồi Nhận Nhanh Phúc Lợi Bang 1 thể (đọc lịch sử phát / nhận cả Bang) + quà cấp Tụ Linh Huyền Thiên Đàn.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "nktp",
+    "emo": "🎭",
+    "ten": "Ngự Khôi Tranh Phong",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎎 Phiêu Lưu",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "nk"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nk_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free / video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 × 3"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nk_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Tinh Bàn tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng hết Tinh Bàn Thiên Diễn"
+       ],
+       [
+        "luon",
+        "Dùng hết Thiên Diễn luôn"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🔐 Khóa Thiên Địa Huyền Cơ",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "nkb"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Bang Tranh Phong",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "nkc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nkc_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free"
+       ],
+       [
+        "lenh",
+        "Free + dùng Lệnh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "nkc_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "nkc_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "nkc_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🎎 10–22h · tung hết Tinh Bàn (hẹn lúc sắp đầy, lượt chót 21:55) · tự xử lý ô · xếp đồ lực cao nhất · rèn / Như Ý dồn ngày cuối · Bang cứu / đánh hộ · ngày cuối xả sạch Thiên Diễn.\n🔐 Mốc nạp Bang + phát Khóa Linh Lung; cả Bang phát xong rồi nhận 1 thể + quà cấp.\n⚔ 19–22h · Chọn Bang (↻ lấy 12 Bang cùng nhóm từ acc online, 🏠 = Bang của acc, không chọn được) + giờ hẹn / Đánh ngay · Theo lead: ID hoặc tên.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tdtv",
+    "emo": "🛒",
+    "ten": "Thương Đồ Tiên Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "📋 Nhiệm vụ ngày",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdn"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⛵ Chạy thuyền",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdb"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "td_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free + video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 × 3"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (Huyền Tinh)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "td_dung",
+      "ds": [
+       [
+        "free",
+        "Free (giữ Huyền Tinh)"
+       ],
+       [
+        "tang",
+        "Tăng tốc cuối ngày"
+       ],
+       [
+        "het",
+        "Dùng hết (ngày cuối xả)"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "so",
+      "ma": "td_ht",
+      "nhan": "trần Huyền Tinh / ngày",
+      "buoc": 1,
+      "mn": 0,
+      "mx": 48,
+      "dv": " viên"
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Tinh Thạch Thiên Địa",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdp"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Khiêu chiến Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tdc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tdc_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free"
+       ],
+       [
+        "lenh",
+        "Free + dùng Lệnh"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tdc_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "tdc_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "tdc_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "📋 làm NV còn thiếu rồi nhận thưởng · ⛵ gói free + video (Tiên Ngọc chỉ khi chọn Mua) + canh giờ tới → quà cập bến → báo cáo đảo (luôn làm) → bán hết → mua đặc sản hết vốn → đi đảo thiếu hụt; Huyền Tinh chỉ để tăng tốc cuối ngày trong trần\n🎁 mốc Nạp Bang + phát Tinh Thạch, cả Bang phát xong mới nhận · ⚔ 19–22h · Chọn Bang (↻ lấy các Bang cùng nhóm, 🏠 = Bang của acc, không chọn được) + giờ hẹn / Đánh ngay · lượt free (Lệnh chỉ khi chọn) · không đánh Bang của acc / Bang đã bại, chờ hết khiên.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tkcd",
+    "emo": "🏛",
+    "ten": "Thần Khư Cấm Địa",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏛 Thám hiểm",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tkl"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tk_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 / 688"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (đồ hồi thể lực)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tk_dung",
+      "ds": [
+       [
+        "free",
+        "Free (ngày cuối 21:30 xả hết)"
+       ],
+       [
+        "dung",
+        "Dùng hết"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Tinh Thạch Thần Khư",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tkp"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🏛 đánh người chơi luôn · chỉ rút ở tầng an toàn · tại mỗi tầng an toàn tính thể lực / túi / Linh Lực tới tầng an toàn kế: đủ thì leo, thiếu thì rút rồi chờ hồi đủ đoạn kế (không để thể lực chạm trần) · Free: ngày cuối từ 21:30 xả hết đồ · Dùng hết: dùng đúng lúc thiếu, không chạm trần\n🎁 mốc Nạp Bang + phát Tinh Thạch, cả Bang phát xong mới nhận.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "ttbv",
+    "emo": "💎",
+    "ten": "Tứ Thánh Bảo Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🗺 Khám phá",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttk"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free + video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (La Bàn Thánh Vực)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng hết La Bàn TV"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Quái thua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_quai",
+      "ds": [
+       [
+        "dau",
+        "Đánh dấu"
+       ],
+       [
+        "qua",
+        "Bỏ qua"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Như Ý Bàn (ngày cuối 21:30 vẫn xả)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttk_ny",
+      "ds": [
+       [
+        "khong",
+        "Không dùng"
+       ],
+       [
+        "dung",
+        "Dùng (Đường Ẩn Rương ≥ ×2)"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🤝 Hỗ trợ Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttt"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Mốc quà",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Đoạt Bảo",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "ttd"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "ttd_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "ttd_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "ttd_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🗺 10–22h · Free: Thể Lực tự hồi, sắp đầy (14/15) mới đổ · Dùng hết: hết Thể Lực dùng La Bàn Thánh Vực nạp tới 14 · 21:55 đổ hết · ngày cuối từ 21:30 dùng sạch La Bàn Thánh Vực + Như Ý Bàn · Ban Phước mở 3 ô theo hình · Đường Ẩn Rương ≥ ×2 + còn Như Ý Bàn + ô Như Ý = Dùng → nhảy vào ô rương · 🛒 gói free + 3 video, Gói Tiên Ngọc 388 chỉ khi chọn Mua.\n🤝 trợ quái Bang (bỏ quái mạnh hơn acc) · cứu bẫy · nhận quà quái đã diệt — đầu mỗi lượt Khám phá + khi acc bot cùng Bang báo.\n🎁 mốc Nạp Bang + tiêu hao Thể Lực + Linh Khí Bang (không có phần phát) · ⚔ 10–21h, Túi Càn Khôn, Chọn Bang (↻) + giờ hẹn / Đánh ngay.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "dbm",
+    "emo": "🌊",
+    "ten": "Đỉnh Bắc Minh",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏔 Bắc Minh",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bm_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 388 / 688 / Luân Hồi Lệnh 188"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng (đồ Thể Lực)",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "bm_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng hết đồ Thể Lực"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏆 Tự nhận thành tựu",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bm_tt"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🎁 Tiên Thụ Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "bmp"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "lenh",
+      "chu": "⚔ Điều quân (bản đồ)",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🏔 Thể Lực tự hồi tới 20. Bot chừa 10 để mở đường: tới 19 thì càn quét xuống 10 · Dùng hết: về 10 thì dùng đồ Thể Lực nạp tới 19 · 21:55 dùng sạch · ngày cuối từ 21:30 xả cả đồ · gói free luôn nhận, gói Tiên Ngọc chỉ khi chọn Mua, gói nạp tiền thật không bao giờ.\n🎁 mốc Nạp Bang + phát hết Linh Lộ lên Tiên Thụ, cả Bang phát xong mới nhận 1 thể + quà cấp cây.\n⚔ Điều quân: bản đồ điều acc đang online đi / mở đường / chiếm (cần thư mục bm_web cạnh exe).",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tmyv",
+    "emo": "🦊",
+    "ten": "Thương Minh Yêu Vực",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🦊 Khám phá Thể Lực",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói Miễn phí)"
+       ],
+       [
+        "mua",
+        "Mua gói Tiên Ngọc 388 + 688"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng Dừa"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Lên tầng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_tang",
+      "ds": [
+       [
+        "3",
+        "Tới tầng 3"
+       ],
+       [
+        "max",
+        "Lên max (tầng 5)"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Thua mục tiêu",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "tm_dau",
+      "ds": [
+       [
+        "danh_dau",
+        "Đánh dấu"
+       ],
+       [
+        "bo_qua",
+        "Bỏ qua"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "💧 Linh Lộ cả Bang",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "tm_ll"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "nhan",
+      "chu": "🦊 10:05–22h: mỗi bước tốn Thể Lực = số tầng; tự lên tầng (dừng ở tầng 3 hoặc lên max), sắp đầy 50 mới chạy, 21:55 chạy sạch.\nMua Free: gói Miễn phí 2 lần/ngày · Mua Tiên Ngọc: thêm gói 388 + 688 (3 lần/ngày) — không mua gói tiền thật. Dùng Free: lượt chót bù đúng phần lẻ bằng Dừa · Dùng Dừa: dùng trong ngày (giữ đủ bù lẻ). Ngày cuối dùng hết Dừa.\n💧 30' 1 lần + 21:55: mốc nạp Bang (1–25 người), phát hết Linh Lộ, nhận quà Linh Lộ, cây Dừa.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "tcvu",
+    "emo": "🌙",
+    "ten": "Tiên Cảnh Vị Ương",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌙 Khám phá Vị Ương",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vu"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Mua",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vu_mua",
+      "ds": [
+       [
+        "free",
+        "Free (gói free / video)"
+       ],
+       [
+        "mua",
+        "Mua Gói Tiên Ngọc 288 × 3"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "nhan",
+      "chu": "Dùng",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vu_dung",
+      "ds": [
+       [
+        "free",
+        "Free (Thể Lực tự hồi)"
+       ],
+       [
+        "dung",
+        "Dùng Hương Ngưng Thần"
+       ]
+      ],
+      "cot": 1
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌲 Ngọc Thụ Thần Đàn",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vuc"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "lenh",
+      "chu": "Nhận ngay",
+      "ma": null
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Vân Khuyết",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vuk"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Lượt đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vuk_cd",
+      "ds": [
+       [
+        "free",
+        "Đánh free (5 lượt)"
+       ],
+       [
+        "lenh",
+        "Free + dùng Lệnh Chiến"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "nhan",
+      "chu": "Chế độ đánh",
+      "phu": true
+     },
+     {
+      "t": "chon",
+      "ma": "vuk_mt",
+      "ds": [
+       [
+        "chon",
+        "Chọn trước (Bang + giờ hẹn)"
+       ],
+       [
+        "lead",
+        "Theo lead"
+       ],
+       [
+        "ngay",
+        "Đánh ngay"
+       ]
+      ],
+      "cot": 0
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Bang",
+        "phu": true
+       },
+       {
+        "t": "chon_dong"
+       },
+       {
+        "t": "lenh",
+        "chu": "↻",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ hẹn",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "vuk_gio"
+       },
+       {
+        "t": "lenh",
+        "chu": "⚔ Đánh ngay",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "Lead",
+        "phu": true
+       },
+       {
+        "t": "chu",
+        "ma": "vuk_lead"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🌙 10–22h · Mua Free: gói free + 3 video · Mua Tiên Ngọc: thêm gói 288 ×3. Dùng Free: Thể Lực tự hồi (sắp đầy mới chạy), bù lẻ 1 lần lúc chốt, ngày cuối xả hết Hương · Dùng Hương: dùng Hương khi hết Thể Lực. Có boss → thôi khám phá, cả Bang đánh boss.\n🌲 Phát Đá Linh Vũ lên cây, nhận quà cây + mốc nạp Bang.\n⚔ 19–22h · Chọn Bang (↻ lấy 12 Bang từ acc online, 🏠 = Bang của acc, không chọn được) + giờ hẹn / Đánh ngay · Theo lead: nhập ID hoặc tên lead cùng Bang.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "ctum",
+    "emo": "🌑",
+    "ten": "Chiến Trường U Minh",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🌑 U Minh",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🧹 Càn quét",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um_cq"
+       },
+       {
+        "t": "gio",
+        "ma": "um_cq_gio"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "📦 Mở rương",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um_mo"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Chiếm lãnh địa tự động",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "um_ld"
+       }
+      ]
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⏰ Giờ phát rương (18:30–22:00)",
+        "phu": true
+       },
+       {
+        "t": "gio",
+        "ma": "um_phat_gio"
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "⚡ Làm ngay (acc đang chọn, đang online)",
+      "phu": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "lenh",
+        "chu": "🧹 Càn quét",
+        "ma": null
+       },
+       {
+        "t": "lenh",
+        "chu": "📦 Rương",
+        "ma": null
+       },
+       {
+        "t": "lenh",
+        "chu": "🏯 Lãnh địa",
+        "ma": null
+       }
+      ]
+     },
+     {
+      "t": "nhan",
+      "chu": "🌑 điểm danh · mua 2 gói Tiên Ngọc · quà Bang · chiếm lãnh địa (0h + từ 19h mỗi 30') · hồi sinh free (phân thân lực cao trước).\n🧹 càn quét phó bản theo lượt free tới giờ đặt · 📦 rương: có phát thì chờ cả Bang phát xong rồi nhận 1 thể.",
+      "phu": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏯 Dời thành",
+        "phu": false
+       },
+       {
+        "t": "lenh",
+        "chu": "↻ Đọc thành (acc đang chọn)",
+        "ma": null
+       },
+       {
+        "t": "nhan",
+        "chu": "Bấm ↻ để đọc danh sách thành",
+        "phu": true
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Thành",
+          "phu": false
+         },
+         {
+          "t": "nhan",
+          "chu": "▼",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "chon",
+        "ma": null,
+        "ds": [
+         [
+          "chon",
+          "Theo acc đã chọn"
+         ],
+         [
+          "luc",
+          "Theo lực (acc online cả nhóm)"
+         ]
+        ],
+        "cot": 0
+       },
+       {
+        "t": "lenh",
+        "chu": "🏯 Dời thành",
+        "ma": null
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "⚔ Xuất chiến / 🛡 Thủ thành",
+        "phu": false
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Đánh",
+          "phu": false
+         },
+         {
+          "t": "nhan",
+          "chu": "▼",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Thủ",
+          "phu": false
+         },
+         {
+          "t": "nhan",
+          "chu": "▼",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Phân thân",
+          "phu": true
+         },
+         {
+          "t": "nut",
+          "ma": null,
+          "chu": "Nguyên Thể",
+          "ten": "Xuất chiến Nguyên Thể"
+         },
+         {
+          "t": "nut",
+          "ma": null,
+          "chu": "Dương Thân",
+          "ten": "Xuất chiến Dương Thân"
+         },
+         {
+          "t": "nut",
+          "ma": null,
+          "chu": "Âm Thân",
+          "ten": "Xuất chiến Âm Thân"
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "nhan",
+          "chu": "Hồi sinh",
+          "phu": true
+         },
+         {
+          "t": "ct",
+          "ma": null
+         },
+         {
+          "t": "nhan",
+          "chu": "💫 Free",
+          "phu": false
+         },
+         {
+          "t": "ct",
+          "ma": null
+         },
+         {
+          "t": "nhan",
+          "chu": "💊 Vật phẩm",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "ct",
+          "ma": null
+         },
+         {
+          "t": "nhan",
+          "chu": "🔁 Tự hồi sinh + xuất lại",
+          "phu": false
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "lenh",
+          "chu": "⚔ Xuất chiến",
+          "ma": null
+         },
+         {
+          "t": "lenh",
+          "chu": "🛡 Thủ thành",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "khoi",
+        "con": [
+         {
+          "t": "lenh",
+          "chu": "💫 Hồi sinh Free",
+          "ma": null
+         },
+         {
+          "t": "lenh",
+          "chu": "💊 Hồi sinh VP",
+          "ma": null
+         }
+        ]
+       },
+       {
+        "t": "lenh",
+        "chu": "↩ Thu hồi phân thân",
+        "ma": null
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "🏯 hiện mọi thành Bang đang giữ (x/y = đang có / tối đa). Theo acc đã chọn: dời nhóm đã chọn, quá chỗ thì Yêu Lực sự kiện cao trước · Theo lực: mọi acc online của nhóm đang mở cùng Bang, chưa ở thành đó, không đang dời / đang đánh thành, Yêu Lực cao nhất cho đủ chỗ. Phân thân đi lãnh địa thì thu hồi; đang xuất chiến / đánh / về thì chờ về rồi dời (tử trận vẫn dời được); acc đang dời để nguyên.\n⚔ thành Bang đã tuyên chiến mà ít nhất 1 acc đã chọn đứng ở thành nối thẳng (x/N acc đánh được) — chỉ acc nối thẳng xuất chiến. Hồi sinh phân thân đã chọn đang tử trận, lực cao trước: free (qua 5' chờ, còn lượt) trước, vật phẩm sau. 🔁 bật lúc bấm ⚔: phân thân đã chọn tử trận thì hồi sinh rồi xuất chiến lại thành đó, tới khi game không cho / thành đã chiếm / Bang hết tuyên chiến; tắt 🔁 là thôi ngay.",
+      "phu": true
+     }
+    ]
+   },
+   {
+    "ma": "vmtp",
+    "emo": "🏆",
+    "ten": "Vạn Minh Tranh Phong",
+    "con": [
+     {
+      "t": "khoi",
+      "con": [
+       {
+        "t": "nhan",
+        "chu": "🏆 Nhiệm vụ thường Vạn Minh",
+        "phu": false
+       },
+       {
+        "t": "ct",
+        "ma": "vm"
+       }
+      ],
+      "dau": true
+     },
+     {
+      "t": "nhan",
+      "chu": "Chạy 21:00 hàng ngày trong trận (T2–T4, T6–CN) — tự nhận điểm Vạn Minh:\n• Khí Hải Đan Điền · Yêu Vương & Dị Thú (sạch lượt ngày, Dị Thú chọn phân thân Bạo cao nhất) · Trấn Yêu Tháp\n• Quần Hùng (đánh trên hạng yếu hơn nhiều → dưới hạng cao nhất → càn quét) · Chư Thiên (đối thủ cao nhất) · Đấu Pháp / Chặt cây\n• Thí Luyện Nguyên Thần: 21:00 NGÀY CUỐI đợt (T4 & CN), tiêu đủ 3 Nguyên Thần Ngọc.",
+      "phu": true
+     }
+    ]
+   }
+  ],
+  "khoa": [
+   "bc",
+   "bc_cl",
+   "bc_dung",
+   "bc_mua",
+   "bm",
+   "bm_dung",
+   "bm_mua",
+   "bm_tt",
+   "bmp",
+   "cay",
+   "cc",
+   "cc_moc",
+   "cc_thay",
+   "cc_vc",
+   "ct",
+   "ct_danh",
+   "ct_gio",
+   "ct_go",
+   "ct_goi",
+   "ct_lt",
+   "ct_moc",
+   "ct_mt",
+   "ct_vay",
+   "ct_vay_cd",
+   "ct_vay_gio",
+   "ct_vay_so",
+   "ct_xa",
+   "cuu",
+   "db",
+   "kc",
+   "kc_cd",
+   "kc_gio",
+   "kc_lead_id",
+   "kc_lead_ten",
+   "kc_mt",
+   "ngoc",
+   "nk",
+   "nk_dung",
+   "nk_mua",
+   "nkb",
+   "nkc",
+   "nkc_bang",
+   "nkc_cd",
+   "nkc_gio",
+   "nkc_lead",
+   "nkc_mt",
+   "nvb",
+   "td_dung",
+   "td_ht",
+   "td_mua",
+   "tdb",
+   "tdc",
+   "tdc_bang",
+   "tdc_cd",
+   "tdc_gio",
+   "tdc_lead",
+   "tdc_mt",
+   "tdn",
+   "tdp",
+   "tk_dung",
+   "tk_mua",
+   "tkl",
+   "tkp",
+   "tm",
+   "tm_dau",
+   "tm_dung",
+   "tm_ll",
+   "tm_mua",
+   "tm_tang",
+   "tma",
+   "tma_dung",
+   "tma_goi",
+   "tma_nhan",
+   "tmc",
+   "tng",
+   "ttd",
+   "ttd_bang",
+   "ttd_gio",
+   "ttd_lead",
+   "ttd_mt",
+   "ttk",
+   "ttk_dung",
+   "ttk_mua",
+   "ttk_ny",
+   "ttk_quai",
+   "ttm",
+   "ttt",
+   "um",
+   "um_cq",
+   "um_cq_gio",
+   "um_ld",
+   "um_mo",
+   "um_phat_gio",
+   "vm",
+   "vu",
+   "vu_dung",
+   "vu_mua",
+   "vuc",
+   "vuk",
+   "vuk_bang",
+   "vuk_cd",
+   "vuk_gio",
+   "vuk_lead",
+   "vuk_mt",
+   "ytn"
+  ]
+ }
+}

@@ -1,0 +1,101 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+.st-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--tx)}
+.st-chip b{color:var(--gold-hi)}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">🛩️ Thương Đồ Tiên Vực</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto thuyền: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b> · Tăng tốc 21:58: <b>{{.Data.SpeedN}}/{{.Data.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <a href="/thuongdo" style="text-decoration:none"><button class="sec mini" type="button">🗺️ Bản đồ cảng</button></a>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto thuyền</button></form>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto thuyền</button></form>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="{{if gt .Data.SpeedN 0}}toggle_speed_off{{else}}toggle_speed_on{{end}}"><button class="sec mini" type="submit" title="Lúc 21:58 dùng vừa đủ Huyền Tinh cập bến chuyến 3 -> bán chốt lời -> mua Đặc Sản chạy chuyến đêm sang 10:00 sáng hôm sau (+1 chuyến)">⚡ Tăng tốc 21:58: {{if gt .Data.SpeedN 0}}BẬT{{else}}TẮT{{end}}</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="missions_all"><button class="g mini" type="submit" title="Tự làm đủ 6 Nhiệm Vụ Ngày lấy Huyền Tinh: Đấu Pháp 5 · Huyết Mạch 3 (tự xóa kết quả) · Dị Thú 3 · Phúc Địa bản thân 10 lần (thu thập rồi thu hồi ngay, không thăm dò) · Thế Giới Nhỏ 2 · Chặt cây 500 -> Nhận toàn bộ thưởng">📋 Làm NV Ngày (Huyền Tinh)</button></form>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Báo giá cảng + Nhận thưởng cập bến -> Nhận Nhiệm vụ ngày, Thành tựu, Chiến lệnh, Quà Nạp Bang + Mua gói Free/Quảng Cáo/Tiên Ngọc -> Dự đoán Top 3 + Nhận thưởng Dự đoán -> Phát hết Tinh Thạch, Nhận Tinh Thạch bang &amp; Nhận quà lên cấp Tinh Thạch Thiên Địa">🎁 Phúc lợi &amp; Quà</button></form>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="liquid_all"><button class="mini" type="submit" title="Phát hết Tinh Thạch đang có + Nhận tất cả Tinh Thạch đồng minh phát + Nhận quà lên cấp Tinh Thạch Thiên Địa (Huyền Tinh)">💎 Cây Bang (Tinh Thạch)</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/thuongdo" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_all">
+      <span class="small">Bang khiêu chiến:</span>
+      <select id="st_chall_select" name="target_union_id" style="width:auto;min-width:190px;max-width:300px;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.st-chall-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Tự chọn bang còn máu &amp; không Khiên</option>
+        {{range .Data.Unions}}<option value="{{.UnionID}}">{{if .ServerID}}[sv{{.ServerID}}] {{end}}{{.UnionName}} · #{{.Rank}} · {{.Score}}đ{{if .HasDefeated}} (Đã hạ){{else if .Shielded}} (Khiên){{end}}</option>{{end}}
+      </select>
+      <button class="g mini" type="submit" title="Chỉ xả 5 lượt khiêu chiến miễn phí (19:00–22:00), KHÔNG tiêu lệnh">⚔️ Khiêu chiến</button>
+    </form>
+    <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_challenge_list"><button class="sec mini" type="submit" title="Tải mới danh sách bang địch">🔄 Tải DS bang</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/thuongdo" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_item_all">
+      <span class="small">Lệnh Khiêu Chiến:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:60px;padding:5px 7px;font-size:13px" title="Số Lệnh Khiêu Chiến Tiên Thương dùng cho mỗi acc">
+      <button class="sec mini" type="submit" title="Dùng đúng số Lệnh Khiêu Chiến đã nhập">🎫 Dùng</button>
+    </form>
+    <form method="post" action="/ev/thuongdo" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_speed_all">
+      <span class="small">Huyền Tinh:</span>
+      <input type="number" name="count" value="1" min="1" max="48" style="width:60px;padding:5px 7px;font-size:13px" title="Số Huyền Tinh dùng để tăng tốc Phi Thuyền (5 phút/viên, tối đa 48 viên = cập bến ngay)">
+      <button class="sec mini" type="submit" title="Dùng Huyền Tinh tăng tốc thuyền đang bay (5 phút/viên)">⚡ Tăng tốc</button>
+    </form>
+  </div>
+  <p class="small" style="margin:8px 0 0;color:var(--faint)">
+    Auto thuyền: Chuyến vàng (Đặc Sản) → Chuyến lời ≥15% (mua thêm món #2/#3) · 21:58 chốt bán hàng cũ rồi chạy chuyến đêm (+1 chuyến) · Khiêu chiến 19:00–22:00 chỉ xả lượt miễn phí.
+  </p>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      {{if .Snap.Synced}}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="st-chip">Cảng <b>#{{.Snap.SourcePort}}→#{{.Snap.TargetPort}}</b></span>
+        <span class="st-chip">Phi Thuyền <b>Lv.{{.Snap.ShipLevel}}</b></span>
+        <span class="st-chip">Linh Ngọc <b>{{.Snap.Funds}}</b></span>
+        <span class="st-chip">KC free <b>{{.Snap.FreeChalls}}</b></span>
+        <span class="st-chip">Tinh Thạch <b>{{.Snap.SparExp}}</b></span>
+      </div>
+      {{else}}
+      <div class="lsub">{{if .Online}}Online — bấm 🔄 Đồng bộ để tải thông số{{else}}Offline{{end}}</div>
+      {{end}}
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="missions_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit" title="Làm đủ 6 NV Ngày lấy Huyền Tinh">📋 NV Ngày</button></form>
+        <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="liquid_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">💎 Tinh Thạch</button></form>
+        <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="target_union_id" class="st-chall-target" value="0"><button class="sec mini" type="submit" title="Khiêu chiến đúng bang đang chọn ở dropdown phía trên">⚔️ Khiêu chiến</button></form>
+        <form method="post" action="/ev/thuongdo" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_item_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px" title="Lệnh Khiêu Chiến Tiên Thương"><button class="sec mini" type="submit" title="Dùng Lệnh Khiêu Chiến">🎫</button></form>
+        <form method="post" action="/ev/thuongdo" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_speed_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="48" style="width:46px;padding:4px 5px;font-size:12px" title="Huyền Tinh tăng tốc thuyền"><button class="sec mini" type="submit" title="Dùng Huyền Tinh tăng tốc">⚡</button></form>
+        {{end}}
+        <form method="post" action="/ev/thuongdo"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

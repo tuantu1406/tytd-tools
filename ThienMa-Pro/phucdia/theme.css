@@ -1,0 +1,55 @@
+/* TYTD Unified Theme — Obsidian Jade (aligned with frozen Thiên Ma panels) */
+:root{
+  color-scheme:dark;
+  --tm-bg:#091219;
+  --tm-bg-soft:#0c1720;
+  --tm-surface:#101f28;
+  --tm-surface-2:#162935;
+  --tm-surface-3:#1e3645;
+  --tm-sunk:#0b161e;
+  --tm-line:#243944;
+  --tm-line-strong:#36505c;
+  --tm-ink:#edf5f7;
+  --tm-sub:#9cb6c2;
+  --tm-faint:#66818e;
+  --tm-mint:#78e2c0;
+  --tm-mint-hi:#a0f4d9;
+  --tm-mint-ink:#062b25;
+  --tm-mint-bg:#13312a;
+  --tm-mint-line:#2f7d67;
+  --tm-gold:#f6ca83;
+  --tm-gold-bg:#2e281d;
+  --tm-gold-line:#685334;
+  --tm-danger:#ff9c90;
+  --tm-danger-bg:#351f25;
+  --tm-danger-line:#693940;
+  --tm-sky:#7cc4ff;
+  --tm-radius-sm:6px;
+  --tm-radius:10px;
+  --tm-radius-lg:14px;
+  --tm-font:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
+  --tm-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  --tm-shadow:0 8px 24px rgba(0,0,0,.38);
+}
+
+*{scrollbar-width:thin;scrollbar-color:#36505c #0b161e}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:#0b161e}
+*::-webkit-scrollbar-thumb{background:#2d4552;border-radius:99px;border:2px solid #0b161e}
+*::-webkit-scrollbar-thumb:hover{background:#406070}
+
+:focus-visible{outline:2px solid var(--tm-gold);outline-offset:2px}
+::selection{background:rgba(120,226,192,.26);color:#fff}
+
+/* Shared top-nav pills for standalone pages */
+.tm-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tm-nav a{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:7px 11px;border-radius:8px;
+  color:var(--tm-sub);background:transparent;
+  border:1px solid transparent;text-decoration:none;
+  font-size:13.5px;font-weight:500;line-height:1.3;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.tm-nav a:hover{background:var(--tm-surface-2);border-color:var(--tm-line-strong);color:var(--tm-ink)}
+.tm-nav a.active{background:var(--tm-mint-bg);border-color:var(--tm-mint-line);color:var(--tm-mint);font-weight:600}

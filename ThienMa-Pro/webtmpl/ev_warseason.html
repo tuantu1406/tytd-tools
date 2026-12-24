@@ -1,0 +1,214 @@
+{{define "content"}}
+{{$c := .CSRF}}
+{{$cfg := .Data.Cfg}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+.ev-fold summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--gold-hi);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ev-fold summary::-webkit-details-marker{display:none}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">⚔️ Chiến Trường Thượng Cổ</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA ĐỒNG BỘ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">Trạng thái: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎁 Phúc lợi &amp; Rương Bang (Toàn bộ acc ONLINE)</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="1 nút gom đủ: Điểm danh Bang + Tế lễ + Bái lạy + Nhận thưởng Lãnh Địa + Đặc quyền cấp Bang + Toàn bộ Nhiệm Vụ Bang &amp; Thành tựu + Mua sạch gói Miễn Phí &amp; Tiên Ngọc + Mở sạch Rương Bang">🎁 Phúc lợi &amp; Quà đủ</button></form>
+    <form method="post" action="/ev/chientruong" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="send_gift_normal_all">
+      <input type="number" name="count" value="1" min="1" max="50" style="width:54px;padding:5px 6px;font-size:13px">
+      <button class="sec mini" type="submit">📦 Phát Rương Hiếm</button>
+    </form>
+    <form method="post" action="/ev/chientruong" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="send_gift_high_all">
+      <input type="number" name="count" value="1" min="1" max="50" style="width:54px;padding:5px 6px;font-size:13px">
+      <button class="sec mini" type="submit">👑 Phát Rương Chí Tôn</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🚩 Dời Thành · Xuất Chiến · Hồi Sinh (Công · Trợ Thủ · Triệu Hồi)</h1>
+  <p class="small" style="margin:0 0 8px;color:var(--faint)">
+    Thành bang sở hữu ({{len .Data.OwnedCities}}):
+    {{if .Data.OwnedCities}}{{range .Data.OwnedCities}}<code>#{{.}}</code> {{end}}{{else}}<i>bấm 🔄 Đồng bộ để tải danh sách thành</i>{{end}}
+  </p>
+  <div class="ev-bar">
+    <form method="post" action="/ev/chientruong" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="move_city_all">
+      <select name="city_id" style="width:auto;min-width:190px;padding:5px 24px 5px 8px;font-size:13px">
+        {{if .Data.OwnedCities}}
+          {{range .Data.OwnedCities}}<option value="{{.}}">🏰 Thành sở hữu #{{.}}</option>{{end}}
+        {{else}}
+          <option value="0">— Bấm 🔄 Đồng bộ để tải thành —</option>
+        {{end}}
+      </select>
+      <button class="sec mini" type="submit">🏰 Dời thành</button>
+    </form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_body_all"><button class="sec mini" type="submit" title="Cập nhật chỉ số Yêu Lực/Cảnh Giới mới nhất vào 3 Phân Thân">🧬 Đồng bộ 3 PT</button></form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="revive_free_all"><button class="g mini" type="submit" title="Hồi sinh ngay các phân thân tử trận bằng lượt miễn phí">💚 Hồi sinh Free</button></form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="revive_item_all"><button class="sec mini" type="submit" onclick="return confirm('Dùng Tỉnh Hồn Cổ Đan hồi sinh các phân thân đang tử trận?')">💊 Hồi sinh Cổ Đan</button></form>
+  </div>
+
+  <form method="post" action="/ev/chientruong" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <input type="hidden" name="action" value="dispatch_all">
+    <div class="ev-bar" style="margin-bottom:8px">
+      <span class="small"><b>Phân thân:</b></span>
+      <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer"><input type="checkbox" name="bodies" value="0" checked style="width:auto"> Nguyên Thể</label>
+      <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer"><input type="checkbox" name="bodies" value="1" checked style="width:auto"> Dương Thần</label>
+      <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer"><input type="checkbox" name="bodies" value="2" checked style="width:auto"> Âm Thần</label>
+    </div>
+    <div class="ev-bar">
+      <select name="city_id" style="width:auto;min-width:190px;padding:5px 24px 5px 8px;font-size:13px">
+        {{if or .Data.FightCities .Data.OwnedCities}}
+          {{range .Data.FightCities}}<option value="{{.}}">🔥 Thành tuyên chiến #{{.}}</option>{{end}}
+          {{range .Data.OwnedCities}}<option value="{{.}}">🏰 Thành sở hữu #{{.}}</option>{{end}}
+        {{else}}
+          <option value="0">— Bấm 🔄 Đồng bộ để tải thành —</option>
+        {{end}}
+      </select>
+      <select name="dispatch_type" style="width:auto;padding:5px 24px 5px 8px;font-size:13px">
+        <option value="0">⚔️ Công thành / Lên Xe</option>
+        <option value="3">🛡️ Trợ thủ / Hỗ trợ thủ</option>
+        <option value="1">↩️ Triệu hồi về thành</option>
+      </select>
+      <button class="g mini" type="submit">🚩 Xuất chiến</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🌾 Lãnh Địa &amp; 🔥 Boss Mùa Giải</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="manor_bonus_all"><button class="g mini" type="submit">🌾 Nhận EXP Lãnh Địa</button></form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="attack_manor_asc_all"><button class="g mini" type="submit">⬆️ Chiếm LĐ Thấp→Cao</button></form>
+    <form method="post" action="/ev/chientruong" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="give_up_manor_all">
+      <select name="manor_id" style="width:auto;min-width:170px;padding:5px 24px 5px 8px;font-size:13px">
+        {{if .Data.ManorIDs}}
+          {{range .Data.ManorIDs}}<option value="{{.}}">🌾 Lãnh địa #{{.}}</option>{{end}}
+        {{else}}
+          <option value="0">— Chưa có Lãnh địa —</option>
+        {{end}}
+      </select>
+      <button class="danger mini" type="submit">🗑️ Bỏ LĐ</button>
+    </form>
+  </div>
+  <div class="ev-bar">
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_free_all"><button class="g mini" type="submit" title="Đẩy ải &amp; quét sạch lượt miễn phí — KHÔNG dùng Chuông Dẫn Hồn">🔥 Boss Free (0 Chuông)</button></form>
+    <form method="post" action="/ev/chientruong" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_item_all">
+      <span class="small">Chuông Dẫn Hồn:</span>
+      <input type="number" name="count" value="3" min="1" max="50" style="width:54px;padding:5px 6px;font-size:13px" title="Số lần dùng Chuông Dẫn Hồn quét thêm Boss Mùa">
+      <button class="mini" type="submit" title="Dùng Chuông Dẫn Hồn quét thêm Boss Mùa theo số lượng nhập">🔔 Dùng Chuông</button>
+    </form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="delegate_on_all"><button class="sec mini" type="submit">🤝 Xin Ủy thác</button></form>
+    <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="apply_auto_revive_all"><button class="sec mini" type="submit">💊 Áp Tự Hồi Sinh</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <details class="ev-fold">
+    <summary>
+      <span>👑 Công cụ Chỉ Huy (Bang Chủ · Phó Bang · Chỉ Huy)</span>
+      <span class="small" style="font-weight:400;color:var(--faint)">Tuyên chiến · Duyệt Ủy thác · Mưu kế · Đổi Thái Sơ Cổ Lệnh ▾</span>
+    </summary>
+    <div style="margin-top:10px">
+      <div class="ev-bar">
+        <form method="post" action="/ev/chientruong" class="ev-inline">
+          <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="declare_war_all">
+          <span class="small">Mã Thành:</span>
+          <input type="number" name="city_id" value="0" min="1" style="width:96px;padding:5px 7px;font-size:13px" placeholder="ID Thành">
+          <button class="danger mini" type="submit" onclick="return confirm('Xác nhận Tuyên chiến thành này?')">⚔️ Tuyên chiến</button>
+        </form>
+        <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="approve_delegates_all"><button class="g mini" type="submit">✅ Duyệt Ủy thác hết</button></form>
+        <form method="post" action="/ev/chientruong" class="ev-inline">
+          <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="exchange_ticket_all">
+          <input type="number" name="count" value="1" min="1" max="20" style="width:52px;padding:5px 6px;font-size:13px">
+          <button class="sec mini" type="submit">📜 Đổi Cổ Lệnh</button>
+        </form>
+      </div>
+      <div class="ev-bar">
+        <form method="post" action="/ev/chientruong" class="ev-inline">
+          <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="activate_strategy_all">
+          <span class="small">Mưu Kế #:</span>
+          <input type="number" name="strategy_id" value="1" min="1" max="20" style="width:54px;padding:5px 6px;font-size:13px">
+          <span class="small">Thành #:</span>
+          <input type="number" name="city_id" value="0" min="0" style="width:90px;padding:5px 6px;font-size:13px">
+          <button class="mini" type="submit">🧠 Phát động Mưu Kế</button>
+        </form>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div class="card">
+  <details class="ev-fold">
+    <summary>
+      <span>⚙️ Cài đặt Auto Chiến Trường</span>
+      <span class="small" style="font-weight:400;color:var(--faint)">Hồi sinh free: <b>{{$cfg.AutoReviveFreeNum}}</b> · Tỉnh Hồn Cổ Đan: <b>{{$cfg.AutoRevivePropNum}}</b> · Boss Free: <b>{{if $cfg.AutoChallengeFree}}Bật{{else}}Tắt{{end}}</b> ▾</span>
+    </summary>
+    <form method="post" action="/ev/chientruong" style="margin-top:10px">
+      <input type="hidden" name="csrf" value="{{$c}}">
+      <input type="hidden" name="action" value="save_strategy_all">
+      <div class="grid">
+        <div>
+          <label>Hồi sinh miễn phí / phân thân (0–3/ngày)</label>
+          <input type="number" name="auto_revive_free_num" min="0" max="3" value="{{$cfg.AutoReviveFreeNum}}">
+        </div>
+        <div>
+          <label>Hồi sinh Tỉnh Hồn Cổ Đan / phân thân (0–9/ngày)</label>
+          <input type="number" name="auto_revive_prop_num" min="0" max="9" value="{{$cfg.AutoRevivePropNum}}">
+        </div>
+      </div>
+      <input type="hidden" name="target_city_id" value="{{$cfg.TargetCityID}}">
+      <label class="sw" style="margin-top:10px"><input type="checkbox" name="auto_sign_worship"{{if $cfg.AutoSignWorship}} checked{{end}}><i></i><span>✅ Tự Điểm danh Bang + Tế lễ</span></label>
+      <label class="sw"><input type="checkbox" name="buy_jade_packs"{{if $cfg.BuyJadePacks}} checked{{end}}><i></i><span>💠 Tự mua gói Miễn phí + Đạo cụ Ngọc</span></label>
+      <label class="sw"><input type="checkbox" name="auto_manor_bonus"{{if $cfg.AutoManorBonus}} checked{{end}}><i></i><span>🌾 Tự Nhận EXP Lãnh địa</span></label>
+      <label class="sw"><input type="checkbox" name="auto_attack_manor"{{if $cfg.AutoAttackManor}} checked{{end}}><i></i><span>⬆️ Tự tấn công Lãnh địa Thấp → Cao</span></label>
+      <label class="sw"><input type="checkbox" name="auto_challenge_free"{{if $cfg.AutoChallengeFree}} checked{{end}}><i></i><span>🔥 Tự Quét nhanh Boss Mùa giải (chỉ lượt free, không dùng Chuông)</span></label>
+      <label class="sw"><input type="checkbox" name="auto_union_tasks_gift"{{if $cfg.AutoUnionTasksGift}} checked{{end}}><i></i><span>🎁 Tự Nhận &amp; Mở hết Rương Bang + NV Bang</span></label>
+      <label class="sw"><input type="checkbox" name="auto_sync_body_stats"{{if $cfg.AutoSyncBodyStats}} checked{{end}}><i></i><span>🧬 Tự Đồng bộ thuộc tính 3 Phân Thân</span></label>
+      <label class="sw"><input type="checkbox" name="auto_revive_open"{{if $cfg.AutoReviveOpen}} checked{{end}}><i></i><span>💊 Bật Tự Hồi Sinh 3 phân thân</span></label>
+      <p style="margin-top:10px"><button class="mini" type="submit">💾 Lưu cài đặt Auto</button></p>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span>{{if .Snap.IsCommander}} <span class="pill on">CHỈ HUY</span>{{end}}</div>
+      <div class="lsub">{{if .Snap.Synced}}{{if gt .Snap.CurCityID 0}}Thành <b>#{{.Snap.CurCityID}}</b> · {{end}}Bang giữ <b>{{len .Snap.OwnedCities}}</b> thành · Lãnh địa <b>{{.Snap.ManorCount}}/24</b> · Rương <b>{{.Snap.PendingGifts}}</b> · EXP <b>{{.Snap.SeasonExp}}</b>{{if .Snap.MapNote}} · <span style="color:var(--cinnabar)">{{.Snap.MapNote}}</span>{{end}}{{else if .Online}}Online — bấm 🔄 Đồng bộ để tải dữ liệu{{else}}Offline{{end}}</div>
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="attack_manor_asc_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="mini" type="submit">⬆️ Chiếm LĐ</button></form>
+        <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_free_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🔥 Boss Free</button></form>
+        <form method="post" action="/ev/chientruong" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_item_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="50" style="width:46px;padding:4px 5px;font-size:12px" title="Số Chuông Dẫn Hồn"><button class="sec mini" type="submit" title="Dùng Chuông Dẫn Hồn quét Boss Mùa">🔔</button></form>
+        {{end}}
+        <form method="post" action="/ev/chientruong"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

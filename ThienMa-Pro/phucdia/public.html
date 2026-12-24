@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091219">
+<title>TYTD • Phúc Địa cá nhân</title>
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/app.css?v=20261217-jade">
+
+</head>
+<body>
+<div id="vao" class="man an">
+  <form id="f_vao" class="the_vao">
+    <h1>🐭 Phúc Địa</h1>
+    <label>Tài khoản <input id="v_user" autocomplete="username" required></label>
+    <label>Mật khẩu <input id="v_pw" type="password" autocomplete="current-password" required></label>
+    <div class="ghi">Lần đầu: tài khoản game + mật khẩu game, rồi đặt mật khẩu web riêng.</div>
+    <label id="v_nho_o" class="chk an"><input id="v_nho" type="checkbox"> Nhớ đăng nhập cho Telegram này</label>
+    <button class="chinh">Đăng nhập</button>
+    <div id="v_loi" class="loi"></div>
+  </form>
+  <form id="f_dat" class="the_vao an">
+    <h1>🔑 Đặt mật khẩu web</h1>
+    <div class="ghi">Mật khẩu web riêng (từ 6 ký tự), khác mật khẩu game. Lần sau đăng nhập bằng tài khoản game + mật khẩu này.</div>
+    <label>Mật khẩu web mới <input id="d_pw" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Nhập lại <input id="d_pw2" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button class="chinh">Lưu</button>
+    <div id="d_loi" class="loi"></div>
+  </form>
+</div>
+
+<div id="app" class="an">
+  <header id="tren">
+    <button id="n_ql" class="nut_ql" title="Quản lý acc">☰</button>
+    <span id="t_ten"></span><span id="t_cham" class="cham"></span><span id="t_tt" class="mo"></span>
+    <span class="gian"></span>
+    <span id="may_tt" class="may_tt an" title="chỉ hiện trên cửa sổ máy farm"></span>
+    <span id="may_bot" class="may_bot an" title="bot Telegram: ✅ đã nối = đang nghe tin Telegram được"></span>
+    <a class="pdlink" href="/su-kien">Sự kiện</a> <a class="pdlink" href="/thi-dau-bang">Thi Đấu Bang</a> <a class="pdlink" href="/thienma?multi=1">Thiên Ma</a> <a class="pdlink" href="/static/lookup.html" target="_blank" rel="noopener">Tra cứu H5</a> <a class="pdlink" href="/members">Nâng cao</a><button id="n_doimk">🔑 Đổi MK Web</button>
+    <button id="n_thoat">🚪 Thoát Web</button>
+  </header>
+  <div id="than">
+    <aside id="ql" class="an">
+      <button id="ql_dong" class="ql_dong">✕ Đóng danh sách</button>
+      <details id="ql_nhom" class="loc_nhom"><summary>🏯 Nhóm</summary><div id="ql_nhom_ds"></div></details>
+      <div class="loc">
+        <button data-loc="tv">Thành viên</button><button data-loc="clone">Clone</button><button data-loc="all" class="bat">Cả 2</button>
+      </div>
+      <input id="ql_tim" placeholder="🔎 tìm acc / nhân vật / bang">
+      <label class="chon_het"><input type="checkbox" id="ql_het"> Chọn tất cả đang hiện <span id="ql_dem"></span></label>
+      <div id="ql_ds" class="ds"></div>
+      <div class="nut_nhom">
+        <button id="q_chay">▶</button><button id="q_dung">⏹</button><button id="q_xuat">⏏</button>
+        <button id="q_them">+ Thêm acc</button><button id="q_sua">✏ Sửa TK/MK</button><button id="q_reset">♻ Reset Member</button>
+        <button id="q_mau">📋 Áp mẫu</button><button id="q_luu_mau">💾 Lưu mẫu</button><button id="q_xoa" class="do">🗑 Xoá acc</button>
+      </div>
+    </aside>
+    <main id="giua">
+      <section id="acc_khung" class="the">
+        <div class="hang_acc">
+          <label>TK game <input id="a_tk" readonly></label>
+          <label>MK game <input id="a_mk" type="password" placeholder="••••••••" autocomplete="new-password"></label>
+          <button id="a_luu_mk">Lưu</button>
+        </div>
+        <div class="hang_acc">
+          <button id="a_chay" class="xanh">▶ Chạy</button><button id="a_dung">⏹ Dừng</button><button id="a_xuat">⏏ Đăng xuất acc</button>
+        </div>
+        <div id="a_canh" class="canh an"></div>
+      </section>
+      <div id="tieu_de" class="tieu_de"></div>
+      <div id="chuyen_loai" class="chuyen an"></div>
+      <section id="tab_ba" class="tab an"></section>
+      <section id="tab_hn" class="tab"></section>
+      <section id="tab_sk" class="tab an"></section>
+      <section id="tab_qt" class="tab an"></section>
+      <details id="mini_log"><summary>📜 Log gần nhất <span id="log_ai"></span></summary><pre id="log_noi"></pre></details>
+    </main>
+  </div>
+  <nav id="day">
+    <button data-tab="ba" id="nut_ba" class="an">🗂 Bảng acc</button><button data-tab="hn" class="bat">📋 Hàng ngày</button><a href="/su-kien" class="day_link">Đồng bộ sự kiện ↗</a><button data-tab="sk">🎉 Sự kiện</button><button data-tab="qt" id="nut_qt" class="an">🛠 Quản trị</button>
+  </nav>
+</div>
+
+<div id="dq" class="an">
+  <iframe id="dq_khung" title="Điều quân"></iframe>
+  <div id="dq_thanh"><span id="dq_ten"></span><span id="dq_chuyen"></span>
+    <button id="dq_tab" title="Mở trong tab riêng">⤢ Tab riêng</button>
+    <button id="dq_dong" title="Đóng, về quản lý acc">✕ Quay lại</button>
+    <button id="dq_menu" title="Ẩn / hiện menu điều khiển">☰ Menu</button></div>
+</div>
+<dialog id="hop"><form method="dialog" id="hop_f"><h3 id="hop_td"></h3><div id="hop_noi"></div>
+  <div class="hop_nut"><button type="button" id="hop_huy">Huỷ</button><button value="ok" class="chinh" id="hop_ok">OK</button></div></form></dialog>
+<div id="bao" class="bao an"></div>
+<script src="/static/app.js?v=1612-fast"></script>
+</body>
+</html>

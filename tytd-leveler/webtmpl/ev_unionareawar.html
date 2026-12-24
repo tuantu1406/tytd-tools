@@ -1,0 +1,79 @@
+{{define "content"}}{{$c := .CSRF}}{{$d := .Data}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+</style>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <h1 style="margin:0">🏯 Công Thành Chiến Bang</h1>
+    <span class="pill {{if $d.Open}}on{{else}}off{{end}}">{{if $d.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">Khung giờ: <b>{{$d.Window}}</b> · Online: <b>{{$d.OnlineN}}/{{$d.TotalN}}</b> · Auto: <b>{{$d.AutoN}}/{{$d.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" title="Tế lễ · Nhận thưởng dự đoán · Quét toàn bộ Thành tựu &amp; Mốc · Mua gói Miễn Phí, Quảng Cáo &amp; Tiên Ngọc">🎁 Phúc lợi &amp; Quà đủ</button></form>
+    <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="develop_stone_all"><button class="mini" title="Đóng góp hết lượt Linh Thạch trong vòng để nâng cấp thành &amp; giữ máu Bang">🛡️ Xây thành (Linh Thạch)</button></form>
+    <form method="post" action="/ev/congthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="develop_prop_all">
+      <span class="small">Đạo cụ xây:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:58px;padding:5px 6px;font-size:13px">
+      <button class="sec mini" title="Đóng góp Đạo Cụ kiến trúc thủ công theo số lượng nhập">🧱 Đóng góp Đạo Cụ</button>
+    </form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/congthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="attack_all">
+      <span class="small">Bang địch:</span>
+      <select id="uaw_enemy_sel" name="target_union_id" style="width:auto;min-width:190px;max-width:300px;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.uaw-enemy-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Tự chọn (HP thấp nhất)</option>
+        {{range $d.Enemies}}<option value="{{.UnionID}}">{{.Name}} · Lv.{{.Level}} · HP {{.CurHP}}</option>{{end}}
+      </select>
+      <input type="number" name="count" value="0" min="0" max="30" style="width:58px;padding:5px 6px;font-size:13px" title="0 = xả hết Thể Lực sẵn có">
+      <button class="g mini" title="Công thành bang địch đã chọn (0 = xả hết Thể Lực miễn phí)">⚔️ Công thành</button>
+    </form>
+    <form method="post" action="/ev/congthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="summon_dragon_all">
+      <input type="hidden" name="target_union_id" class="uaw-enemy-target" value="0">
+      <button class="sec mini" title="Dùng Vảy Rồng triệu hồi Thần Long: chọn Bang = Phi Long Tại Thiên, để mặc định 0 = Sấm Vang Chớp Giật">🐉 Triệu hồi Thần Long</button>
+    </form>
+  </div>
+  <p class="small" style="margin:8px 0 0;color:var(--faint)">
+    Ô số lượt Công thành để <b>0</b> sẽ xả hết Thể Lực đang có (không tiêu vật phẩm). 🐉 Triệu hồi Thần Long &amp; 🧱 Đóng góp Đạo Cụ chỉ chạy khi bấm tay.
+  </p>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{$d.TotalN}})</h1>
+  {{range $d.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .M.IngameName}}{{.M.IngameName}}{{else}}{{.M.Username}}{{end}} <span class="small">({{.M.Username}} · sv {{.M.ServerID}})</span></div>
+      <div class="lsub">{{if .Snap.Synced}}Hạng #<b>{{.Snap.SelfRank}}</b> · Thể lực <b>{{.Snap.Energy}}</b> · Đã đánh <b>{{.Snap.AttackCount}}</b> · Điểm <b>{{.Snap.Score}}</b>{{else if .Online}}Online — bấm 🔄 Đồng bộ để tải DS bang địch{{else}}Offline{{end}}</div>
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><button class="g mini">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="develop_stone_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><button class="sec mini">🛡️ Xây thành</button></form>
+        <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="attack_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="hidden" name="target_union_id" class="uaw-enemy-target" value="0"><input type="hidden" name="count" value="0"><button class="mini">⚔️ Công thành</button></form>
+        <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="summon_dragon_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="hidden" name="target_union_id" class="uaw-enemy-target" value="0"><button class="sec mini" title="Triệu hồi Thần Long (Vảy Rồng)">🐉 Thần Long</button></form>
+        <form method="post" action="/ev/congthanh" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="develop_prop_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px"><button class="sec mini" title="Đóng góp Đạo Cụ xây thành">🧱</button></form>
+        {{end}}
+        <form method="post" action="/ev/congthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.M.ID}}"><input type="hidden" name="on" value="{{if .M.AutoUnionAreaWar}}0{{else}}1{{end}}"><button class="{{if .M.AutoUnionAreaWar}}danger{{else}}g{{end}} mini">{{if .M.AutoUnionAreaWar}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

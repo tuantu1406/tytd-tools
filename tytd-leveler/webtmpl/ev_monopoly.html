@@ -1,0 +1,109 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">🐢 Tứ Thánh Bảo Vực</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="drain_all"><button class="g mini" type="submit" title="Chỉ xả lượt La Bàn sẵn có (KHÔNG tiêu La Bàn Thánh Vực) · Tự xử lý Bẫy Huyền Mạn, Thủ Vệ Thánh Thú, Tiên Thú 12 ô, Đường ẩn Linh Trận, Thần Hành Phù">🎲 Xả thể lực</button></form>
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Bái Lạy + Nhận Quà Tặng Bang (Phúc Duyên) + Quà Thủ Vệ + Thành Tựu + Chiến Lệnh + Quà Nạp Bang + Mua gói Miễn Phí, Quảng Cáo &amp; Tiên Ngọc">🎁 Phúc lợi &amp; Quà</button></form>
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="assist_all"><button class="mini" type="submit" title="Cứu Bẫy Huyền Mạn &amp; Đánh Thủ Vệ hỗ trợ đồng minh Bang">🆘 Hỗ trợ bang</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/tuthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_all">
+      <span class="small">La Bàn Thánh Vực:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:60px;padding:5px 7px;font-size:13px" title="Số La Bàn Thánh Vực dùng cho mỗi acc">
+      <button class="sec mini" type="submit" title="Dùng đúng số La Bàn Thánh Vực đã nhập">💊 Dùng</button>
+    </form>
+
+    <form method="post" action="/ev/tuthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="remote_dice_all">
+      <span class="small">Như Ý Bàn:</span>
+      <select name="steps" style="width:auto;padding:5px 24px 5px 8px;font-size:13px">
+        <option value="0" selected>Ô ngon (né Bẫy)</option>
+        <option value="1">1 bước</option><option value="2">2 bước</option><option value="3">3 bước</option>
+        <option value="4">4 bước</option><option value="5">5 bước</option><option value="6">6 bước</option>
+      </select>
+      <button class="mini" type="submit" title="Dùng 1 Như Ý Bàn chọn đúng số bước">🎯 Dùng</button>
+    </form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/tuthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="rob_all">
+      <span class="small">Bang cướp:</span>
+      <select id="mono_rob_select" name="target_union_id" style="width:auto;min-width:190px;max-width:290px;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.mono-rob-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Tự chọn bang nhiều điểm nhất</option>
+        {{range .Data.RobTargets}}<option value="{{.UnionID}}">{{if .ServerID}}[sv{{.ServerID}}] {{end}}{{.UnionName}} · {{.UnionScore}}đ{{if gt .LootedPoints 0}} (cướp {{.LootedPoints}}){{end}}</option>{{end}}
+      </select>
+      <input type="number" name="count" value="1" min="1" max="60" style="width:54px;padding:5px 6px;font-size:13px" title="Số lần dùng Túi Càn Khôn cướp bang này">
+      <button class="mini" type="submit" title="Dùng đúng số Túi Càn Khôn đã nhập để cướp bang đã chọn">🏴‍☠️ Cướp</button>
+    </form>
+    <form method="post" action="/ev/tuthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="rob_drain_all">
+      <input type="hidden" name="target_union_id" class="mono-rob-target" value="0">
+      <button class="danger mini" type="submit" title="Xả hết toàn bộ Túi Càn Khôn vào bang đang chọn ở dropdown (tự chờ CD)">🏴‍☠️ Cướp hết</button>
+    </form>
+    <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_rob_list"><button class="sec mini" type="submit" title="Tải mới danh sách bang địch có thể cướp">🔄 Tải DS bang</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/tuthanh" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="save_spepath_all">
+      <span class="small">🌑 Đường Ẩn Linh Trận (Như Ý Bàn):</span>
+      <select name="spe_path_min_count" style="width:auto;padding:5px 24px 5px 8px;font-size:13px">
+        <option value="0" {{if eq .Data.Cfg.SpePathMinCount 0}}selected{{end}}>Tắt (đi ngẫu nhiên)</option>
+        <option value="1" {{if eq .Data.Cfg.SpePathMinCount 1}}selected{{end}}>≥ 1 Mảnh Đỏ</option>
+        <option value="2" {{if eq .Data.Cfg.SpePathMinCount 2}}selected{{end}}>≥ 2 Mảnh Đỏ (F2P)</option>
+        <option value="3" {{if eq .Data.Cfg.SpePathMinCount 3}}selected{{end}}>≥ 3 Mảnh Đỏ</option>
+      </select>
+      <button class="sec mini" type="submit">💾 Lưu</button>
+    </form>
+    <span class="small" style="color:var(--faint)">🎲 Xả thể lực chỉ dùng lượt La Bàn sẵn có (không tiêu La Bàn Thánh Vực)</span>
+  </div>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      <div class="lsub">{{if .Snap.Synced}}Ô <b>#{{.Snap.Position}}</b> · La Bàn <b>{{.Snap.Strength}}</b> · Điểm <b>{{.Snap.Score}}</b> · Hạng bang #<b>{{.Snap.UnionRank}}</b>{{if .Snap.HasMatch3}} · <b style="color:var(--jade)">🎴 Tiên Thú 12 ô</b>{{end}}{{if .Snap.HasDarkGrid}} · <b style="color:var(--gold-hi)">🌑 Linh Trận</b>{{end}}{{if .Snap.HasMonster}} · <b style="color:var(--gold-hi)">👹 Thủ Vệ</b>{{end}}{{if .Snap.Trapped}} · <b style="color:var(--cinnabar)">⛓️ Huyền Mạn</b>{{end}}{{else if .Online}}Online — bấm 🔄 Đồng bộ để tải dữ liệu{{else}}Offline{{end}}</div>
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="drain_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🎲 Xả lực</button></form>
+        <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="assist_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🆘 Hỗ trợ</button></form>
+        <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="rob_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="target_union_id" class="mono-rob-target" value="0"><button class="sec mini" type="submit" title="Cướp đúng bang đang chọn ở dropdown phía trên">🏴‍☠️ Cướp</button></form>
+        <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/tuthanh" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px" title="Số La Bàn Thánh Vực"><button class="sec mini" type="submit" title="Dùng La Bàn Thánh Vực">💊</button></form>
+        {{end}}
+        <form method="post" action="/ev/tuthanh"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}

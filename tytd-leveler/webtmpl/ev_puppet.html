@@ -1,0 +1,109 @@
+{{define "content"}}
+{{$c := .CSRF}}
+{{$cfg := .Data.Cfg}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-inline{display:inline-flex;gap:5px;align-items:center}
+.ev-fold summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--gold-hi);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ev-fold summary::-webkit-details-marker{display:none}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">🤖 Ngự Khôi Tranh Phong</h1>
+    <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Auto: <b>{{.Data.AutoN}}/{{.Data.TotalN}}</b></p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_on"><button class="g mini" type="submit">▶ Bật Auto hết</button></form>
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_all_off"><button class="danger mini" type="submit">⏹ Tắt Auto hết</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <div class="ev-bar">
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="drain_all"><button class="g mini" type="submit" title="Chỉ xả Tinh Bàn sẵn có (KHÔNG tiêu item) · Tự xử lý ô Rèn 3 lượt, gọi Bang hỗ trợ Yển Giới Yêu Tà, mặc đồ kể cả ô trống, xếp lưới 3×3 tối ưu Yêu Lực và tách đồ mở rương">🎲 Xả thể lực</button></form>
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Tế lễ · Phúc Duyên · Hỗ trợ bang · Thành tựu &amp; Gói Free/QC/Tiên Ngọc → Gửi hết Khóa Linh Lung → Nhận toàn bộ Khóa Linh Lung &amp; Tinh Bàn Thiên Diễn">🎁 Phúc lợi &amp; Hỗ trợ đủ</button></form>
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="wear_opt_all"><button class="mini" type="submit" title="Mặc đồ vào ô trống / thay đồ mạnh hơn + Hoán đổi vị trí lưới 3×3 tối ưu Yêu Lực + Tách đồ dư mở rương">🛡️ Tối ưu Đồ &amp; Xếp ô</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/ngukhoi" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_all">
+      <span class="small">Bang khiêu chiến:</span>
+      <select id="pk_chall_select" name="target_union_id" style="width:auto;min-width:190px;max-width:290px;padding:5px 24px 5px 8px;font-size:13px" onchange="document.querySelectorAll('.pk-chall-target').forEach(function(el){el.value=this.value}.bind(this))">
+        <option value="0">Tự chọn bang còn máu hạng cao nhất</option>
+        {{range .Data.Unions}}<option value="{{.UnionID}}">{{if .ServerID}}[sv{{.ServerID}}] {{end}}{{.UnionName}} · #{{.Rank}} · {{.Score}}đ{{if .HasDefeated}} (Đã hạ){{end}}</option>{{end}}
+      </select>
+      <button class="g mini" type="submit" title="Chỉ xả lượt khiêu chiến miễn phí, KHÔNG tiêu lệnh">⚔️ Khiêu chiến</button>
+    </form>
+    <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_challenge_list"><button class="sec mini" type="submit" title="Tải mới danh sách bang địch">🔄 Tải DS bang</button></form>
+  </div>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/ngukhoi" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_all">
+      <span class="small">Tinh Bàn Thiên Diễn:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:62px;padding:5px 7px;font-size:13px">
+      <button class="sec mini" type="submit">🧭 Dùng Tinh Bàn</button>
+    </form>
+    <form method="post" action="/ev/ngukhoi" class="ev-inline">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_fight_all">
+      <span class="small">Lệnh Khiêu Chiến:</span>
+      <input type="number" name="count" value="1" min="1" max="999" style="width:62px;padding:5px 7px;font-size:13px">
+      <button class="sec mini" type="submit">🎫 Dùng Lệnh</button>
+    </form>
+    <span class="small" style="color:var(--faint)">🎲 Xả thể lực &amp; ⚔️ Khiêu chiến chỉ dùng lượt sẵn có (không tiêu item)</span>
+  </div>
+</div>
+
+<div class="card">
+  <details class="ev-fold">
+    <summary>
+      <span>⚙️ Ưu tiên Rèn đồ (3 lượt)</span>
+      <span class="small" style="font-weight:400;color:var(--faint)">{{if eq $cfg.ForgePriorityMode "appearance_low_level"}}4 đồ ngoại hình → Phẩm cao → Level thấp{{else}}4 đồ ngoại hình → Phẩm cao → Level cao{{end}} ▾</span>
+    </summary>
+    <form method="post" action="/ev/ngukhoi" style="margin-top:10px">
+      <input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="save_strategy_all">
+      <input type="hidden" name="auto_wear_equip" value="on"><input type="hidden" name="auto_optimize_slots" value="on">
+      <input type="hidden" name="auto_resolve_equip" value="on"><input type="hidden" name="auto_forge_3_times" value="on">
+      <input type="hidden" name="auto_open_box" value="on"><input type="hidden" name="auto_rescue_assist" value="on">
+      <input type="hidden" name="auto_spar_welfare" value="on"><input type="hidden" name="buy_jade_packs" value="on">
+      <select name="forge_priority_mode">
+        <option value="appearance_quality_level"{{if ne $cfg.ForgePriorityMode "appearance_low_level"}} selected{{end}}>1. 4 trang bị đổi ngoại hình → 2. Phẩm chất cao → 3. Level cao (Khuyên dùng)</option>
+        <option value="appearance_low_level"{{if eq $cfg.ForgePriorityMode "appearance_low_level"}} selected{{end}}>1. 4 trang bị đổi ngoại hình → 2. Phẩm chất cao → 3. Level thấp (Kéo đều cấp)</option>
+      </select>
+      <p style="margin-top:10px"><button class="mini" type="submit">💾 Lưu ưu tiên rèn</button></p>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      <div class="lsub">{{if .Snap.Synced}}Ô <b>#{{.Snap.Position}}</b> · Khôi Lỗi Lv.<b>{{.Snap.PuppetLevel}}</b> · Tinh Bàn <b>{{.Snap.Strength}}</b> · KC Free <b>{{.Snap.FreeChalls}}</b> · Đồ <b>{{.Snap.EquippedCount}}</b>/{{.Snap.BagCount}}{{if .Snap.Power}} · Yêu Lực <b>{{.Snap.Power}}</b>{{end}}{{if .Snap.HasUnDealMonster}} · <b style="color:var(--cinnabar)">👹 Yển Giới Yêu Tà</b>{{else if gt .Snap.ActiveEventID 0}} · <b style="color:var(--jade)">🔨 Ô Rèn ({{.Snap.FixTimes}}/3)</b>{{end}}{{else if .Online}}Online — bấm 🔄 Đồng bộ để tải dữ liệu{{else}}Offline{{end}}</div>
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="drain_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🎲 Xả lực</button></form>
+        <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="wear_opt_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🛡️ Tối ưu đồ</button></form>
+        <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="challenge_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="target_union_id" class="pk-chall-target" value="0"><button class="sec mini" type="submit" title="Khiêu chiến bang đang chọn ở dropdown">⚔️ Khiêu chiến</button></form>
+        <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Phúc lợi</button></form>
+        <form method="post" action="/ev/ngukhoi" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_stamina_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px"><button class="sec mini" type="submit" title="Dùng Tinh Bàn Thiên Diễn">🧭</button></form>
+        <form method="post" action="/ev/ngukhoi" class="ev-inline"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="use_fight_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="number" name="count" value="1" min="1" max="999" style="width:46px;padding:4px 5px;font-size:12px"><button class="sec mini" type="submit" title="Dùng Lệnh Khiêu Chiến">🎫</button></form>
+        {{end}}
+        <form method="post" action="/ev/ngukhoi"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="toggle_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><input type="hidden" name="on" value="{{if .AutoOn}}0{{else}}1{{end}}">
+          <button class="{{if .AutoOn}}danger{{else}}g{{end}} mini" type="submit">{{if .AutoOn}}Auto: BẬT{{else}}Auto: TẮT{{end}}</button></form>
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}
