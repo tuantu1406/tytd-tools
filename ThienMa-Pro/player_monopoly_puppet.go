@@ -290,6 +290,12 @@ func (p *Player) MonopolyAssistAndRescue() string {
 		return "Hỗ trợ đồng minh Tứ Thánh: timeout"
 	}
 	rescued, attacked := 0, 0
+	now := time.Now()
+	for _, pid := range parseMonoTrappedIDs(raw, int64(p.UID), now.UnixMilli()) {
+		p.write(pack.Pack(MONO_RESCUE_TRAP_CMD, tylooReqRecordID(aid, pid), p.UID))
+		rescued++
+		time.Sleep(120 * time.Millisecond)
+	}
 	b := raw
 	for len(b) > 0 {
 		num, typ, n := protowire.ConsumeTag(b)
@@ -297,40 +303,7 @@ func (p *Player) MonopolyAssistAndRescue() string {
 			break
 		}
 		b = b[n:]
-		if num == 2 && typ == protowire.BytesType {
-			sub, m := protowire.ConsumeBytes(b)
-			if m < 0 {
-				break
-			}
-			b = b[m:]
-			var pid int64
-			for len(sub) > 0 {
-				sn, styp, snn := protowire.ConsumeTag(sub)
-				if snn < 0 {
-					break
-				}
-				sub = sub[snn:]
-				if sn == 1 && styp == protowire.VarintType {
-					v, k := protowire.ConsumeVarint(sub)
-					if k < 0 {
-						break
-					}
-					pid = int64(v)
-					sub = sub[k:]
-				} else {
-					k := protowire.ConsumeFieldValue(sn, styp, sub)
-					if k < 0 {
-						break
-					}
-					sub = sub[k:]
-				}
-			}
-			if pid > 0 {
-				p.write(pack.Pack(MONO_RESCUE_TRAP_CMD, tylooReqRecordID(aid, pid), p.UID))
-				rescued++
-				time.Sleep(120 * time.Millisecond)
-			}
-		} else if num == 3 && typ == protowire.BytesType {
+		if num == 3 && typ == protowire.BytesType {
 			sub, m := protowire.ConsumeBytes(b)
 			if m < 0 {
 				break

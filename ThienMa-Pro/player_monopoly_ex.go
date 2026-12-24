@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"tytd_go/internal/pack"
 
 	"google.golang.org/protobuf/encoding/protowire"
 )
@@ -66,6 +67,200 @@ type monoExCache struct {
 }
 
 var monoExByPlayer sync.Map // *Player -> *monoExCache
+
+// monoTrapCoordinator coordinates trap rescue across all online accounts without
+// spamming 213104 (MONO_ASSIST_LIST_CMD):
+//   - When any bot account lands on a trap, it registers its own UID in pending[aid],
+//     so another account draining stamina can rescue it directly (0 extra 213104 calls).
+//   - For external union teammates (not in this bot), at most ONE account per activity
+//     probes 213104 every 60 seconds, and only sends 213107 when an active trap exists.
+//   - Recently rescued player IDs are deduplicated for 60s so sibling accounts never
+//     spam duplicate rescue commands for the same teammate.
+const (
+	monoAssistProbeInterval = 60 * time.Second
+	monoRescueDedupTTL      = 60 * time.Second
+	monoPendingTrapTTL      = 3 * time.Minute
+)
+
+var monoTrapCoord = struct {
+	mu          sync.Mutex
+	pending     map[int32]map[int64]time.Time // aid -> trappedUID -> expiresAt
+	rescuedAt   map[int32]map[int64]time.Time // aid -> rescuedUID -> when
+	lastProbeAt map[int32]time.Time           // aid -> last 213104 probe time
+}{
+	pending:     map[int32]map[int64]time.Time{},
+	rescuedAt:   map[int32]map[int64]time.Time{},
+	lastProbeAt: map[int32]time.Time{},
+}
+
+func monoTrapNotify(aid int32, trappedUID int64) {
+	if aid <= 0 || trappedUID <= 0 {
+		return
+	}
+	now := time.Now()
+	monoTrapCoord.mu.Lock()
+	defer monoTrapCoord.mu.Unlock()
+	if monoTrapCoord.pending[aid] == nil {
+		monoTrapCoord.pending[aid] = map[int64]time.Time{}
+	}
+	monoTrapCoord.pending[aid][trappedUID] = now.Add(monoPendingTrapTTL)
+	// Clear any stale rescue dedup for this UID so a teammate can rescue the new trap immediately.
+	if m := monoTrapCoord.rescuedAt[aid]; m != nil {
+		delete(m, trappedUID)
+	}
+}
+
+func monoTrapTakePending(aid int32, selfUID int64, now time.Time) []int64 {
+	monoTrapCoord.mu.Lock()
+	defer monoTrapCoord.mu.Unlock()
+	m := monoTrapCoord.pending[aid]
+	if len(m) == 0 {
+		return nil
+	}
+	var out []int64
+	for uid, exp := range m {
+		if now.After(exp) {
+			delete(m, uid)
+			continue
+		}
+		if uid == selfUID {
+			continue
+		}
+		if r := monoTrapCoord.rescuedAt[aid]; r != nil && now.Sub(r[uid]) < monoRescueDedupTTL {
+			delete(m, uid)
+			continue
+		}
+		out = append(out, uid)
+		delete(m, uid)
+		if monoTrapCoord.rescuedAt[aid] == nil {
+			monoTrapCoord.rescuedAt[aid] = map[int64]time.Time{}
+		}
+		monoTrapCoord.rescuedAt[aid][uid] = now
+	}
+	return out
+}
+
+func monoTrapShouldProbe(aid int32, now time.Time) bool {
+	monoTrapCoord.mu.Lock()
+	defer monoTrapCoord.mu.Unlock()
+	if last, ok := monoTrapCoord.lastProbeAt[aid]; ok && now.Sub(last) < monoAssistProbeInterval {
+		return false
+	}
+	monoTrapCoord.lastProbeAt[aid] = now
+	return true
+}
+
+func monoTrapClaimRescueSlot(aid int32, targetUID int64, now time.Time) bool {
+	monoTrapCoord.mu.Lock()
+	defer monoTrapCoord.mu.Unlock()
+	if monoTrapCoord.rescuedAt[aid] == nil {
+		monoTrapCoord.rescuedAt[aid] = map[int64]time.Time{}
+	}
+	if prev, ok := monoTrapCoord.rescuedAt[aid][targetUID]; ok && now.Sub(prev) < monoRescueDedupTTL {
+		return false
+	}
+	monoTrapCoord.rescuedAt[aid][targetUID] = now
+	if m := monoTrapCoord.pending[aid]; m != nil {
+		delete(m, targetUID)
+	}
+	return true
+}
+
+// parseMonoTrappedIDs extracts active trapped teammate IDs from a 213104 (SERVER_MONO_ASSIST)
+// payload, excluding selfUID and expired traps.
+func parseMonoTrappedIDs(raw []byte, selfUID int64, nowMs int64) []int64 {
+	var out []int64
+	seen := map[int64]bool{}
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 2 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			var pid, endTime int64
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					if sn == 1 {
+						pid = int64(v)
+					} else if sn == 4 {
+						endTime = int64(v)
+					}
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+			if endTime > 0 && endTime < 100000000000 {
+				endTime *= 1000
+			}
+			if pid > 0 && pid != selfUID && !seen[pid] && (endTime == 0 || endTime > nowMs) {
+				seen[pid] = true
+				out = append(out, pid)
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	return out
+}
+
+// monoRescueTrappedOnDemand rescues trapped teammates without spamming 213104:
+//  1. Rescues any bot teammate registered via monoTrapNotify immediately (0 list calls).
+//  2. At most once per 60s across all accounts, probes 213104 once to catch external
+//     union teammates, and only sends 213107 if someone is actually trapped.
+func (p *Player) monoRescueTrappedOnDemand(aid int32) int {
+	if aid <= 0 {
+		return 0
+	}
+	now := time.Now()
+	selfUID := int64(p.UID)
+	rescued := 0
+	for _, pid := range monoTrapTakePending(aid, selfUID, now) {
+		p.write(pack.Pack(MONO_RESCUE_TRAP_CMD, tylooReqRecordID(aid, pid), p.UID))
+		rescued++
+		time.Sleep(120 * time.Millisecond)
+	}
+	if !monoTrapShouldProbe(aid, now) {
+		return rescued
+	}
+	raw, err := p.phase2RoundTrip(MONO_ASSIST_LIST_CMD, SERVER_MONO_ASSIST, tylooReqActID(aid), 3*time.Second)
+	if err != nil {
+		return rescued
+	}
+	for _, pid := range parseMonoTrappedIDs(raw, selfUID, now.UnixMilli()) {
+		if !monoTrapClaimRescueSlot(aid, pid, now) {
+			continue
+		}
+		p.write(pack.Pack(MONO_RESCUE_TRAP_CMD, tylooReqRecordID(aid, pid), p.UID))
+		rescued++
+		time.Sleep(120 * time.Millisecond)
+	}
+	return rescued
+}
 
 func (p *Player) monoEx() *monoExCache {
 	if v, ok := monoExByPlayer.Load(p); ok {
@@ -443,11 +638,13 @@ func (p *Player) MonopolyDrainStamina() string {
 		return "Tứ Thánh Bảo Vực (131) chưa mở"
 	}
 	_ = p.MonopolySync()
+	rescued := p.monoRescueTrappedOnDemand(aid)
 	rolls, events := 0, 0
 	for step := 0; step < 80; step++ {
 		handled, trapped := p.monoResolveActiveEvents(aid)
 		events += handled
 		if trapped {
+			monoTrapNotify(aid, int64(p.UID))
 			break
 		}
 		snap := p.MonopolySnapshotOf()
@@ -524,8 +721,12 @@ func (p *Player) MonopolyDrainStamina() string {
 			claimed = p.BlindSweepAchievementsAndRanks(aid, c.condCfgs)
 		}
 	}
-	msg := fmt.Sprintf("Đã xả %d xúc xắc (xử lý %d sự kiện, nhận %d mốc/thành tựu, KHÔNG tiêu item) · Còn %d lực · Ô #%d",
-		rolls, events, claimed, snap.Strength, snap.Position)
+	rescueNote := ""
+	if rescued > 0 {
+		rescueNote = fmt.Sprintf(", cứu %d bẫy", rescued)
+	}
+	msg := fmt.Sprintf("Đã xả %d xúc xắc (xử lý %d sự kiện%s, nhận %d mốc/thành tựu, KHÔNG tiêu item) · Còn %d lực · Ô #%d",
+		rolls, events, rescueNote, claimed, snap.Strength, snap.Position)
 	p.phase2SetStatus(monoActivityType, msg)
 	return msg
 }
