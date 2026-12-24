@@ -295,7 +295,7 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 		_, _ = p.phase2RoundTrip(MONO_ENTER_ACT_CMD, SERVER_MONO_ENTER_ACT, reqAct, 4*time.Second)
 		_, _ = p.phase2RoundTrip(MONO_WORSHIP_CMD, SERVER_MONO_WORSHIP, reqAct, 3*time.Second)
 		_, _ = p.phase2RoundTrip(MONO_MONSTER_REWARD, SERVER_MONO_MONSTER_RWD, reqAct, 3*time.Second)
-		_, _ = p.phase2RoundTrip(MONO_RECV_BLESSING_CMD, SERVER_MONO_RECV_BLESS, tylooReqGetWelfareAll(aid), 3*time.Second)
+		_ = p.MonopolyClaimBlessings()
 		if p.EventUseItemEnabled("tuthanh") {
 			p.UseEventItem("tuthanh", 1)
 		}
@@ -312,7 +312,7 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 			if err != nil {
 				break
 			}
-			ret, _ := tylooExtractFieldBytes(raw, 2)
+			ret, _ := tylooExtractFieldBytes(raw, 1)
 			if ret != 0 {
 				break
 			}
@@ -324,6 +324,10 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 				_ = p.MonopolyPlayMatch3()
 			}
 			time.Sleep(350 * time.Millisecond)
+		}
+		// Claim any monster/guardian defeat rewards unlocked during rolling before sweeping 21003 milestones.
+		if rolls > 0 {
+			_, _ = p.phase2RoundTrip(MONO_MONSTER_REWARD, SERVER_MONO_MONSTER_RWD, reqAct, 3*time.Second)
 		}
 		b, c := p.phase2RunGeneric21003(actType, aid)
 		msg := fmt.Sprintf("Tung %d xúc xắc free + tế lễ + welfare (shop %d, mốc %d)", rolls, b, c)

@@ -36,7 +36,7 @@ var hubGifts = map[int32][]hubGift{
 	390: {{239012, "Bái kiến", false}},
 	60:  {{206016, "Bái kiến", false}, {206026, "Quà dự đoán", false}},
 	68:  {{206809, "Bái kiến", false}, {206839, "Nhận nhanh", true}, {206838, "Thu quả", false}, {206841, "Tinh thể", false}},
-	131: {{213142, "Tế lễ", false}, {213148, "Quà dự đoán", false}},
+	131: {{213142, "Tế lễ", false}, {213114, "Quà Thủ Vệ", false}, {213148, "Quà dự đoán", false}},
 	150: {{215014, "Nhận Linh Dịch", true}, {215013, "Huyền Tinh", false}, {215023, "Quà dự đoán", false}},
 	186: {{218612, "Bái kiến", false}, {218622, "Nhận nhanh", true}, {218621, "Thu quả", false}},
 	321: {{232109, "Bái kiến", false}, {232130, "Nhận nhanh", true}, {232129, "Quà bang", false}},

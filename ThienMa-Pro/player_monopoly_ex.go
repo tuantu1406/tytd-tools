@@ -254,7 +254,8 @@ func (p *Player) MonopolyRobEnemyCount(targetUnionID int64, maxTimes int) string
 		}
 		hits++
 		if i+1 < limit {
-			time.Sleep(1200 * time.Millisecond)
+			// QILINGAREA_ROB_CD = 5000ms on server; wait 5.2s between robs so drain never aborts early.
+			time.Sleep(5200 * time.Millisecond)
 		}
 	}
 	if hits > 0 {
@@ -501,8 +502,30 @@ func (p *Player) MonopolyDrainStamina() string {
 		_ = p.MonopolySync()
 	}
 	snap := p.MonopolySnapshotOf()
-	msg := fmt.Sprintf("Đã xả %d xúc xắc (xử lý %d sự kiện, KHÔNG tiêu item) · Còn %d lực · Ô #%d",
-		rolls, events, snap.Strength, snap.Position)
+	// After draining stamina, automatically claim any newly unlocked Four-Beasts/Guardian
+	// rewards (213114), guild stamina blessings (213119->213120), and free condition/achievement
+	// milestones (21045 union recharge + 21033 stamina milestones + 21022 achievements for Túi Càn Khôn).
+	claimed := 0
+	if rolls > 0 || events > 0 {
+		_, _ = p.phase2RoundTrip(MONO_MONSTER_REWARD, SERVER_MONO_MONSTER_RWD, tylooReqActID(aid), 3*time.Second)
+		_ = p.MonopolyClaimBlessings()
+		st := p.phase2Ensure()
+		st.mu.Lock()
+		c := st.cfgByTy[monoActivityType]
+		st.mu.Unlock()
+		if c == nil || time.Since(c.updatedAt) > 30*time.Minute {
+			p.activityPull(aid)
+			time.Sleep(1000 * time.Millisecond)
+			st.mu.Lock()
+			c = st.cfgByTy[monoActivityType]
+			st.mu.Unlock()
+		}
+		if c != nil {
+			claimed = p.BlindSweepAchievementsAndRanks(aid, c.condCfgs)
+		}
+	}
+	msg := fmt.Sprintf("Đã xả %d xúc xắc (xử lý %d sự kiện, nhận %d mốc/thành tựu, KHÔNG tiêu item) · Còn %d lực · Ô #%d",
+		rolls, events, claimed, snap.Strength, snap.Position)
 	p.phase2SetStatus(monoActivityType, msg)
 	return msg
 }
