@@ -6,113 +6,150 @@
 .ph-grid{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .ph-grid th,.ph-grid td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 .ph-grid th{color:var(--faint);font-weight:600}
-.ph-badge{display:inline-block;padding:2px 6px;border-radius:6px;font-size:12px;background:rgba(255,255,255,.06)}
+.ph-box{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
 </style>
 
 <div class="card">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <h1 style="margin:0">🧪 Đại Hội Luyện Đan (Đua Top 10 Vòng 2)</h1>
+    <h1 style="margin:0">🧪 Đại Hội Luyện Đan — Tặng Vé Vòng 2</h1>
     <span class="pill {{if .Data.Open}}on{{else}}off{{end}}">{{if .Data.Open}}ĐANG MỞ{{else}}CHƯA MỞ{{end}}</span>
   </div>
-  <p class="small" style="margin:6px 0">Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b></p>
+  <p class="small" style="margin:6px 0">Khung giờ: <b>{{.Data.Window}}</b> · Online: <b>{{.Data.OnlineN}}/{{.Data.TotalN}}</b> · Tổng vé đang có: <b style="color:var(--gold-hi)">{{.Data.Tot300}}</b>×300đ · <b style="color:var(--jade)">{{.Data.Tot150}}</b>×150đ · <b>{{.Data.Tot50}}</b>×50đ (= <b>{{.Data.TotPts}} điểm</b>)</p>
   <div class="ev-bar" style="margin-top:8px">
     <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
-    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit" title="Đồng bộ Cụm Server (219001), Bàn mở (219041) & Vé hiện có">🔄 Đồng bộ (Cụm + Vé + Bàn)</button></form>
+    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit" title="Đồng bộ Cụm + Vé của toàn bộ acc Clone online">🔄 Đồng bộ vé</button></form>
     <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_free_all"><button class="g mini" type="submit" title="Bái lạy 3 vòng + 3 gói 0đ + 10 mốc nạp bang + 8 NV ngày + Thành tựu (KHÓA CỨNG 0 NGỌC)">🎁 Nhận Quà FREE (0 Ngọc)</button></form>
-    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="open_main_tables"><button class="mini" type="submit" title="Mở bàn Vòng 2 từ các đan sẵn có của những Acc Chính đang chọn">🔥 Acc Chính mở bàn</button></form>
   </div>
 </div>
 
 <div class="card">
-  <h1 style="margin-bottom:8px">📊 Kế hoạch chia đều 3 loại vé theo Cụm (Preview)</h1>
-  {{if .Data.RunStatus}}
-  <p class="small" style="margin:0 0 10px 0;color:var(--jade)"><b>Trạng thái xả:</b> {{.Data.RunStatus}}</p>
-  {{end}}
-  <div class="ev-bar" style="margin-bottom:10px">
-    {{if .Data.Running}}
-    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="stop_drain"><button class="danger mini" type="submit">⏹ Dừng xả vé</button></form>
-    {{else}}
-    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="start_drain"><button class="g mini" type="submit" title="Xả vé từ dàn Clone sang các Acc Chính đúng theo bảng Preview bên dưới">▶ Bắt đầu xả vé theo kế hoạch</button></form>
-    {{end}}
-    <span class="small" style="color:var(--faint)">Thứ tự xả: <b>105352 (300đ) → 105351 (150đ) → 105350 (50đ)</b> · Tự bỏ qua Acc Chính bị Khóa</span>
-  </div>
-
-  {{if .Data.Plans}}
-    {{range .Data.Plans}}
-    <div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px">
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
-        <b>🌐 {{.ClusterKey}}</b>
-        <span class="small">Kho Clone ({{.CloneCount}} acc): <b>{{.Total300}}</b>×300đ · <b>{{.Total150}}</b>×150đ · <b>{{.Total50}}</b>×50đ = <b>{{.TotalPts}} điểm</b></span>
-      </div>
-      <table class="ph-grid">
-        <thead>
-          <tr><th>Acc Chính</th><th>Hạng / Điểm</th><th>Trọng số</th><th>Vé 300đ</th><th>Vé 150đ</th><th>Vé 50đ</th><th>Dự kiến cộng</th></tr>
-        </thead>
-        <tbody>
-          {{range .Allocations}}
-          <tr>
-            <td><b>{{if .Main.IngameName}}{{.Main.IngameName}}{{else}}{{.Main.Username}}{{end}}</b> <span class="small">(sv {{.Main.ServerID}})</span></td>
-            <td>#{{.Main.Rank}} · {{.Main.Integral}}đ</td>
-            <td>×{{.Main.Weight}}</td>
-            <td><b>{{.Quota300}}</b></td>
-            <td><b>{{.Quota150}}</b></td>
-            <td><b>{{.Quota50}}</b></td>
-            <td style="color:var(--jade)"><b>+{{.EstPts}}đ</b></td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-    {{end}}
-  {{else}}
-    <p class="small" style="color:var(--faint)">Chưa có kế hoạch xả: hãy bấm <b>🔄 Đồng bộ</b>, tích chọn ít nhất 1 <b>⭐ Acc Chính</b> bên dưới rồi bấm <b>💾 Lưu phân bổ</b>.</p>
-  {{end}}
-</div>
-
-<div class="card">
-  <form method="post" action="/ev/luyendan">
+  <h1 style="margin-bottom:8px">🔍 Bước 1: Tìm Acc Chính (tự online ngoài bot)</h1>
+  <form method="post" action="/ev/luyendan" class="ev-bar">
     <input type="hidden" name="csrf" value="{{$c}}">
-    <input type="hidden" name="action" value="save_plan">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-      <h1 style="margin:0">👥 Phân vai Acc Chính &amp; Clone ({{.Data.TotalN}})</h1>
-      <div class="ev-bar">
-        <span class="small">Chế độ xả:</span>
-        <select name="mode" style="width:auto;padding:5px 24px 5px 8px;font-size:13px">
-          <option value="round_robin" {{if eq .Data.Cfg.Mode "round_robin"}}selected{{end}}>Chia đều xoay vòng (Round-Robin)</option>
-          <option value="target_first" {{if eq .Data.Cfg.Mode "target_first"}}selected{{end}}>Chốt từng suất Top 10 (Target-First)</option>
-        </select>
-        <button class="g mini" type="submit">💾 Lưu phân bổ</button>
-      </div>
+    <input type="hidden" name="action" value="search_target">
+    <input type="text" name="search_query" value="{{if .Data.Target}}{{.Data.Target.Query}}{{end}}" placeholder="Nhập UID hoặc Tên Acc Chính…" style="min-width:210px;padding:6px 9px;font-size:13px" required>
+    <input type="number" name="search_server" value="{{if .Data.Target}}{{if gt .Data.Target.ServerID 0}}{{.Data.Target.ServerID}}{{end}}{{end}}" placeholder="Server ID (tùy chọn)" style="width:145px;padding:6px 9px;font-size:13px">
+    <button class="mini" type="submit">🔍 Tìm Acc Chính</button>
+  </form>
+
+  {{if .Data.Target}}
+  <div class="ph-box" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div>
+      🎯 <b>{{if .Data.Target.NickName}}{{.Data.Target.NickName}}{{else}}UID {{.Data.Target.UID}}{{end}}</b>
+      <span class="small">(UID: <b>{{.Data.Target.UID}}</b>{{if gt .Data.Target.ServerID 0}} · sv {{.Data.Target.ServerID}}{{end}})</span>
+      <div class="small" style="margin-top:3px">Hạng Vòng 2: <b>#{{.Data.Target.Rank}}</b> · Điểm: <b>{{.Data.Target.Integral}}</b> · Bàn đang mở: <b style="color:var(--jade)">{{.Data.Target.OpenTables}} bàn ({{.Data.Target.SeatsLeft}} ghế trống)</b> · Cập nhật {{.Data.Target.UpdatedAt}}</div>
+    </div>
+    <form method="post" action="/ev/luyendan">
+      <input type="hidden" name="csrf" value="{{$c}}">
+      <input type="hidden" name="action" value="search_target">
+      <input type="hidden" name="search_query" value="{{.Data.Target.UID}}">
+      <input type="hidden" name="search_server" value="{{.Data.Target.ServerID}}">
+      <button class="sec mini" type="submit">🔄 Làm mới bàn</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎁 Bước 2: Tick chọn Clone, chọn loại vé &amp; nhập số lượng tặng</h1>
+  {{if .Data.RunStatus}}
+  <p class="small" style="margin:0 0 10px 0;color:var(--jade)"><b>Trạng thái:</b> {{.Data.RunStatus}}</p>
+  {{end}}
+
+  <form method="post" action="/ev/luyendan" id="pharmGiftForm">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <input type="hidden" name="action" value="gift_selected">
+    <input type="hidden" name="target_label" value="{{if .Data.Target}}{{if .Data.Target.NickName}}{{.Data.Target.NickName}} (UID {{.Data.Target.UID}}){{else}}UID {{.Data.Target.UID}}{{end}}{{end}}">
+
+    <div class="ev-bar" style="margin-bottom:10px">
+      <span class="small">UID Acc Chính:</span>
+      <input type="number" name="target_uid" value="{{if .Data.Target}}{{.Data.Target.UID}}{{end}}" placeholder="Tự điền khi tìm" style="width:140px;padding:5px 8px;font-size:13px" required>
+
+      <span class="small">Loại vé:</span>
+      <select name="spoon_id" style="width:auto;padding:5px 24px 5px 8px;font-size:13px">
+        <option value="105352">Vé Đỉnh 300đ (105352)</option>
+        <option value="105351">Vé Cao 150đ (105351)</option>
+        <option value="105350">Vé Thường 50đ (105350)</option>
+        <option value="all" selected>Tất cả (300đ → 150đ → 50đ)</option>
+      </select>
+
+      <span class="small">Số lượng / mỗi clone:</span>
+      <input type="number" name="qty_per_clone" value="0" min="0" max="999" style="width:68px;padding:5px 8px;font-size:13px" title="Nhập 0 để xả hết loại vé đã chọn của mỗi acc clone đã tick">
+      <span class="small" style="color:var(--faint)">(0 = xả hết)</span>
+
+      {{if not .Data.Running}}
+      <button class="g mini" type="submit">🎁 Tặng vé ngay</button>
+      {{end}}
+    </div>
+
+    <div class="ev-bar" style="margin-bottom:6px">
+      <button class="sec mini" type="button" onclick="pharmSelect('all')">☑ Chọn tất cả online</button>
+      <button class="sec mini" type="button" onclick="pharmSelect('has')">🎟 Chỉ chọn acc còn vé</button>
+      <button class="sec mini" type="button" onclick="pharmSelect('none')">☐ Bỏ chọn hết</button>
+      <span class="small" id="pharmSelCount" style="color:var(--faint)"></span>
     </div>
 
     <table class="ph-grid">
       <thead>
         <tr>
-          <th>⭐ Chính</th>
-          <th>Trọng số</th>
-          <th>🔒 Khóa</th>
-          <th>Tài khoản</th>
-          <th>Cụm / Bàn mở</th>
-          <th>Hạng · Điểm</th>
-          <th>Vé (300 / 150 / 50)</th>
+          <th style="width:34px">Chọn</th>
+          <th>Tài khoản Clone</th>
+          <th>Vé 300đ</th>
+          <th>Vé 150đ</th>
+          <th>Vé 50đ</th>
+          <th>Tổng điểm vé</th>
+          <th>Lực V2 · Xu V2</th>
           <th>Trạng thái</th>
         </tr>
       </thead>
       <tbody>
         {{range .Data.Rows}}
         <tr>
-          <td><input type="checkbox" name="main_{{.U.ID}}" {{if .Role.IsMain}}checked{{end}}></td>
-          <td><input type="number" name="weight_{{.U.ID}}" value="{{.Role.Weight}}" min="1" max="20" style="width:48px;padding:3px 5px;font-size:12px"></td>
-          <td><input type="checkbox" name="lock_{{.U.ID}}" {{if .Role.Locked}}checked{{end}} title="Khóa Acc Chính này (đã chắc Top 10 → hoàn quota vé về Quỹ Chung)"></td>
+          <td>
+            {{if .Online}}
+            <input type="checkbox" class="ph-chk" name="clone_ids" value="{{.U.ID}}" data-pts="{{.Snap.TotalTicketPoints}}" onchange="pharmUpdateCount()">
+            {{else}}
+            <input type="checkbox" disabled>
+            {{end}}
+          </td>
           <td><b>{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}}</b> <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></td>
-          <td class="small">{{if .Snap.Synced}}{{.Snap.ClusterKey}} · <b>{{.Snap.ActiveTablesCount}}</b> bàn{{else}}—{{end}}</td>
-          <td class="small">{{if .Snap.Synced}}#{{.Snap.Rank}} · {{.Snap.Integral}}đ{{else}}—{{end}}</td>
-          <td><span class="ph-badge"><b>{{.Snap.Spoon300}}</b> / <b>{{.Snap.Spoon150}}</b> / <b>{{.Snap.Spoon50}}</b></span></td>
+          <td style="color:var(--gold-hi)"><b>{{.Snap.Spoon300}}</b></td>
+          <td style="color:var(--jade)"><b>{{.Snap.Spoon150}}</b></td>
+          <td><b>{{.Snap.Spoon50}}</b></td>
+          <td><b>{{.Snap.TotalTicketPoints}}đ</b></td>
+          <td class="small">{{.Snap.HPItem2}} lực · {{.Snap.Coin2}} xu</td>
           <td><span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span></td>
         </tr>
         {{end}}
       </tbody>
     </table>
   </form>
+
+  {{if .Data.Running}}
+  <form method="post" action="/ev/luyendan" style="margin-top:10px">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <input type="hidden" name="action" value="stop_drain">
+    <button class="danger mini" type="submit">⏹ Dừng tặng vé</button>
+  </form>
+  {{end}}
 </div>
+
+<script>
+function pharmSelect(mode){
+  document.querySelectorAll('.ph-chk').forEach(function(cb){
+    if(mode==='all') cb.checked=true;
+    else if(mode==='none') cb.checked=false;
+    else if(mode==='has') cb.checked=(parseInt(cb.dataset.pts||'0',10)>0);
+  });
+  pharmUpdateCount();
+}
+function pharmUpdateCount(){
+  var n=0, pts=0;
+  document.querySelectorAll('.ph-chk:checked').forEach(function(cb){
+    n++; pts += parseInt(cb.dataset.pts||'0',10);
+  });
+  var el=document.getElementById('pharmSelCount');
+  if(el) el.textContent = n>0 ? ('Đang chọn ' + n + ' acc clone (tổng ' + pts + ' điểm vé)') : '';
+}
+</script>
 {{end}}

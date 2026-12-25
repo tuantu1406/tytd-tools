@@ -255,7 +255,7 @@ nav.tabbar a::before,nav.tabbar a::after{display:none}
 <p class="small foot">{{if .PersonalMode}}Chế độ cá nhân cục bộ · Đa tài khoản — trạng thái thật luôn nằm ở server game.{{else}}Mọi thao tác ở đây giống hệt lệnh trong bot Telegram — trạng thái thật luôn nằm ở server game.{{end}}</p>
 </main>
 
-{{if .PersonalMode}}<nav class="tabbar" id="fleetnav"><a href="/phucdia">Phúc Địa</a><a href="/members#accounts">Bảng acc</a><a href="/su-kien">Sự kiện</a><a href="/thi-dau-bang">Thi Đấu Bang</a><a href="/thienma?multi=1">Thiên Ma</a></nav>
+{{if .PersonalMode}}<nav class="tabbar" id="fleetnav"><a href="/phucdia">Phúc Địa</a><a href="/members#accounts">Bảng acc</a><a href="/su-kien">Sự kiện</a><a href="/ev/luyendan">Luyện Đan</a><a href="/thi-dau-bang">Thi Đấu Bang</a><a href="/thienma?multi=1">Thiên Ma</a></nav>
 {{else}}<nav class="tabbar">
   <a href="/"{{if eq .Path "/"}} class="on"{{end}}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v8a2 2 0 0 1-2 2h-4v-6h-6v6H5a2 2 0 0 1-2-2z"/></svg>

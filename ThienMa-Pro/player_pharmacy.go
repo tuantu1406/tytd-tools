@@ -34,6 +34,7 @@ const (
 	PHARM2_SERVE_DISH_CMD  = "00035799" // 219033 -> 4a59 Pharmacy2OpenTableReqMsg{activityId=1, repeated dishId=2}
 	PHARM2_JOIN_TABLE_CMD  = "0003579a" // 219034 -> 4a5a Pharmacy2JoinTableReqMsg{activityId=1, userId=2, tableId=3, spoonId=4, otherActivityId=5, oneKey=6}
 	PHARM2_MERGE_DISH_CMD  = "0003579c" // 219036 -> 4a5c Pharmacy2MergeDishReqMsg{activityId=1}
+	PHARM2_SEARCH_ONE_CMD  = "0003579f" // 219039 -> 4a5f Pharmacy2SearchOneReqMsg{activityId=1, searchId=2, serverId=3}
 	PHARM2_USER_TABLE_CMD  = "000357a1" // 219041 -> 4a61 Pharmacy2UserIdTableReqMsg{activityId=1, userId=2, page=3, num=4}
 
 	SERVER_PHARM_ENTER_STAGE  = "4a39"
@@ -44,6 +45,7 @@ const (
 	SERVER_PHARM2_SERVE_DISH  = "4a59"
 	SERVER_PHARM2_JOIN_TABLE  = "4a5a"
 	SERVER_PHARM2_MERGE_DISH  = "4a5c"
+	SERVER_PHARM2_SEARCH_ONE  = "4a5f"
 	SERVER_PHARM2_USER_TABLE  = "4a61"
 )
 
@@ -223,6 +225,422 @@ func (p *Player) PharmacySnapshotOf() PharmacySnapshot {
 }
 
 // ---- Wire builders (verified against Pharmacy.proto) -----------------------
+
+func pharmReqSearchOne(aid int32, searchID string, serverID int64) []byte {
+	var b []byte
+	b = protowire.AppendTag(b, 1, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(aid))
+	b = protowire.AppendTag(b, 2, protowire.BytesType)
+	b = protowire.AppendString(b, searchID)
+	if serverID > 0 {
+		b = protowire.AppendTag(b, 3, protowire.VarintType)
+		b = protowire.AppendVarint(b, uint64(serverID))
+	}
+	return b
+}
+
+func parsePharmSearchOneResp(raw []byte) (uid int64, nick string) {
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 2 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if sn == 1 && styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					uid = int64(v)
+					sub = sub[k:]
+				} else if sn == 3 && styp == protowire.BytesType {
+					ui, k := protowire.ConsumeBytes(sub)
+					if k < 0 {
+						break
+					}
+					pid2, nk := tylooParsePlayerShow(ui)
+					if nk != "" {
+						nick = nk
+					}
+					if uid == 0 && pid2 > 0 {
+						uid = pid2
+					}
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	return uid, nick
+}
+
+// PharmTargetInfo stores the searched external Main account details (can be online on phone).
+type PharmTargetInfo struct {
+	UID        int64
+	NickName   string
+	ServerID   int64
+	Query      string
+	Rank       int32
+	Integral   int64
+	OpenTables int
+	SeatsLeft  int
+	UpdatedAt  string
+}
+
+var pharmTargetCache = struct {
+	mu     sync.Mutex
+	byLead map[string]*PharmTargetInfo
+}{byLead: map[string]*PharmTargetInfo{}}
+
+func pharmGetTarget(leaderID string) *PharmTargetInfo {
+	pharmTargetCache.mu.Lock()
+	defer pharmTargetCache.mu.Unlock()
+	if v := pharmTargetCache.byLead[leaderID]; v != nil {
+		cp := *v
+		return &cp
+	}
+	return nil
+}
+
+func pharmSetTarget(leaderID string, info *PharmTargetInfo) {
+	pharmTargetCache.mu.Lock()
+	defer pharmTargetCache.mu.Unlock()
+	if info == nil {
+		delete(pharmTargetCache.byLead, leaderID)
+		return
+	}
+	cp := *info
+	pharmTargetCache.byLead[leaderID] = &cp
+}
+
+// PharmacySearchTarget finds a Main account (even if logged in on phone) via 219039
+// (S_PHARMACY2_SEARCH_ONE) and inspects its open Round-2 tables via 219041.
+func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTargetInfo, string) {
+	aid, ok := p.activeIDForType(pharmacyActivityType)
+	if !ok || aid <= 0 {
+		return nil, "!!Đại Hội Luyện Đan (190) chưa mở"
+	}
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return nil, "!!Vui lòng nhập UID hoặc tên Acc Chính cần tìm"
+	}
+	var targetUID int64
+	var nick string
+	if raw, err := p.phase2RoundTrip(PHARM2_SEARCH_ONE_CMD, SERVER_PHARM2_SEARCH_ONE, pharmReqSearchOne(aid, q, serverID), 4*time.Second); err == nil {
+		targetUID, nick = parsePharmSearchOneResp(raw)
+	}
+	// Fallback: if user typed a numeric UID directly, allow querying 219041 directly.
+	if targetUID == 0 {
+		if parsed, err := strconv.ParseInt(q, 10, 64); err == nil && parsed > 0 {
+			targetUID = parsed
+		}
+	}
+	if targetUID <= 0 {
+		return nil, fmt.Sprintf("!!Không tìm thấy Acc Chính '%s' (hãy kiểm tra lại UID/Tên hoặc nhập thêm Server ID)", q)
+	}
+	var rank int32
+	var integral int64
+	var openCnt, seatsLeft int
+	if r3, err := p.phase2RoundTrip(PHARM2_USER_TABLE_CMD, SERVER_PHARM2_USER_TABLE, pharmReqUserTable(aid, targetUID, 1, 20), 4*time.Second); err == nil {
+		ig, rk, tbs, _ := parsePharmUserTables(r3, nil)
+		integral = ig
+		rank = rk
+		nowSec := time.Now().Unix()
+		for _, tb := range tbs {
+			if sl := tb.SeatsLeft(nowSec); sl > 0 {
+				openCnt++
+				seatsLeft += sl
+			}
+		}
+	}
+	info := &PharmTargetInfo{
+		UID:        targetUID,
+		NickName:   nick,
+		ServerID:   serverID,
+		Query:      q,
+		Rank:       rank,
+		Integral:   integral,
+		OpenTables: openCnt,
+		SeatsLeft:  seatsLeft,
+		UpdatedAt:  time.Now().In(ictZone).Format("15:04:05"),
+	}
+	lbl := fmt.Sprintf("UID %d", targetUID)
+	if nick != "" {
+		lbl = fmt.Sprintf("%s (UID %d)", nick, targetUID)
+	}
+	return info, fmt.Sprintf("Đã tìm thấy Acc Chính: %s · Hạng #%d · %dđ · %d bàn mở (%d ghế trống)", lbl, rank, integral, openCnt, seatsLeft)
+}
+
+func pharmDecLocalBag(p *Player, spoonID int32) {
+	st := p.pharmState()
+	st.mu.Lock()
+	if st.bag[spoonID] > 0 {
+		st.bag[spoonID]--
+	}
+	st.snap.Spoon300 = st.bag[pharmItemSpoon300]
+	st.snap.Spoon150 = st.bag[pharmItemSpoon150]
+	st.snap.Spoon50 = st.bag[pharmItemSpoon50]
+	st.mu.Unlock()
+}
+
+// startPharmacyDirectGift sends tickets from user-selected Clone accounts to a single
+// target Main UID (which can be online on the user's phone).
+// spoonChoice: "105352" | "105351" | "105350" | "all" (300 -> 150 -> 50).
+// qtyPerClone: <=0 means drain all tickets of the chosen type on each selected clone.
+func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []model.User, selectedIDs []string, targetUID int64, targetLabel, spoonChoice string, qtyPerClone int) string {
+	if targetUID <= 0 {
+		return "!!Chưa có UID Acc Chính — hãy tìm hoặc nhập UID Acc Chính trước"
+	}
+	if len(selectedIDs) == 0 {
+		return "!!Chưa tick chọn acc Clone nào"
+	}
+	selSet := map[string]bool{}
+	for _, id := range selectedIDs {
+		selSet[id] = true
+	}
+	type cloneJob struct {
+		accID string
+		pl    *Player
+		name  string
+	}
+	var jobs []cloneJob
+	for _, a := range accs {
+		if !selSet[a.ID] {
+			continue
+		}
+		id, err := strconv.ParseInt(a.ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		if v, ok := t.session.Load(id); ok {
+			if pl, ok := v.(*Player); ok && pl.Running {
+				jobs = append(jobs, cloneJob{accID: a.ID, pl: pl, name: a.Username})
+			}
+		}
+	}
+	if len(jobs) == 0 {
+		return "!!Các acc Clone đã chọn hiện không online"
+	}
+
+	var tiers []struct {
+		id  int32
+		pts int
+	}
+	switch spoonChoice {
+	case "105352":
+		tiers = append(tiers, struct{ id int32; pts int }{pharmItemSpoon300, 300})
+	case "105351":
+		tiers = append(tiers, struct{ id int32; pts int }{pharmItemSpoon150, 150})
+	case "105350":
+		tiers = append(tiers, struct{ id int32; pts int }{pharmItemSpoon50, 50})
+	default:
+		tiers = append(tiers,
+			struct{ id int32; pts int }{pharmItemSpoon300, 300},
+			struct{ id int32; pts int }{pharmItemSpoon150, 150},
+			struct{ id int32; pts int }{pharmItemSpoon50, 50},
+		)
+	}
+
+	// Build concrete send queue based on each clone's live bag counts and qtyPerClone cap.
+	type giftStep struct {
+		pl      *Player
+		spoonID int32
+		pts     int
+	}
+	var steps []giftStep
+	for _, j := range jobs {
+		snap := j.pl.PharmacySnapshotOf()
+		leftCap := qtyPerClone // <=0 means unlimited
+		for _, tr := range tiers {
+			have := 0
+			switch tr.id {
+			case pharmItemSpoon300:
+				have = snap.Spoon300
+			case pharmItemSpoon150:
+				have = snap.Spoon150
+			case pharmItemSpoon50:
+				have = snap.Spoon50
+			}
+			// If bag hasn't synced yet (have==0) and user explicitly requested a finite qtyPerClone > 0
+			// on a single tier, still allow attempting up to qtyPerClone (server stops if out of tickets).
+			sendN := have
+			if sendN == 0 && qtyPerClone > 0 && len(tiers) == 1 {
+				sendN = qtyPerClone
+			}
+			if qtyPerClone > 0 {
+				if sendN > leftCap {
+					sendN = leftCap
+				}
+				leftCap -= sendN
+			}
+			for k := 0; k < sendN; k++ {
+				steps = append(steps, giftStep{pl: j.pl, spoonID: tr.id, pts: tr.pts})
+			}
+			if qtyPerClone > 0 && leftCap <= 0 {
+				break
+			}
+		}
+	}
+	if len(steps) == 0 {
+		return "!!Các acc Clone đã chọn hiện không còn vé loại này (hãy bấm 🔄 Đồng bộ hoặc 🎁 Nhận Quà FREE trước)"
+	}
+
+	pharmRunner.mu.Lock()
+	if pharmRunner.running {
+		pharmRunner.mu.Unlock()
+		return "!!Đang có tiến trình tặng vé chạy, hãy bấm ⏹ Dừng trước"
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	pharmRunner.running = true
+	pharmRunner.cancel = cancel
+	pharmRunner.sent = 0
+	pharmRunner.total = len(steps)
+	pharmRunner.ptsSent = 0
+	pharmRunner.status = fmt.Sprintf("Đang tặng 0/%d vé cho %s…", len(steps), targetLabel)
+	pharmRunner.mu.Unlock()
+
+	go func() {
+		defer func() {
+			pharmRunner.mu.Lock()
+			pharmRunner.running = false
+			pharmRunner.cancel = nil
+			pharmRunner.mu.Unlock()
+		}()
+
+		var cachedTables []PharmacyOpenTable
+		var cachedForbid map[int32]bool
+		var lastFetch time.Time
+
+		pickTable := func(clone *Player, spoonID int32) (int32, bool) {
+			now := time.Now()
+			if len(cachedTables) == 0 || now.Sub(lastFetch) > 10*time.Second {
+				aid := clone.PharmacySnapshotOf().ActivityID
+				if aid == 0 {
+					aid, _ = clone.activeIDForType(pharmacyActivityType)
+				}
+				if aid == 0 {
+					return 0, false
+				}
+				raw, err := clone.phase2RoundTrip(PHARM2_USER_TABLE_CMD, SERVER_PHARM2_USER_TABLE, pharmReqUserTable(aid, targetUID, 1, 20), 4*time.Second)
+				if err != nil {
+					return 0, false
+				}
+				ig, rk, tbs, fb := parsePharmUserTables(raw, nil)
+				cachedTables = tbs
+				cachedForbid = fb
+				lastFetch = now
+				// Update target card cache live
+				if prev := pharmGetTarget(leaderID); prev != nil && prev.UID == targetUID {
+					oc, sl := 0, 0
+					for _, tb := range tbs {
+						if s := tb.SeatsLeft(now.Unix()); s > 0 {
+							oc++
+							sl += s
+						}
+					}
+					prev.Integral = ig
+					prev.Rank = rk
+					prev.OpenTables = oc
+					prev.SeatsLeft = sl
+					prev.UpdatedAt = now.In(ictZone).Format("15:04:05")
+					pharmSetTarget(leaderID, prev)
+				}
+			}
+			if cachedForbid[spoonID] {
+				return 0, false
+			}
+			nowSec := now.Unix()
+			for i := range cachedTables {
+				if cachedTables[i].SeatsLeft(nowSec) > 0 {
+					cachedTables[i].JoinerCount++
+					return cachedTables[i].TableID, true
+				}
+			}
+			return 0, false
+		}
+
+		sent, skipped, pts := 0, 0, 0
+		for _, stp := range steps {
+			if ctx.Err() != nil {
+				break
+			}
+			if stp.pl == nil || !stp.pl.Running {
+				skipped++
+				continue
+			}
+			aid := stp.pl.PharmacySnapshotOf().ActivityID
+			if aid == 0 {
+				aid, _ = stp.pl.activeIDForType(pharmacyActivityType)
+			}
+			if aid == 0 {
+				skipped++
+				continue
+			}
+			tableID, ok := pickTable(stp.pl, stp.spoonID)
+			if !ok || tableID <= 0 {
+				skipped++
+				continue
+			}
+			req := pharmReqJoinTable(aid, targetUID, tableID, stp.spoonID, 0, false)
+			raw, err := stp.pl.phase2RoundTrip(PHARM2_JOIN_TABLE_CMD, SERVER_PHARM2_JOIN_TABLE, req, 4*time.Second)
+			if err == nil {
+				ret, _ := tylooExtractFieldBytes(raw, 1)
+				if ret == 0 {
+					sent++
+					pts += stp.pts
+					pharmDecLocalBag(stp.pl, stp.spoonID)
+				} else {
+					cachedTables = nil // refresh table seats next step
+					skipped++
+				}
+			} else {
+				skipped++
+			}
+			pharmRunner.mu.Lock()
+			pharmRunner.sent = sent
+			pharmRunner.ptsSent = pts
+			pharmRunner.status = fmt.Sprintf("Đang tặng %d/%d vé (+%dđ, bỏ qua %d) cho %s…", sent, len(steps), pts, skipped, targetLabel)
+			pharmRunner.mu.Unlock()
+
+			select {
+			case <-ctx.Done():
+			case <-time.After(350 * time.Millisecond):
+			}
+		}
+
+		finalMsg := fmt.Sprintf("Đã tặng %d/%d vé (+%d điểm) cho %s (bỏ qua %d — bàn đầy/hết vé/dừng)", sent, len(steps), pts, targetLabel, skipped)
+		pharmRunner.mu.Lock()
+		pharmRunner.status = finalMsg
+		pharmRunner.mu.Unlock()
+		t.pushNotify(chatID, "🧪 Đại Hội Luyện Đan: "+finalMsg)
+	}()
+
+	return fmt.Sprintf("Đang tặng %d vé từ %d acc Clone cho %s…", len(steps), len(jobs), targetLabel)
+}
 
 func pharmReqActType(aid, typ int32) []byte {
 	var b []byte
@@ -1235,6 +1653,7 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 	}
 	var rows []row
 	onN := 0
+	var tot300, tot150, tot50, totPts int
 	for _, a := range accs {
 		var snap PharmacySnapshot
 		online := false
@@ -1244,6 +1663,10 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 					online = true
 					onN++
 					snap = pl.PharmacySnapshotOf()
+					tot300 += snap.Spoon300
+					tot150 += snap.Spoon150
+					tot50 += snap.Spoon50
+					totPts += snap.TotalTicketPoints()
 				}
 			}
 		}
@@ -1253,13 +1676,13 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 		}
 		rows = append(rows, row{U: a, Online: online, Role: role, Snap: snap})
 	}
-	mains, clones, _ := t.buildPharmacyInputs(accs, cfg)
-	plans := PlanPharmacyDistribution(mains, clones, cfg.Mode)
+	target := pharmGetTarget(leaderID)
 	running, runStatus, sent, total, pts := pharmRunnerStatus()
 
 	t.webRender(w, r, "ev_luyendan", chatID, u, webCSRFOf(r), map[string]any{
 		"Open": open, "Window": win, "Cfg": cfg, "Rows": rows,
-		"OnlineN": onN, "TotalN": len(rows), "Plans": plans,
+		"OnlineN": onN, "TotalN": len(rows), "Target": target,
+		"Tot300": tot300, "Tot150": tot150, "Tot50": tot50, "TotPts": totPts,
 		"Running": running, "RunStatus": runStatus, "Sent": sent, "Total": total, "PtsSent": pts,
 	})
 }
@@ -1300,63 +1723,54 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 
 	switch act {
 	case "sync_all":
-		return forAll("đồng bộ Cụm + Bàn + Vé Vòng 2", func(p *Player) string { return p.PharmacySync() })
+		return forAll("đồng bộ Vé + Cụm Vòng 2", func(p *Player) string { return p.PharmacySync() })
 	case "welfare_free_all":
 		return forAll("nhận Quà FREE 0 Ngọc (Bái lạy + 3 gói 0đ + Mốc nạp + NV)", func(p *Player) string { return p.PharmacySafeWelfare() })
-	case "open_main_tables":
-		cfg := t.loadPharmacyCfg(accs)
-		n := 0
+	case "search_target":
+		q := strings.TrimSpace(r.FormValue("search_query"))
+		sv, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("search_server")), 10, 64)
+		var scout *Player
 		for _, a := range accs {
-			if !cfg.Roles[a.ID].IsMain {
-				continue
-			}
 			if pl, _ := getOnline(a.ID); pl != nil {
-				n++
-				go func(p *Player, un string) { t.pushNotify(chatID, un+" (Luyện Đan): "+p.PharmacyMainOpenTables()) }(pl, a.Username)
+				scout = pl
+				break
 			}
 		}
-		if n == 0 {
-			return "!!chưa có Acc Chính nào đang online"
+		if scout == nil {
+			return "!!Cần ít nhất 1 acc Clone đang online để tìm Acc Chính"
 		}
-		return fmt.Sprintf("Đang mở bàn sẵn cho %d Acc Chính online…", n)
-	case "save_plan":
+		info, msg := scout.PharmacySearchTarget(q, sv)
+		if info != nil {
+			pharmSetTarget(leaderID, info)
+		}
+		return msg
+	case "gift_selected":
 		_ = r.ParseForm()
-		mode := r.FormValue("mode")
-		if mode != "target_first" {
-			mode = "round_robin"
-		}
-		cfg := PharmacyGlobalCfg{Mode: mode, Roles: map[string]PharmacyRoleCfg{}}
-		mainCount := 0
-		for _, a := range accs {
-			isMain := r.FormValue("main_"+a.ID) == "on"
-			locked := r.FormValue("lock_"+a.ID) == "on"
-			w, _ := strconv.Atoi(r.FormValue("weight_" + a.ID))
-			if w < 1 {
-				w = 1
+		targetUID, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("target_uid")), 10, 64)
+		targetLabel := strings.TrimSpace(r.FormValue("target_label"))
+		if targetUID == 0 {
+			if prev := pharmGetTarget(leaderID); prev != nil {
+				targetUID = prev.UID
+				if prev.NickName != "" {
+					targetLabel = fmt.Sprintf("%s (UID %d)", prev.NickName, prev.UID)
+				}
 			}
-			if w > 20 {
-				w = 20
-			}
-			if isMain {
-				mainCount++
-			}
-			cfg.Roles[a.ID] = PharmacyRoleCfg{IsMain: isMain, Weight: w, Locked: locked}
 		}
-		if len(accs) > 0 {
-			accs[0].SaveEventConfig("luyendan", cfg)
-			_ = model.CreateUser(d, &accs[0])
+		if targetLabel == "" && targetUID > 0 {
+			targetLabel = fmt.Sprintf("UID %d", targetUID)
 		}
-		return fmt.Sprintf("Đã lưu cấu hình chia vé (%d Acc Chính · chế độ %s)", mainCount, mode)
-	case "start_drain":
-		cfg := t.loadPharmacyCfg(accs)
-		return t.startPharmacyDrain(chatID, accs, cfg)
+		spoonChoice := strings.TrimSpace(r.FormValue("spoon_id"))
+		qty, _ := strconv.Atoi(strings.TrimSpace(r.FormValue("qty_per_clone")))
+		selectedIDs := r.Form["clone_ids"]
+		return t.startPharmacyDirectGift(chatID, leaderID, accs, selectedIDs, targetUID, targetLabel, spoonChoice, qty)
 	case "stop_drain":
 		pharmRunner.mu.Lock()
 		if pharmRunner.cancel != nil {
 			pharmRunner.cancel()
 		}
 		pharmRunner.mu.Unlock()
-		return "Đã gửi lệnh dừng xả vé Đại Hội Luyện Đan"
+		return "Đã gửi lệnh dừng tặng vé Đại Hội Luyện Đan"
 	}
+	_ = d
 	return "!!thao tác không hợp lệ"
 }
