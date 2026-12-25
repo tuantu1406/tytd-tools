@@ -27,6 +27,7 @@ const (
 	pharmItemCoin2    int32 = 105359 // Xu đổi shop Vòng 2
 
 	PHARM_ENTER_STAGE_CMD  = "00035779" // 219001 -> 4a39 PharmacyEnterStageReq{activityId=1, type=2}
+	PHARM_ENTER_CMD        = "00035782" // 219010 -> 4a42 PharmacyEnterReq{activityId=1}
 	PHARM_WORSHIP_CMD      = "0003578e" // 219022 -> 4a4e PharmacyWorshipReqMsg{activityId=1, type=2}
 	PHARM2_SELF_DISH_CMD   = "00035796" // 219030 -> 4a56 Pharmacy2SelfDishReqMsg{activityId=1}
 	PHARM2_COOKER_LIST_CMD = "00035797" // 219031 -> 4a57 Pharmacy2CookerReqMsg{activityId=1, targetServerId=2}
@@ -35,9 +36,11 @@ const (
 	PHARM2_JOIN_TABLE_CMD  = "0003579a" // 219034 -> 4a5a Pharmacy2JoinTableReqMsg{activityId=1, userId=2, tableId=3, spoonId=4, otherActivityId=5, oneKey=6}
 	PHARM2_MERGE_DISH_CMD  = "0003579c" // 219036 -> 4a5c Pharmacy2MergeDishReqMsg{activityId=1}
 	PHARM2_SEARCH_ONE_CMD  = "0003579f" // 219039 -> 4a5f Pharmacy2SearchOneReqMsg{activityId=1, searchId=2, serverId=3}
+	PHARM2_SEARCH_LIST_CMD = "000357a0" // 219040 -> 4a60 Pharmacy2SearchReqMsg{activityId=1} -> marryList/unionList
 	PHARM2_USER_TABLE_CMD  = "000357a1" // 219041 -> 4a61 Pharmacy2UserIdTableReqMsg{activityId=1, userId=2, page=3, num=4}
 
 	SERVER_PHARM_ENTER_STAGE  = "4a39"
+	SERVER_PHARM_ENTER        = "4a42"
 	SERVER_PHARM_WORSHIP      = "4a4e"
 	SERVER_PHARM2_SELF_DISH   = "4a56"
 	SERVER_PHARM2_COOKER_LIST = "4a57"
@@ -46,6 +49,7 @@ const (
 	SERVER_PHARM2_JOIN_TABLE  = "4a5a"
 	SERVER_PHARM2_MERGE_DISH  = "4a5c"
 	SERVER_PHARM2_SEARCH_ONE  = "4a5f"
+	SERVER_PHARM2_SEARCH_LIST = "4a60"
 	SERVER_PHARM2_USER_TABLE  = "4a61"
 )
 
@@ -337,43 +341,217 @@ func pharmSetTarget(leaderID string, info *PharmTargetInfo) {
 	pharmTargetCache.byLead[leaderID] = &cp
 }
 
-// PharmacySearchTarget finds a Main account (even if logged in on phone) via 219039
-// (S_PHARMACY2_SEARCH_ONE) and inspects its open Round-2 tables via 219041.
-func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTargetInfo, string) {
+func pharmErrText(ret int32) string {
+	switch ret {
+	case 0:
+		return "OK"
+	case 19040:
+		return "Bàn thử đan đã kết thúc (19040)"
+	case 19041:
+		return "Bàn đã đủ người thử đan (19041)"
+	case 19042:
+		return "Ngoài giờ mở Hội Đan (19042)"
+	case 19043:
+		return "Không tìm thấy thông tin người chơi (19043)"
+	case 19045, 19049:
+		return fmt.Sprintf("Acc dò tìm chưa có tư cách Vòng 2 (ret=%d)", ret)
+	case 19046:
+		return "Chưa có bàn luyện đan nào mở (19046)"
+	case 19047:
+		return "Không thể tìm chính mình (19047)"
+	case 19048:
+		return "Loại vé này bị cấm tại bàn (19048)"
+	default:
+		return fmt.Sprintf("ret=%d", ret)
+	}
+}
+
+func parsePharmSearchList(raw []byte) []struct {
+	UID  int64
+	Nick string
+} {
+	var out []struct {
+		UID  int64
+		Nick string
+	}
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if (num == 2 || num == 3) && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			var uid int64
+			var nick string
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if sn == 1 && styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					uid = int64(v)
+					sub = sub[k:]
+				} else if sn == 3 && styp == protowire.BytesType {
+					ui, k := protowire.ConsumeBytes(sub)
+					if k < 0 {
+						break
+					}
+					pid2, nk := tylooParsePlayerShow(ui)
+					if nk != "" {
+						nick = nk
+					}
+					if uid == 0 && pid2 > 0 {
+						uid = pid2
+					}
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+			if uid > 0 {
+				out = append(out, struct {
+					UID  int64
+					Nick string
+				}{UID: uid, Nick: nick})
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	return out
+}
+
+// PharmacySearchTarget finds a Main account (even if logged in on phone) via:
+//  1. 219040 (unionList + marryList — matches by UID or case-insensitive NickName)
+//  2. 219039 (S_PHARMACY2_SEARCH_ONE with explicit serverId, trying scout's server and cluster servers)
+//  3. Direct numeric UID fallback -> 219041 (S_PHARMACY2_USER_TABLE_INFO_REQ)
+func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTargetInfo, string, int32) {
 	aid, ok := p.activeIDForType(pharmacyActivityType)
 	if !ok || aid <= 0 {
-		return nil, "!!Đại Hội Luyện Đan (190) chưa mở"
+		return nil, "!!Đại Hội Luyện Đan (190) chưa mở", 0
 	}
 	q := strings.TrimSpace(query)
 	if q == "" {
-		return nil, "!!Vui lòng nhập UID hoặc tên Acc Chính cần tìm"
+		return nil, "!!Vui lòng nhập UID hoặc tên Acc Chính cần tìm", 0
 	}
+	qLow := strings.ToLower(q)
 	var targetUID int64
 	var nick string
-	if raw, err := p.phase2RoundTrip(PHARM2_SEARCH_ONE_CMD, SERVER_PHARM2_SEARCH_ONE, pharmReqSearchOne(aid, q, serverID), 4*time.Second); err == nil {
-		targetUID, nick = parsePharmSearchOneResp(raw)
+	var lastRet int32
+
+	// Step 1: Try 219040 (marryList + unionList) — works for both Name & UID!
+	if r40, err := p.phase2RoundTrip(PHARM2_SEARCH_LIST_CMD, SERVER_PHARM2_SEARCH_LIST, tylooReqActID(aid), 3*time.Second); err == nil {
+		if ret40, _ := tylooExtractFieldBytes(r40, 1); ret40 == 0 {
+			for _, item := range parsePharmSearchList(r40) {
+				if strconv.FormatInt(item.UID, 10) == q || (item.Nick != "" && strings.Contains(strings.ToLower(item.Nick), qLow)) {
+					targetUID = item.UID
+					nick = item.Nick
+					break
+				}
+			}
+		} else {
+			lastRet = ret40
+		}
 	}
-	// Fallback: if user typed a numeric UID directly, allow querying 219041 directly.
+
+	// Step 2: Try 219039 (S_PHARMACY2_SEARCH_ONE) with explicit serverId (required by game server).
+	if targetUID == 0 {
+		var tryServers []int64
+		if serverID > 0 {
+			tryServers = append(tryServers, serverID)
+		} else {
+			if p.ServerID > 0 {
+				tryServers = append(tryServers, int64(p.ServerID))
+			}
+			// Pull cluster server list from 219001 (type=2)
+			if r1, err := p.phase2RoundTrip(PHARM_ENTER_STAGE_CMD, SERVER_PHARM_ENTER_STAGE, pharmReqActType(aid, 2), 3*time.Second); err == nil {
+				for _, sv := range parsePharmEnterStageServers(r1) {
+					dup := false
+					for _, e := range tryServers {
+						if e == sv {
+							dup = true
+							break
+						}
+					}
+					if !dup {
+						tryServers = append(tryServers, sv)
+					}
+				}
+			}
+		}
+		for i, sv := range tryServers {
+			if i >= 12 {
+				break
+			}
+			raw, err := p.phase2RoundTrip(PHARM2_SEARCH_ONE_CMD, SERVER_PHARM2_SEARCH_ONE, pharmReqSearchOne(aid, q, sv), 3*time.Second)
+			if err != nil {
+				continue
+			}
+			ret, _ := tylooExtractFieldBytes(raw, 1)
+			lastRet = ret
+			if ret == 19045 || ret == 19049 {
+				// This scout account itself lacks Round-2 qualification; let caller try another scout!
+				break
+			}
+			if ret == 0 {
+				u, nk := parsePharmSearchOneResp(raw)
+				if u > 0 {
+					targetUID = u
+					nick = nk
+					if serverID == 0 {
+						serverID = sv
+					}
+					break
+				}
+			}
+		}
+	}
+
+	// Step 3: Fallback — if user typed a numeric UID directly, query 219041 directly.
 	if targetUID == 0 {
 		if parsed, err := strconv.ParseInt(q, 10, 64); err == nil && parsed > 0 {
 			targetUID = parsed
 		}
 	}
 	if targetUID <= 0 {
-		return nil, fmt.Sprintf("!!Không tìm thấy Acc Chính '%s' (hãy kiểm tra lại UID/Tên hoặc nhập thêm Server ID)", q)
+		return nil, fmt.Sprintf("!!Không tìm thấy Acc Chính '%s' (%s)", q, pharmErrText(lastRet)), lastRet
 	}
+
 	var rank int32
 	var integral int64
 	var openCnt, seatsLeft int
+	var tblRet int32
 	if r3, err := p.phase2RoundTrip(PHARM2_USER_TABLE_CMD, SERVER_PHARM2_USER_TABLE, pharmReqUserTable(aid, targetUID, 1, 20), 4*time.Second); err == nil {
-		ig, rk, tbs, _ := parsePharmUserTables(r3, nil)
-		integral = ig
-		rank = rk
-		nowSec := time.Now().Unix()
-		for _, tb := range tbs {
-			if sl := tb.SeatsLeft(nowSec); sl > 0 {
-				openCnt++
-				seatsLeft += sl
+		tblRet, _ = tylooExtractFieldBytes(r3, 1)
+		if tblRet == 0 {
+			ig, rk, tbs, _ := parsePharmUserTables(r3, nil)
+			integral = ig
+			rank = rk
+			nowSec := time.Now().Unix()
+			for _, tb := range tbs {
+				if sl := tb.SeatsLeft(nowSec); sl > 0 {
+					openCnt++
+					seatsLeft += sl
+				}
 			}
 		}
 	}
@@ -392,7 +570,10 @@ func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTarge
 	if nick != "" {
 		lbl = fmt.Sprintf("%s (UID %d)", nick, targetUID)
 	}
-	return info, fmt.Sprintf("Đã tìm thấy Acc Chính: %s · Hạng #%d · %dđ · %d bàn mở (%d ghế trống)", lbl, rank, integral, openCnt, seatsLeft)
+	if tblRet != 0 {
+		return info, fmt.Sprintf("Đã ghi nhận Acc Chính %s (cảnh báo khi đọc bàn: %s)", lbl, pharmErrText(tblRet)), tblRet
+	}
+	return info, fmt.Sprintf("Đã tìm thấy Acc Chính: %s · Hạng #%d · %dđ · %d bàn mở (%d ghế trống)", lbl, rank, integral, openCnt, seatsLeft), 0
 }
 
 func pharmDecLocalBag(p *Player, spoonID int32) {
@@ -1729,21 +1910,55 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 	case "search_target":
 		q := strings.TrimSpace(r.FormValue("search_query"))
 		sv, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("search_server")), 10, 64)
-		var scout *Player
+		// Collect candidate scouts: prefer accounts on the requested server or already qualified for Round 2,
+		// and try multiple scouts if an account returns ret=19045/19049 ("chưa có tư cách tham gia").
+		var scouts []*Player
 		for _, a := range accs {
 			if pl, _ := getOnline(a.ID); pl != nil {
-				scout = pl
+				scouts = append(scouts, pl)
+			}
+		}
+		if len(scouts) == 0 {
+			return "!!Cần ít nhất 1 acc Clone đang online để tìm Acc Chính"
+		}
+		sort.SliceStable(scouts, func(i, j int) bool {
+			si, sj := scouts[i].PharmacySnapshotOf(), scouts[j].PharmacySnapshotOf()
+			mi := sv > 0 && int64(scouts[i].ServerID) == sv
+			mj := sv > 0 && int64(scouts[j].ServerID) == sv
+			if mi != mj {
+				return mi
+			}
+			if si.JoinedRound2 != sj.JoinedRound2 {
+				return si.JoinedRound2
+			}
+			return false
+		})
+		var lastMsg string
+		var fallbackInfo *PharmTargetInfo
+		tried := 0
+		for _, sc := range scouts {
+			if tried >= 6 {
+				break
+			}
+			tried++
+			info, msg, ret := sc.PharmacySearchTarget(q, sv)
+			lastMsg = msg
+			if info != nil && ret == 0 {
+				pharmSetTarget(leaderID, info)
+				return msg
+			}
+			if info != nil && fallbackInfo == nil {
+				fallbackInfo = info
+			}
+			// If this scout didn't hit 19045/19049, no need to keep trying identical server
+			if ret != 19045 && ret != 19049 && info != nil {
 				break
 			}
 		}
-		if scout == nil {
-			return "!!Cần ít nhất 1 acc Clone đang online để tìm Acc Chính"
+		if fallbackInfo != nil {
+			pharmSetTarget(leaderID, fallbackInfo)
 		}
-		info, msg := scout.PharmacySearchTarget(q, sv)
-		if info != nil {
-			pharmSetTarget(leaderID, info)
-		}
-		return msg
+		return lastMsg
 	case "gift_selected":
 		_ = r.ParseForm()
 		targetUID, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("target_uid")), 10, 64)
