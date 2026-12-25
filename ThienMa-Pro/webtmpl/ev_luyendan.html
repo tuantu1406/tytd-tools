@@ -107,6 +107,7 @@
     <div class="ev-bar" style="margin-bottom:6px">
       <button class="sec mini" type="button" onclick="pharmSelect('all')">☑ Chọn tất cả online</button>
       <button class="sec mini" type="button" onclick="pharmSelect('has')">🎟 Chỉ chọn acc còn vé</button>
+      <button class="sec mini" type="button" onclick="pharmSelect('v2')">✅ Chỉ chọn acc đủ ĐK V2 &amp; còn vé</button>
       <button class="sec mini" type="button" onclick="pharmSelect('none')">☐ Bỏ chọn hết</button>
       <span class="small" id="pharmSelCount" style="color:var(--faint)"></span>
     </div>
@@ -116,6 +117,7 @@
         <tr>
           <th style="width:34px">Chọn</th>
           <th>Tài khoản Clone</th>
+          <th>Tư cách V2</th>
           <th>Vé 300đ</th>
           <th>Vé 150đ</th>
           <th>Vé 50đ</th>
@@ -129,12 +131,13 @@
         <tr>
           <td>
             {{if .Online}}
-            <input type="checkbox" class="ph-chk" name="clone_ids" value="{{.U.ID}}" data-pts="{{.Snap.TotalTicketPoints}}" onchange="pharmUpdateCount()">
+            <input type="checkbox" class="ph-chk" name="clone_ids" value="{{.U.ID}}" data-pts="{{.Snap.TotalTicketPoints}}" data-v2="{{if .Snap.JoinedRound2}}1{{else}}0{{end}}" onchange="pharmUpdateCount()">
             {{else}}
             <input type="checkbox" disabled>
             {{end}}
           </td>
           <td><b>{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}}</b> <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></td>
+          <td class="small">{{if .Snap.Synced}}{{if .Snap.JoinedRound2}}<b style="color:var(--jade)">✅ Đủ ĐK</b>{{else}}<span style="color:var(--cinnabar)">❌ Chưa V2</span>{{end}}{{else}}—{{end}}</td>
           <td style="color:var(--gold-hi)"><b>{{.Snap.Spoon300}}</b></td>
           <td style="color:var(--jade)"><b>{{.Snap.Spoon150}}</b></td>
           <td><b>{{.Snap.Spoon50}}</b></td>
@@ -162,6 +165,7 @@ function pharmSelect(mode){
     if(mode==='all') cb.checked=true;
     else if(mode==='none') cb.checked=false;
     else if(mode==='has') cb.checked=(parseInt(cb.dataset.pts||'0',10)>0);
+    else if(mode==='v2') cb.checked=(cb.dataset.v2==='1' && parseInt(cb.dataset.pts||'0',10)>0);
   });
   pharmUpdateCount();
 }

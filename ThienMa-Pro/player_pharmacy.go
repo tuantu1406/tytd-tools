@@ -2059,8 +2059,8 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 	case "search_target":
 		q := strings.TrimSpace(r.FormValue("search_query"))
 		sv, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("search_server")), 10, 64)
-		// Collect candidate scouts: prefer accounts on the requested server or already qualified for Round 2,
-		// and try multiple scouts if an account returns ret=19045/19049 ("chưa có tư cách tham gia").
+		// Collect all online accounts; prioritize accounts already known to have Round-2
+		// qualification (JoinedRound2 == true) and matching serverID.
 		var scouts []*Player
 		for _, a := range accs {
 			if pl, _ := getOnline(a.ID); pl != nil {
@@ -2068,44 +2068,60 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 			}
 		}
 		if len(scouts) == 0 {
-			return "!!Cần ít nhất 1 acc Clone đang online để tìm Acc Chính"
+			return "!!Cần ít nhất 1 acc đang online để tìm Acc Chính"
 		}
 		sort.SliceStable(scouts, func(i, j int) bool {
 			si, sj := scouts[i].PharmacySnapshotOf(), scouts[j].PharmacySnapshotOf()
+			// 1. Already synced & qualified for Round 2 comes first!
+			if si.JoinedRound2 != sj.JoinedRound2 {
+				return si.JoinedRound2
+			}
+			// 2. Unsynced accounts before accounts already known NOT qualified
+			unsyncI, unsyncJ := !si.Synced, !sj.Synced
+			if unsyncI != unsyncJ {
+				return unsyncI
+			}
+			// 3. Matching requested serverID
 			mi := sv > 0 && int64(scouts[i].ServerID) == sv
 			mj := sv > 0 && int64(scouts[j].ServerID) == sv
 			if mi != mj {
 				return mi
 			}
-			if si.JoinedRound2 != sj.JoinedRound2 {
-				return si.JoinedRound2
-			}
 			return false
 		})
 		var lastMsg string
-		var fallbackInfo *PharmTargetInfo
-		tried := 0
+		qualifiedTried := 0
+		unqualifiedCount := 0
 		for _, sc := range scouts {
-			if tried >= 6 {
-				break
+			snap := sc.PharmacySnapshotOf()
+			if snap.Synced && !snap.JoinedRound2 {
+				unqualifiedCount++
+				continue
 			}
-			tried++
 			info, msg, ret := sc.PharmacySearchTarget(q, sv)
 			lastMsg = msg
+			if ret == 19045 || ret == 19049 {
+				// Mark this scout as not qualified for Round 2 so future searches skip it instantly
+				st := sc.pharmState()
+				st.mu.Lock()
+				st.snap.Synced = true
+				st.snap.JoinedRound2 = false
+				st.mu.Unlock()
+				unqualifiedCount++
+				continue
+			}
+			qualifiedTried++
 			if info != nil && ret == 0 {
 				pharmSetTarget(leaderID, info)
 				return msg
 			}
-			if info != nil && fallbackInfo == nil {
-				fallbackInfo = info
-			}
-			// If this scout didn't hit 19045/19049, no need to keep trying identical server
-			if ret != 19045 && ret != 19049 && info != nil {
+			// Stop after trying up to 3 qualified scouts on different clusters
+			if qualifiedTried >= 3 {
 				break
 			}
 		}
-		if fallbackInfo != nil {
-			pharmSetTarget(leaderID, fallbackInfo)
+		if qualifiedTried == 0 {
+			return fmt.Sprintf("!!Không tìm được: cả %d acc online trong bot đều chưa có tư cách Vòng 2 (ret=19045 — chỉ acc lọt Top 500 Vòng 1 mới vào được Vòng 2 để tìm bàn & tặng vé!)", unqualifiedCount)
 		}
 		return lastMsg
 	case "gift_selected":
