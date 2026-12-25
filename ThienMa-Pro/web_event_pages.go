@@ -43,6 +43,7 @@ var coreEventCatalog = []eventSpec{
 	{Slug: "cuuu", ActType: 95, AltType: 346, Name: "Tranh Bá Cửu U / Di Tích", Category: "war", MapURL: "/cuuu", Desc: "Bản đồ Cửu U / Di Tích trực tiếp và lệnh hành quân/tấn công/hồi sinh item bang chiến.", Mode: "map", Ready: true, SupportsWel: true, ItemLabel: "Quét phúc lợi / Gói Tiên Ngọc"},
 
 	// --- Existing Gameplay Events ---
+	{Slug: "luyendan", ActType: 190, Name: "Đại Hội Luyện Đan", Category: "gameplay", Desc: "Quét quà FREE 0 Ngọc (Bái lạy, gói 0đ, mốc nạp bang, NV ngày) & chia đều 3 loại vé Vòng 2 từ dàn Clone cho nhiều Acc Chính đua Top 10.", Mode: "live", Ready: true, SupportsWel: true, ItemLabel: "Xả vé Thử Đan"},
 	{Slug: "taydu", ActType: 311, Name: "Tây Du Phục Ma", Category: "gameplay", Desc: "Tự động spam ải chính tuyến Tây Du Phục Ma theo từng tài khoản hoặc toàn bộ.", Mode: "live", Ready: true, SupportsWel: true, ItemLabel: "Mua gói Tiên Ngọc / Quét mốc"},
 	{Slug: "luyenkhi", ActType: 119, Name: "Đại Hội Luyện Khí", Category: "gameplay", Desc: "Tự chơi ván Luyện Khí Đại Hội (tối ưu thuật toán, không tự kết toán).", Mode: "oneshot", Ready: true, SupportsWel: true, ItemLabel: "Mua gói Tiên Ngọc / Quét mốc"},
 	{Slug: "thanlong", ActType: 130, Name: "Triệu Hồi Thần Long", Category: "gameplay", Desc: "Tự chơi ghép cầu Thần Long (1 ván mỗi lần bấm).", Mode: "oneshot", Ready: true, SupportsWel: true, ItemLabel: "Mua gói Tiên Ngọc / Quét mốc"},
@@ -248,6 +249,9 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 		return
 	case "tuthanh":
 		t.webMonopolyPage(w, r, chatID, u, leaderID)
+		return
+	case "luyendan":
+		t.webPharmacyPage(w, r, chatID, u, leaderID)
 		return
 	case "ngukhoi":
 		t.webPuppetPage(w, r, chatID, u, leaderID)

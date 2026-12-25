@@ -1,0 +1,114 @@
+package tytd_go
+
+import (
+	"testing"
+
+	"google.golang.org/protobuf/encoding/protowire"
+)
+
+func TestPlanPharmacyDistributionEqualTiersAndClusters(t *testing.T) {
+	mains := []PharmMainInput{
+		{AccID: "m1", Username: "main1", GameUID: 1001, ServerID: 710072, ActivityID: 9065869, ClusterKey: "C1", Weight: 1, Rank: 14},
+		{AccID: "m2", Username: "main2", GameUID: 1002, ServerID: 710073, ActivityID: 9065869, ClusterKey: "C1", Weight: 1, Rank: 11},
+		{AccID: "m3", Username: "main3", GameUID: 1003, ServerID: 710074, ActivityID: 9065869, ClusterKey: "C1", Weight: 1, Locked: true, Rank: 5},
+		{AccID: "m4", Username: "main4", GameUID: 2001, ServerID: 710085, ActivityID: 9065870, ClusterKey: "C2", Weight: 1, Rank: 15},
+	}
+	clones := []PharmCloneInput{
+		{AccID: "c1", ServerID: 710072, ClusterKey: "C1", Spoon300: 4, Spoon150: 8, Spoon50: 10},
+		{AccID: "c2", ServerID: 710073, ClusterKey: "C1", Spoon300: 4, Spoon150: 8, Spoon50: 10},
+		{AccID: "c3", ServerID: 710085, ClusterKey: "C2", Spoon300: 2, Spoon150: 4, Spoon50: 6},
+	}
+
+	// 1. Round-Robin: C1 has 2 unlocked mains (m3 locked -> excluded, quota redistributed to m1 & m2)
+	plans := PlanPharmacyDistribution(mains, clones, "round_robin")
+	if len(plans) != 2 {
+		t.Fatalf("expected 2 cluster plans (C1, C2), got %d", len(plans))
+	}
+	pC1 := plans[0]
+	if pC1.ClusterKey != "C1" || len(pC1.Allocations) != 2 {
+		t.Fatalf("unexpected C1 plan: %+v", pC1)
+	}
+	for _, a := range pC1.Allocations {
+		if a.Quota300 != 4 || a.Quota150 != 8 || a.Quota50 != 10 {
+			t.Fatalf("expected equal tier split 4/8/10 for %s, got %d/%d/%d", a.Main.AccID, a.Quota300, a.Quota150, a.Quota50)
+		}
+		if a.EstPts != 4*300+8*150+10*50 {
+			t.Fatalf("unexpected est pts %d", a.EstPts)
+		}
+	}
+	// Verify interleaved round-robin order: first 2 steps are 105352 to m1, then m2
+	if len(pC1.Steps) != 44 {
+		t.Fatalf("expected 44 total steps in C1, got %d", len(pC1.Steps))
+	}
+	if pC1.Steps[0].SpoonID != pharmItemSpoon300 || pC1.Steps[1].SpoonID != pharmItemSpoon300 ||
+		pC1.Steps[0].MainAccID == pC1.Steps[1].MainAccID {
+		t.Fatalf("round_robin must alternate mains on big tier first: step0=%+v step1=%+v", pC1.Steps[0], pC1.Steps[1])
+	}
+
+	// Verify cluster isolation: C2 only receives c3's tickets (2/4/6)
+	pC2 := plans[1]
+	if pC2.ClusterKey != "C2" || len(pC2.Allocations) != 1 || pC2.Allocations[0].Quota300 != 2 || pC2.Allocations[0].Quota150 != 4 || pC2.Allocations[0].Quota50 != 6 {
+		t.Fatalf("unexpected C2 plan: %+v", pC2)
+	}
+
+	// 2. Target-First: m2 (Rank 11, closest to Top 10) must be prioritized before m1 (Rank 14)
+	plansTF := PlanPharmacyDistribution(mains, clones, "target_first")
+	if plansTF[0].Allocations[0].Main.AccID != "m2" {
+		t.Fatalf("target_first should prioritize rank 11 (m2) over rank 14 (m1), got %s", plansTF[0].Allocations[0].Main.AccID)
+	}
+	if plansTF[0].Steps[0].MainAccID != "m2" || plansTF[0].Steps[1].MainAccID != "m2" {
+		t.Fatalf("target_first should finish m2 first: step0=%+v step1=%+v", plansTF[0].Steps[0], plansTF[0].Steps[1])
+	}
+}
+
+func TestPharmWireAndBagSync(t *testing.T) {
+	// Test 219034 JoinTable encoding
+	raw := pharmReqJoinTable(9065869, 7100721234, 55, pharmItemSpoon300, 9065869, false)
+	var aid, tableID, spoonID, otherAid, oneKey uint64
+	var uid uint64
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			t.Fatal("bad tag")
+		}
+		b = b[n:]
+		v, m := protowire.ConsumeVarint(b)
+		if typ != protowire.VarintType || m < 0 {
+			t.Fatal("bad varint")
+		}
+		b = b[m:]
+		switch num {
+		case 1:
+			aid = v
+		case 2:
+			uid = v
+		case 3:
+			tableID = v
+		case 4:
+			spoonID = v
+		case 5:
+			otherAid = v
+		case 6:
+			oneKey = v
+		}
+	}
+	if aid != 9065869 || uid != 7100721234 || tableID != 55 || spoonID != uint64(pharmItemSpoon300) || otherAid != 9065869 || oneKey != 0 {
+		t.Fatalf("wire mismatch: aid=%d uid=%d tbl=%d sp=%d oaid=%d ok=%d", aid, uid, tableID, spoonID, otherAid, oneKey)
+	}
+
+	// Test 012d bag sync parsing
+	p := &Player{UID: 123}
+	var item []byte
+	item = protowire.AppendTag(item, 1, protowire.VarintType)
+	item = protowire.AppendVarint(item, uint64(pharmItemSpoon300))
+	item = protowire.AppendTag(item, 2, protowire.BytesType)
+	item = protowire.AppendString(item, "4")
+	var msg []byte
+	msg = protowire.AppendTag(msg, 1, protowire.BytesType)
+	msg = protowire.AppendBytes(msg, item)
+	p.pharmMergeBagSync(msg)
+	if snap := p.PharmacySnapshotOf(); snap.Spoon300 != 4 {
+		t.Fatalf("expected Spoon300=4 from 012d sync, got %d", snap.Spoon300)
+	}
+}
