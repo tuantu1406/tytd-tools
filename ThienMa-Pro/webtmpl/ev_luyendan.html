@@ -33,19 +33,41 @@
   </form>
 
   {{if .Data.Target}}
-  <div class="ph-box" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-    <div>
-      🎯 <b>{{if .Data.Target.NickName}}{{.Data.Target.NickName}}{{else}}UID {{.Data.Target.UID}}{{end}}</b>
-      <span class="small">(UID: <b>{{.Data.Target.UID}}</b>{{if gt .Data.Target.ServerID 0}} · sv {{.Data.Target.ServerID}}{{end}})</span>
-      <div class="small" style="margin-top:3px">Hạng Vòng 2: <b>#{{.Data.Target.Rank}}</b> · Điểm: <b>{{.Data.Target.Integral}}</b> · Bàn đang mở: <b style="color:var(--jade)">{{.Data.Target.OpenTables}} bàn ({{.Data.Target.SeatsLeft}} ghế trống)</b> · Cập nhật {{.Data.Target.UpdatedAt}}</div>
+  <div class="ph-box" style="margin-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+      <div>
+        <div>🎯 Tên: <b>{{if .Data.Target.NickName}}{{.Data.Target.NickName}}{{else}}(chưa có tên){{end}}</b> · Bang: <b style="color:var(--gold-hi)">{{if .Data.Target.UnionName}}{{.Data.Target.UnionName}}{{else}}—{{end}}</b> <span class="small">(UID: <b>{{.Data.Target.UID}}</b>{{if gt .Data.Target.ServerID 0}} · sv {{.Data.Target.ServerID}}{{end}})</span></div>
+        <div class="small" style="margin-top:4px">Hạng Vòng 2: <b>#{{.Data.Target.Rank}}</b> · Điểm: <b>{{.Data.Target.Integral}}</b> · Tổng bàn đang mở: <b style="color:var(--jade)">{{.Data.Target.OpenTables}} bàn (còn {{.Data.Target.SeatsLeft}} slot trống)</b> · Cập nhật {{.Data.Target.UpdatedAt}}</div>
+      </div>
+      <form method="post" action="/ev/luyendan">
+        <input type="hidden" name="csrf" value="{{$c}}">
+        <input type="hidden" name="action" value="search_target">
+        <input type="hidden" name="search_query" value="{{.Data.Target.UID}}">
+        <input type="hidden" name="search_server" value="{{.Data.Target.ServerID}}">
+        <button class="sec mini" type="submit">🔄 Làm mới bàn</button>
+      </form>
     </div>
-    <form method="post" action="/ev/luyendan">
-      <input type="hidden" name="csrf" value="{{$c}}">
-      <input type="hidden" name="action" value="search_target">
-      <input type="hidden" name="search_query" value="{{.Data.Target.UID}}">
-      <input type="hidden" name="search_server" value="{{.Data.Target.ServerID}}">
-      <button class="sec mini" type="submit">🔄 Làm mới bàn</button>
-    </form>
+
+    {{if .Data.Target.Tables}}
+    <table class="ph-grid" style="margin-top:8px">
+      <thead>
+        <tr><th>Bàn #</th><th>Loại đan</th><th>Đã ngồi</th><th>Còn trống</th><th>Thời gian còn</th></tr>
+      </thead>
+      <tbody>
+        {{range .Data.Target.Tables}}
+        <tr>
+          <td><b>#{{.TableID}}</b></td>
+          <td>{{.QualityLabel}}</td>
+          <td>{{.JoinerCount}} / {{.MaxSeats}}</td>
+          <td>{{if gt .SeatsLeft 0}}<b style="color:var(--jade)">Còn {{.SeatsLeft}} slot</b>{{else}}<span style="color:var(--cinnabar)">Đầy (0 slot)</span>{{end}}</td>
+          <td class="small">{{.RemainStr}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="small" style="margin:8px 0 0 0;color:var(--faint)">Hiện chưa có bàn nào đang mở trên Acc Chính này — hãy mở bàn trên điện thoại rồi bấm <b>🔄 Làm mới bàn</b>.</p>
+    {{end}}
   </div>
   {{end}}
 </div>

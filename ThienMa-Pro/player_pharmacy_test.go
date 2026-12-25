@@ -111,4 +111,28 @@ func TestPharmWireAndBagSync(t *testing.T) {
 	if snap := p.PharmacySnapshotOf(); snap.Spoon300 != 4 {
 		t.Fatalf("expected Spoon300=4 from 012d sync, got %d", snap.Spoon300)
 	}
+
+	// Test PlayerBaseDataMsg decoding (playerId=1, nickName=3, unionData=6{name=4}, serverId=8)
+	var udata []byte
+	udata = protowire.AppendTag(udata, 1, protowire.VarintType)
+	udata = protowire.AppendVarint(udata, 7100729139)
+	udata = protowire.AppendTag(udata, 4, protowire.BytesType)
+	udata = protowire.AppendString(udata, "BeeKingdom")
+	var pbase []byte
+	pbase = protowire.AppendTag(pbase, 1, protowire.VarintType)
+	pbase = protowire.AppendVarint(pbase, 71007299999)
+	pbase = protowire.AppendTag(pbase, 3, protowire.BytesType)
+	pbase = protowire.AppendString(pbase, "DaiKa")
+	pbase = protowire.AppendTag(pbase, 6, protowire.BytesType)
+	pbase = protowire.AppendBytes(pbase, udata)
+	pbase = protowire.AppendTag(pbase, 8, protowire.VarintType)
+	pbase = protowire.AppendVarint(pbase, 710072)
+
+	uid2, nick, un, sv := parsePharmPlayerBaseData(pbase)
+	if uid2 != 71007299999 || nick != "DaiKa" || un != "BeeKingdom" || sv != 710072 {
+		t.Fatalf("PlayerBaseDataMsg decode mismatch: uid=%d nick=%q union=%q sv=%d", uid2, nick, un, sv)
+	}
+	if seats, _ := pharmDishInfo(10001); seats != 10 {
+		t.Fatalf("expected red dish 10001 to have 10 seats, got %d", seats)
+	}
 }

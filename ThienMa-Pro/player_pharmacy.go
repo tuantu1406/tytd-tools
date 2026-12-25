@@ -243,7 +243,94 @@ func pharmReqSearchOne(aid int32, searchID string, serverID int64) []byte {
 	return b
 }
 
-func parsePharmSearchOneResp(raw []byte) (uid int64, nick string) {
+// parsePharmPlayerBaseData decodes PlayerBaseDataMsg (WatchPlayer.proto):
+//
+//	playerId=1, nickName=3, unionData=6 (UnionBaseData: name=4), serverId=8
+func parsePharmPlayerBaseData(b []byte) (uid int64, nick, unionName string, serverID int64) {
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		switch {
+		case num == 1 && typ == protowire.VarintType:
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return
+			}
+			uid = int64(v)
+			b = b[m:]
+		case num == 3 && typ == protowire.BytesType:
+			s, m := protowire.ConsumeString(b)
+			if m < 0 {
+				return
+			}
+			nick = s
+			b = b[m:]
+		case num == 6 && typ == protowire.BytesType:
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if sn == 4 && styp == protowire.BytesType {
+					un, k := protowire.ConsumeString(sub)
+					if k < 0 {
+						break
+					}
+					unionName = un
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+		case num == 8 && typ == protowire.VarintType:
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return
+			}
+			serverID = int64(v)
+			b = b[m:]
+		default:
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+		}
+	}
+	return uid, nick, unionName, serverID
+}
+
+// pharmDishInfo returns exact seat count and Vietnamese quality label for Pharmacy2 dishId
+// (verified from live aid=9065869 PharmacyActivityDishTemp).
+func pharmDishInfo(dishID int32) (maxSeats int, qualityLabel string) {
+	switch dishID {
+	case 10001, 10002:
+		return 10, "Đỏ (10 slot)"
+	case 10003, 10004:
+		return 7, "Cam (7 slot)"
+	case 10005, 10006:
+		return 6, "Tím (6 slot)"
+	case 10007, 10008:
+		return 5, "Lam (5 slot)"
+	default:
+		return 5, fmt.Sprintf("Đan #%d", dishID)
+	}
+}
+
+func parsePharmSearchOneResp(raw []byte) (uid int64, nick, unionName string, serverID int64) {
 	b := raw
 	for len(b) > 0 {
 		num, typ, n := protowire.ConsumeTag(b)
@@ -275,9 +362,15 @@ func parsePharmSearchOneResp(raw []byte) (uid int64, nick string) {
 					if k < 0 {
 						break
 					}
-					pid2, nk := tylooParsePlayerShow(ui)
+					pid2, nk, un, sv := parsePharmPlayerBaseData(ui)
 					if nk != "" {
 						nick = nk
+					}
+					if un != "" {
+						unionName = un
+					}
+					if sv > 0 {
+						serverID = sv
 					}
 					if uid == 0 && pid2 > 0 {
 						uid = pid2
@@ -299,19 +392,32 @@ func parsePharmSearchOneResp(raw []byte) (uid int64, nick string) {
 			b = b[m:]
 		}
 	}
-	return uid, nick
+	return uid, nick, unionName, serverID
+}
+
+// PharmTargetTableView holds display-ready info for one open Round-2 table.
+type PharmTargetTableView struct {
+	TableID      int32
+	DishID       int32
+	QualityLabel string
+	JoinerCount  int
+	MaxSeats     int
+	SeatsLeft    int
+	RemainStr    string
 }
 
 // PharmTargetInfo stores the searched external Main account details (can be online on phone).
 type PharmTargetInfo struct {
 	UID        int64
 	NickName   string
+	UnionName  string
 	ServerID   int64
 	Query      string
 	Rank       int32
 	Integral   int64
 	OpenTables int
 	SeatsLeft  int
+	Tables     []PharmTargetTableView
 	UpdatedAt  string
 }
 
@@ -367,12 +473,16 @@ func pharmErrText(ret int32) string {
 }
 
 func parsePharmSearchList(raw []byte) []struct {
-	UID  int64
-	Nick string
+	UID       int64
+	Nick      string
+	UnionName string
+	ServerID  int64
 } {
 	var out []struct {
-		UID  int64
-		Nick string
+		UID       int64
+		Nick      string
+		UnionName string
+		ServerID  int64
 	}
 	b := raw
 	for len(b) > 0 {
@@ -387,8 +497,8 @@ func parsePharmSearchList(raw []byte) []struct {
 				break
 			}
 			b = b[m:]
-			var uid int64
-			var nick string
+			var uid, sv int64
+			var nick, un string
 			for len(sub) > 0 {
 				sn, styp, snn := protowire.ConsumeTag(sub)
 				if snn < 0 {
@@ -407,9 +517,15 @@ func parsePharmSearchList(raw []byte) []struct {
 					if k < 0 {
 						break
 					}
-					pid2, nk := tylooParsePlayerShow(ui)
+					pid2, nk, uName, srv := parsePharmPlayerBaseData(ui)
 					if nk != "" {
 						nick = nk
+					}
+					if uName != "" {
+						un = uName
+					}
+					if srv > 0 {
+						sv = srv
 					}
 					if uid == 0 && pid2 > 0 {
 						uid = pid2
@@ -425,9 +541,11 @@ func parsePharmSearchList(raw []byte) []struct {
 			}
 			if uid > 0 {
 				out = append(out, struct {
-					UID  int64
-					Nick string
-				}{UID: uid, Nick: nick})
+					UID       int64
+					Nick      string
+					UnionName string
+					ServerID  int64
+				}{UID: uid, Nick: nick, UnionName: un, ServerID: sv})
 			}
 		} else {
 			m := protowire.ConsumeFieldValue(num, typ, b)
@@ -438,6 +556,35 @@ func parsePharmSearchList(raw []byte) []struct {
 		}
 	}
 	return out
+}
+
+func buildPharmTargetTableViews(tbs []PharmacyOpenTable, nowSec int64) (views []PharmTargetTableView, openCnt, seatsLeft int) {
+	for _, tb := range tbs {
+		sl := tb.SeatsLeft(nowSec)
+		if tb.OverTime > 0 && int64(tb.OverTime) <= nowSec {
+			continue
+		}
+		_, qLabel := pharmDishInfo(tb.DishID)
+		remStr := "Đang mở"
+		if tb.OverTime > 0 {
+			rem := int64(tb.OverTime) - nowSec
+			if rem > 0 {
+				remStr = fmt.Sprintf("%02d:%02d", rem/60, rem%60)
+			}
+		}
+		views = append(views, PharmTargetTableView{
+			TableID:      tb.TableID,
+			DishID:       tb.DishID,
+			QualityLabel: qLabel,
+			JoinerCount:  tb.JoinerCount,
+			MaxSeats:     tb.MaxSeats,
+			SeatsLeft:    sl,
+			RemainStr:    remStr,
+		})
+		openCnt++
+		seatsLeft += sl
+	}
+	return views, openCnt, seatsLeft
 }
 
 // PharmacySearchTarget finds a Main account (even if logged in on phone) via:
@@ -455,7 +602,7 @@ func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTarge
 	}
 	qLow := strings.ToLower(q)
 	var targetUID int64
-	var nick string
+	var nick, unionName string
 	var lastRet int32
 
 	// Step 1: Try 219040 (marryList + unionList) — works for both Name & UID!
@@ -465,6 +612,10 @@ func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTarge
 				if strconv.FormatInt(item.UID, 10) == q || (item.Nick != "" && strings.Contains(strings.ToLower(item.Nick), qLow)) {
 					targetUID = item.UID
 					nick = item.Nick
+					unionName = item.UnionName
+					if serverID == 0 && item.ServerID > 0 {
+						serverID = item.ServerID
+					}
 					break
 				}
 			}
@@ -513,11 +664,14 @@ func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTarge
 				break
 			}
 			if ret == 0 {
-				u, nk := parsePharmSearchOneResp(raw)
+				u, nk, un, srv := parsePharmSearchOneResp(raw)
 				if u > 0 {
 					targetUID = u
 					nick = nk
-					if serverID == 0 {
+					unionName = un
+					if srv > 0 {
+						serverID = srv
+					} else if serverID == 0 {
 						serverID = sv
 					}
 					break
@@ -539,6 +693,7 @@ func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTarge
 	var rank int32
 	var integral int64
 	var openCnt, seatsLeft int
+	var tableViews []PharmTargetTableView
 	var tblRet int32
 	if r3, err := p.phase2RoundTrip(PHARM2_USER_TABLE_CMD, SERVER_PHARM2_USER_TABLE, pharmReqUserTable(aid, targetUID, 1, 20), 4*time.Second); err == nil {
 		tblRet, _ = tylooExtractFieldBytes(r3, 1)
@@ -546,34 +701,33 @@ func (p *Player) PharmacySearchTarget(query string, serverID int64) (*PharmTarge
 			ig, rk, tbs, _ := parsePharmUserTables(r3, nil)
 			integral = ig
 			rank = rk
-			nowSec := time.Now().Unix()
-			for _, tb := range tbs {
-				if sl := tb.SeatsLeft(nowSec); sl > 0 {
-					openCnt++
-					seatsLeft += sl
-				}
-			}
+			tableViews, openCnt, seatsLeft = buildPharmTargetTableViews(tbs, time.Now().Unix())
 		}
 	}
 	info := &PharmTargetInfo{
 		UID:        targetUID,
 		NickName:   nick,
+		UnionName:  unionName,
 		ServerID:   serverID,
 		Query:      q,
 		Rank:       rank,
 		Integral:   integral,
 		OpenTables: openCnt,
 		SeatsLeft:  seatsLeft,
+		Tables:     tableViews,
 		UpdatedAt:  time.Now().In(ictZone).Format("15:04:05"),
 	}
 	lbl := fmt.Sprintf("UID %d", targetUID)
 	if nick != "" {
 		lbl = fmt.Sprintf("%s (UID %d)", nick, targetUID)
 	}
+	if unionName != "" {
+		lbl += " · Bang " + unionName
+	}
 	if tblRet != 0 {
 		return info, fmt.Sprintf("Đã ghi nhận Acc Chính %s (cảnh báo khi đọc bàn: %s)", lbl, pharmErrText(tblRet)), tblRet
 	}
-	return info, fmt.Sprintf("Đã tìm thấy Acc Chính: %s · Hạng #%d · %dđ · %d bàn mở (%d ghế trống)", lbl, rank, integral, openCnt, seatsLeft), 0
+	return info, fmt.Sprintf("Đã tìm thấy Acc Chính: %s · Hạng #%d · %dđ · %d bàn mở (%d slot trống)", lbl, rank, integral, openCnt, seatsLeft), 0
 }
 
 func pharmDecLocalBag(p *Player, spoonID int32) {
@@ -736,17 +890,12 @@ func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []
 				lastFetch = now
 				// Update target card cache live
 				if prev := pharmGetTarget(leaderID); prev != nil && prev.UID == targetUID {
-					oc, sl := 0, 0
-					for _, tb := range tbs {
-						if s := tb.SeatsLeft(now.Unix()); s > 0 {
-							oc++
-							sl += s
-						}
-					}
+					views, oc, sl := buildPharmTargetTableViews(tbs, now.Unix())
 					prev.Integral = ig
 					prev.Rank = rk
 					prev.OpenTables = oc
 					prev.SeatsLeft = sl
+					prev.Tables = views
 					prev.UpdatedAt = now.In(ictZone).Format("15:04:05")
 					pharmSetTarget(leaderID, prev)
 				}
@@ -1023,7 +1172,7 @@ func parsePharmUserTables(raw []byte, seatByDish map[int32]int) (integral int64,
 				if seatByDish != nil && seatByDish[tb.DishID] > 0 {
 					tb.MaxSeats = seatByDish[tb.DishID]
 				} else {
-					tb.MaxSeats = 5
+					tb.MaxSeats, _ = pharmDishInfo(tb.DishID)
 				}
 				tables = append(tables, tb)
 			}
