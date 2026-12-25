@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="theme-color" content="#091219"/>
-<title>TYTD Leveler — Cày Acc Lv 1 → #100081 Mở Sự Kiện (Đa Tài Khoản)</title>
+<title>TYTD Leveler — Cày Acc Lv 1 → Mức 2 (Lv 60 · #100100 Full Bang Cơ Bản)</title>
 <style>
 :root{
   color-scheme:dark;
@@ -104,7 +104,7 @@ textarea.inp{resize:vertical;min-height:62px;font-family:Consolas,monospace;font
 <div class="topbar">
   <div class="brand">
     <h1>🌱 TYTD LEVELER</h1>
-    <small>Cày Lv 1 → NV #100081 (Mở Bang + Toàn Bộ Sự Kiện)</small>
+    <small>Mức 2: Lv 60 + NV #100100 (Full Bang Cơ Bản + Sự Kiện)</small>
   </div>
 
   <div class="act-grid">
@@ -188,15 +188,17 @@ textarea.inp{resize:vertical;min-height:62px;font-family:Consolas,monospace;font
 
     <div class="cfg-row">
       <div>
-        <label>Mục tiêu dừng</label>
-        <small>#100081 = Mở Sự Kiện (Cảnh giới 6 · Cấp 28+)</small>
+        <label>Mục tiêu dừng (NV + Cấp)</label>
+        <small>Mức 2: Lv 60 + #100100 (Treo Thưởng + Tầm Bảo Bang + Tinh Quái)</small>
         <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">
-          <button type="button" class="ico-btn" onclick="setTargetPreset(100073)">Bang (#73)</button>
-          <button type="button" class="ico-btn" style="border-color:var(--mint-line);color:var(--mint)" onclick="setTargetPreset(100081)">Sự kiện (#81)</button>
-          <button type="button" class="ico-btn" onclick="setTargetPreset(100097)">CG7 (#97)</button>
+          <button type="button" class="ico-btn" onclick="setTargetPreset(100081, 0)">Mức 1: SK (#81)</button>
+          <button type="button" class="ico-btn" style="border-color:var(--mint-line);color:var(--mint)" onclick="setTargetPreset(100100, 60)">Mức 2: Full Bang (Lv60 · #100)</button>
         </div>
       </div>
-      <input class="inp" style="width:92px" type="number" id="cfgTarget" value="100081"/>
+      <div style="display:flex;flex-direction:column;gap:4px;width:96px">
+        <input class="inp" type="number" id="cfgTarget" value="100100" title="ID Nhiệm vụ mục tiêu"/>
+        <input class="inp" type="number" id="cfgTargetLv" value="60" min="0" max="200" placeholder="Cấp (0=tắt)" title="Cấp mục tiêu (60 = Mức 2)"/>
+      </div>
     </div>
     <div class="cfg-row">
       <div><label>Xoay vòng mỗi lượt (acc)</label><small>Chạy tuần tự từng đợt (mặc định 10, tối đa 65)</small></div>
@@ -330,7 +332,11 @@ let CFG_DIRTY = false;
 
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function setTargetPreset(val){ document.getElementById('cfgTarget').value = val; CFG_DIRTY = true; }
+function setTargetPreset(taskVal, lvVal){
+  document.getElementById('cfgTarget').value = taskVal;
+  if(typeof lvVal !== 'undefined') document.getElementById('cfgTargetLv').value = lvVal;
+  CFG_DIRTY = true;
+}
 function onSelectUnion(val){ document.getElementById('cfgUnionId').value = val && val !== '0' ? val : ''; CFG_DIRTY = true; }
 function renderUnionDropdown(){
   const sel = document.getElementById('cfgUnionSelect');
@@ -397,7 +403,10 @@ function render(){
   const tb = document.getElementById('accBody');
   tb.innerHTML = gAccs.map((a, idx) => {
     const stCls = 'st-' + (a.status || 'offline');
-    const stTxt = a.status === 'done' ? ('✅ Xong #' + ((a.customCfg && a.customCfg.targetTaskId) || (STATE.global && STATE.global.targetTaskId) || 100081)) :
+    const effTask = (a.customCfg && a.customCfg.targetTaskId) || (STATE.global && STATE.global.targetTaskId) || 100100;
+    const effLv = (a.customCfg && typeof a.customCfg.targetLevel === 'number') ? a.customCfg.targetLevel : ((STATE.global && STATE.global.targetLevel) || 0);
+    const doneLbl = effLv > 0 ? (`✅ Xong Lv${effLv} · #${effTask}`) : (`✅ Xong #${effTask}`);
+    const stTxt = a.status === 'done' ? doneLbl :
                   a.status === 'running' ? '▶ Đang cày' :
                   a.status === 'queued' ? '⏳ Chờ lượt' :
                   a.status === 'error' ? ('❌ ' + (a.lastErr||'Lỗi')) :
@@ -485,8 +494,9 @@ function fillCfgForm(){
     const a = (STATE.accounts||[]).find(x=>x.id===SELECTED_ID);
     if(a && a.customCfg) c = a.customCfg;
   }
-  document.getElementById('cfgTarget').value = c.targetTaskId || 100073;
-  document.getElementById('cfgWorkers').value = c.maxWorkers || 65;
+  document.getElementById('cfgTarget').value = c.targetTaskId || 100100;
+  document.getElementById('cfgTargetLv').value = (typeof c.targetLevel === 'number') ? c.targetLevel : 60;
+  document.getElementById('cfgWorkers').value = c.maxWorkers || 10;
   document.getElementById('cfgLoginDelay').value = c.loginDelaySec || 2;
   document.getElementById('cfgChop').checked = c.autoChop !== false;
   document.getElementById('cfgTree').checked = c.autoTree !== false;
@@ -508,8 +518,9 @@ document.querySelectorAll('.right-pane input,.right-pane select,.right-pane text
 
 async function saveCfg(){
   const cfg = {
-    targetTaskId: parseInt(document.getElementById('cfgTarget').value)||100073,
-    maxWorkers: parseInt(document.getElementById('cfgWorkers').value)||65,
+    targetTaskId: parseInt(document.getElementById('cfgTarget').value)||100100,
+    targetLevel: parseInt(document.getElementById('cfgTargetLv').value)||0,
+    maxWorkers: parseInt(document.getElementById('cfgWorkers').value)||10,
     loginDelaySec: parseInt(document.getElementById('cfgLoginDelay').value)||2,
     autoChop: document.getElementById('cfgChop').checked,
     autoTree: document.getElementById('cfgTree').checked,

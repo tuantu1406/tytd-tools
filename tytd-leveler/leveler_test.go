@@ -88,13 +88,71 @@ func TestLevelerCSVAndGoogleSheetURL(t *testing.T) {
 }
 
 func TestLevelerMainQuestCoverage74(t *testing.T) {
-	for id := 100000; id <= 100097; id++ {
+	for id := 100000; id <= 100162; id++ {
 		if _, ok := lvMainQuestTable[id]; !ok {
 			t.Fatalf("missing main quest #%d in lvMainQuestTable", id)
 		}
 	}
-	if cfg := DefaultLevelerConfig(); cfg.TargetTaskID != 100081 {
-		t.Fatalf("expected default TargetTaskID=100081 (event unlock), got %d", cfg.TargetTaskID)
+	cfg := DefaultLevelerConfig()
+	if cfg.TargetTaskID != 100100 || cfg.TargetLevel != 60 {
+		t.Fatalf("expected Tier 2 default TargetTaskID=100100 TargetLevel=60, got task=%d lv=%d", cfg.TargetTaskID, cfg.TargetLevel)
+	}
+}
+
+func TestLevelerTier2SpiritAndCooldowns(t *testing.T) {
+	mgr := NewLevelerManager("")
+	acc := &LevelerAccount{ID: "t2@710076", Username: "t2", ServerID: 710076}
+	cfg := DefaultLevelerConfig()
+	s := newLvSession(mgr, acc, cfg)
+
+	// 1. SpiritSync (0335): SpiritDataMsg{id=121001, lv=1} + SpiritBattleTeamMsg{teamNo=1, spiritId=[121001]}
+	var sd []byte
+	sd = protowire.AppendTag(sd, 1, protowire.VarintType)
+	sd = protowire.AppendVarint(sd, 121001)
+	sd = protowire.AppendTag(sd, 2, protowire.VarintType)
+	sd = protowire.AppendVarint(sd, 1)
+	var bt []byte
+	bt = protowire.AppendTag(bt, 1, protowire.VarintType)
+	bt = protowire.AppendVarint(bt, 1)
+	bt = protowire.AppendTag(bt, 2, protowire.VarintType)
+	bt = protowire.AppendVarint(bt, 121001)
+	var syncMsg []byte
+	syncMsg = protowire.AppendTag(syncMsg, 1, protowire.BytesType)
+	syncMsg = protowire.AppendBytes(syncMsg, sd)
+	syncMsg = protowire.AppendTag(syncMsg, 2, protowire.BytesType)
+	syncMsg = protowire.AppendBytes(syncMsg, bt)
+	s.handlePush("0335", syncMsg)
+	if s.spirits[121001] != 1 || len(s.spiritBattleIDs) != 1 || s.spiritBattleIDs[0] != 121001 {
+		t.Fatalf("0335 parse failed: spirits=%v battle=%v", s.spirits, s.spiritBattleIDs)
+	}
+
+	// 2. Fragment-to-Spirit unlockable detection (131002 >= 30 -> 121002; 131001 already owned -> skipped)
+	s.bag[131001] = 60
+	s.bag[131002] = 30
+	if got := s.findUnlockableSpiritIDLocked(); got != 121002 {
+		t.Fatalf("findUnlockableSpiritIDLocked=%d want 121002", got)
+	}
+
+	// 3. Tier 2 goal gate requires BOTH Level >= 60 AND Task > 100100
+	s.level = 55
+	if s.isGoalReachedLocked(100150) {
+		t.Fatalf("must not finish Tier 2 at Lv 55 even when tid=100150")
+	}
+	s.level = 60
+	if s.isGoalReachedLocked(100099) {
+		t.Fatalf("must not finish Tier 2 before Spirit quest #100100")
+	}
+	if !s.isGoalReachedLocked(100101) {
+		t.Fatalf("should finish Tier 2 at Lv 60 and tid=100101")
+	}
+
+	// 4. Anti-spam cooldown gate
+	if !s.canAct("spiritDraw") {
+		t.Fatalf("expected spiritDraw ready initially")
+	}
+	s.setCooldown("spiritDraw", 12_000_000_000)
+	if s.canAct("spiritDraw") {
+		t.Fatalf("expected spiritDraw blocked during cooldown")
 	}
 }
 

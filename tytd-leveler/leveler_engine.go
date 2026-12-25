@@ -47,6 +47,10 @@ const (
 	lvCmdPetCatch          = "00005105" // 20741 -> 02e5
 	lvCmdPetLevelUp        = "00005109" // 20745 -> 02e9
 	lvCmdPetEquip          = "0000510b" // 20747 -> 02eb
+	lvCmdSpiritDraw        = "00005156" // 20822 -> 0336 (S_SPIRIT_DRAW)
+	lvCmdSpiritUnlock      = "00005157" // 20823 -> 0337 (S_SPIRIT_UNLOCK)
+	lvCmdSpiritLvUp        = "00005158" // 20824 -> 0338 (S_SPIRIT_LV_UP)
+	lvCmdSpiritBattle      = "0000515a" // 20826 -> 033a (S_SPIRIT_BATTLE)
 	lvCmdHomelandEnter     = "0000523c" // 21052 -> 041c
 	lvCmdHomelandManage    = "0000523d" // 21053 -> 041d
 	lvCmdHomelandBuyWorker = "00005240" // 21056 -> 0420
@@ -58,12 +62,14 @@ const (
 	lvCmdUnionList         = "00005657" // 22103 -> 0837
 	lvCmdUnionJoin         = "00005658" // 22104 -> 0838
 
-	lvTargetTaskID = 100081 // Mở Toàn Bộ Sự Kiện (73+ sự kiện: Hang Rồng, Thiên Ma, Luân Hồi, Tiên Cảnh, Thần Khư...)
+	lvTargetTaskID      = 100100 // Mức 2: Mở Tinh Quái (#100098..#100100) + Toàn Bộ Sự Kiện + Full Bang Cơ Bản
+	lvTargetLevelTier2  = 60     // Lv 60 mở Treo Thưởng Bang (136) + Tầm Bảo Bang (162) + Luân Hồi Điện (45)
 )
 
 // LevelerConfig holds global or per-account leveling options.
 type LevelerConfig struct {
 	TargetTaskID  int    `json:"targetTaskId"`
+	TargetLevel   int    `json:"targetLevel"`   // 0 = chỉ dừng theo NV; 60 = Mức 2 (Full Bang Cơ Bản)
 	DefaultRoleID int32  `json:"defaultRoleId"` // 0=Ngẫu nhiên, 1=Tiểu Trư, 2=Ưng, 3=Ngư
 	AutoChop      bool   `json:"autoChop"`
 	AutoTree      bool   `json:"autoTree"`
@@ -83,6 +89,7 @@ type LevelerConfig struct {
 func DefaultLevelerConfig() LevelerConfig {
 	return LevelerConfig{
 		TargetTaskID:  lvTargetTaskID,
+		TargetLevel:   lvTargetLevelTier2,
 		DefaultRoleID: 0, // Chọn đại (ngẫu nhiên)
 		AutoChop:      true,
 		AutoTree:      true,
@@ -308,9 +315,12 @@ func (m *LevelerManager) load() {
 	}
 	if st.Global.TargetTaskID > 0 {
 		m.global = st.Global
-		// Auto-upgrade legacy #100073 default to #100081 (Mở Sự Kiện).
+		// Auto-upgrade legacy #100073 default to Mức 2 (#100100 + Lv 60).
 		if m.global.TargetTaskID == 100073 {
 			m.global.TargetTaskID = lvTargetTaskID
+			if m.global.TargetLevel == 0 {
+				m.global.TargetLevel = lvTargetLevelTier2
+			}
 		}
 	}
 	if m.global.MaxWorkers <= 0 {
@@ -501,6 +511,12 @@ func (m *LevelerManager) UpdateConfig(scope, accID string, cfg LevelerConfig) {
 	if cfg.TargetTaskID <= 0 {
 		cfg.TargetTaskID = lvTargetTaskID
 	}
+	if cfg.TargetLevel < 0 {
+		cfg.TargetLevel = 0
+	}
+	if cfg.TargetLevel > 200 {
+		cfg.TargetLevel = 200
+	}
 	if cfg.DefaultRoleID < 0 || cfg.DefaultRoleID > 3 {
 		cfg.DefaultRoleID = 0
 	}
@@ -537,12 +553,15 @@ func (m *LevelerManager) effectiveCfgLocked(a *LevelerAccount) LevelerConfig {
 	return cfg
 }
 
-func (m *LevelerManager) schedulePeachRetry(accID string, delay time.Duration) (int, bool) {
+func (m *LevelerManager) schedulePeachRetry(accID string, delay time.Duration, maxRetries int) (int, bool) {
+	if maxRetries <= 0 {
+		maxRetries = 6
+	}
 	m.mu.Lock()
 	if m.peachRetries == nil {
 		m.peachRetries = map[string]int{}
 	}
-	if m.peachRetries[accID] >= 6 {
+	if m.peachRetries[accID] >= maxRetries {
 		n := m.peachRetries[accID]
 		m.mu.Unlock()
 		return n, false
@@ -824,6 +843,71 @@ var lvMainQuestTable = map[int]lvTaskSpec{
 	100095: {2, 5, 0, "Chặt cây 5 lần"},
 	100096: {21, 35, 0, "Đạt cấp 35"},
 	100097: {52, 7, 0, "Độ kiếp đến cảnh giới 7"},
+	100098: {34, 1, 0, "Thu hút Tinh Quái 1 lần"},
+	100099: {69, 1, 0, "Ghép Tinh Quái 1 lần"},
+	100100: {57, 1, 0, "Tăng cấp Tinh Quái 1 lần"},
+	100101: {2, 10, 0, "Chặt cây 10 lần"},
+	100102: {21, 39, 0, "Đạt cấp 39"},
+	100103: {3, 27, 0, "Vượt ải 27"},
+	100104: {71, 10, 0, "Tách 10 trang bị"},
+	100105: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100106: {2, 10, 0, "Chặt cây 10 lần"},
+	100107: {71, 5, 0, "Tách 5 trang bị"},
+	100108: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100109: {3, 28, 0, "Vượt ải 28"},
+	100110: {71, 10, 0, "Tách 10 trang bị"},
+	100111: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100112: {2, 10, 0, "Chặt cây 10 lần"},
+	100113: {71, 5, 0, "Tách 5 trang bị"},
+	100114: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100115: {3, 29, 0, "Vượt ải 29"},
+	100116: {71, 10, 0, "Tách 10 trang bị"},
+	100117: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100118: {2, 10, 0, "Chặt cây 10 lần"},
+	100119: {71, 5, 0, "Tách 5 trang bị"},
+	100120: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100121: {2, 10, 0, "Chặt cây 10 lần"},
+	100122: {52, 8, 0, "Độ kiếp đến cảnh giới 8"},
+	100123: {3, 32, 0, "Vượt ải 32"},
+	100124: {71, 10, 0, "Tách 10 trang bị"},
+	100125: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100126: {2, 10, 0, "Chặt cây 10 lần"},
+	100127: {71, 5, 0, "Tách 5 trang bị"},
+	100128: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100129: {3, 33, 0, "Vượt ải 33"},
+	100130: {71, 10, 0, "Tách 10 trang bị"},
+	100131: {2, 10, 0, "Chặt cây 10 lần"},
+	100132: {21, 47, 0, "Đạt cấp 47"},
+	100133: {3, 35, 0, "Vượt ải 35"},
+	100134: {71, 10, 0, "Tách 10 trang bị"},
+	100135: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100136: {2, 10, 0, "Chặt cây 10 lần"},
+	100137: {71, 5, 0, "Tách 5 trang bị"},
+	100138: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100139: {3, 36, 0, "Vượt ải 36"},
+	100140: {71, 10, 0, "Tách 10 trang bị"},
+	100141: {2, 10, 0, "Chặt cây 10 lần"},
+	100142: {52, 9, 0, "Độ kiếp đến cảnh giới 9"},
+	100143: {3, 38, 0, "Vượt ải 38"},
+	100144: {71, 10, 0, "Tách 10 trang bị"},
+	100145: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100146: {2, 10, 0, "Chặt cây 10 lần"},
+	100147: {71, 5, 0, "Tách 5 trang bị"},
+	100148: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100149: {3, 39, 0, "Vượt ải 39"},
+	100150: {71, 10, 0, "Tách 10 trang bị"},
+	100151: {2, 10, 0, "Chặt cây 10 lần"},
+	100152: {21, 53, 0, "Đạt cấp 53"},
+	100153: {3, 42, 0, "Vượt ải 42"},
+	100154: {71, 10, 0, "Tách 10 trang bị"},
+	100155: {28, 1, 0, "Khiêu chiến Đấu Pháp 1 lần"},
+	100156: {2, 10, 0, "Chặt cây 10 lần"},
+	100157: {71, 5, 0, "Tách 5 trang bị"},
+	100158: {45, 300, 0, "Tách đồ nhận 300 Linh Thạch"},
+	100159: {3, 43, 0, "Vượt ải 43"},
+	100160: {71, 10, 0, "Tách 10 trang bị"},
+	100161: {2, 10, 0, "Chặt cây 10 lần"},
+	100162: {52, 10, 0, "Độ kiếp đến cảnh giới 10"},
 }
 
 func lvTaskLabel(id int) string {
@@ -875,6 +959,12 @@ type lvSession struct {
 	petIDs             []int32
 	relativeID         int32
 	wildBossRepeatUsed int32
+	spirits            map[int32]int32 // spiritId -> lv (unlocked spirits)
+	spiritBattleIDs    []int32
+	spiritFreeAdUsed   int32
+	actionCooldown     map[string]time.Time
+	lastClaimTry       map[int32]time.Time
+	lastFarmPulse      time.Time
 
 	waitMu  sync.Mutex
 	waiters map[string][]chan []byte
@@ -889,15 +979,102 @@ type lvUnDealEq struct {
 func newLvSession(mgr *LevelerManager, acc *LevelerAccount, cfg LevelerConfig) *lvSession {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &lvSession{
-		mgr:     mgr,
-		acc:     acc,
-		cfg:     cfg,
-		ctx:     ctx,
-		cancel:  cancel,
-		running: true,
-		bag:     map[int32]int64{},
-		tasks:   map[int32]*lvTaskState{},
-		waiters: map[string][]chan []byte{},
+		mgr:            mgr,
+		acc:            acc,
+		cfg:            cfg,
+		ctx:            ctx,
+		cancel:         cancel,
+		running:        true,
+		bag:            map[int32]int64{},
+		tasks:          map[int32]*lvTaskState{},
+		spirits:        map[int32]int32{},
+		actionCooldown: map[string]time.Time{},
+		lastClaimTry:   map[int32]time.Time{},
+		lastFarmPulse:  time.Now(),
+		waiters:        map[string][]chan []byte{},
+	}
+}
+
+func (s *lvSession) canAct(key string) bool {
+	s.mu.Lock()
+	until := s.actionCooldown[key]
+	s.mu.Unlock()
+	return until.IsZero() || time.Now().After(until)
+}
+
+func (s *lvSession) setCooldown(key string, d time.Duration) {
+	s.mu.Lock()
+	if s.actionCooldown == nil {
+		s.actionCooldown = map[string]time.Time{}
+	}
+	s.actionCooldown[key] = time.Now().Add(d)
+	s.mu.Unlock()
+}
+
+func (s *lvSession) clearCooldown(key string) {
+	s.mu.Lock()
+	delete(s.actionCooldown, key)
+	s.mu.Unlock()
+}
+
+// isGoalReachedLocked returns true when both TargetTaskID and TargetLevel
+// (if configured > 0) are satisfied. Caller must hold s.mu.
+func (s *lvSession) isGoalReachedLocked(tid int) bool {
+	targetTask := s.cfg.TargetTaskID
+	if targetTask <= 0 {
+		targetTask = lvTargetTaskID
+	}
+	targetLv := s.cfg.TargetLevel
+	if targetLv > 0 && int(s.level) < targetLv {
+		return false
+	}
+	if tid > targetTask {
+		return true
+	}
+	if tid == 0 && s.unionID > 0 {
+		if targetLv > 0 {
+			return int(s.level) >= targetLv
+		}
+		if targetTask <= 100073 {
+			return s.level >= 22
+		}
+		if targetTask <= 100081 {
+			return s.level >= 28 && s.realmsID >= 6
+		}
+		return s.level >= 35 && s.realmsID >= 7
+	}
+	return false
+}
+
+// realmCapLevel returns the level cap where player MUST break through (Độ Kiếp)
+// before they can level up further. Verified from GameTaskDB 150001..150028.
+func realmCapLevel(realmsID int32) int32 {
+	switch realmsID {
+	case 1:
+		return 5
+	case 2:
+		return 10
+	case 3:
+		return 15
+	case 4:
+		return 22
+	case 5:
+		return 29
+	case 6:
+		return 35
+	case 7:
+		return 42
+	case 8:
+		return 49
+	case 9:
+		return 55
+	case 10:
+		return 69
+	default:
+		if realmsID > 0 && realmsID%5 == 0 {
+			return realmsID
+		}
+		return 0
 	}
 }
 
@@ -1090,7 +1267,11 @@ func (s *lvSession) Run() {
 	}
 
 	s.syncToAccount("running", "")
-	s.logf("Online (UID %d) — bắt đầu cày tới NV #%d", s.uid, s.cfg.TargetTaskID)
+	if s.cfg.TargetLevel > 0 {
+		s.logf("Online (UID %d) — bắt đầu cày tới Lv %d & NV #%d", s.uid, s.cfg.TargetLevel, s.cfg.TargetTaskID)
+	} else {
+		s.logf("Online (UID %d) — bắt đầu cày tới NV #%d", s.uid, s.cfg.TargetTaskID)
+	}
 
 	// Step 1: Mail + GiftCodes + collect any pending Homeland rewards (one-time on start)
 	if s.cfg.AutoMailGift {
@@ -1148,24 +1329,39 @@ func (s *lvSession) Run() {
 			return
 		}
 
-		doneFallback := false
-		if tid == 0 && s.unionID > 0 {
-			if s.cfg.TargetTaskID <= 100073 {
-				doneFallback = s.level >= 22
-			} else if s.cfg.TargetTaskID <= 100081 {
-				doneFallback = s.level >= 28 && s.realmsID >= 6
-			} else {
-				doneFallback = s.level >= 35 && s.realmsID >= 7
-			}
+		s.mu.Lock()
+		goalReached := s.isGoalReachedLocked(tid)
+		needFarmPulse := s.cfg.AutoSideTasks && tid >= 100048 && time.Since(s.lastFarmPulse) >= 10*time.Minute
+		if needFarmPulse {
+			s.lastFarmPulse = time.Now()
 		}
-		if tid > s.cfg.TargetTaskID || doneFallback {
+		s.mu.Unlock()
+		if goalReached {
 			if s.cfg.AutoJoinUnion && s.unionID == 0 {
 				s.doJoinUnion()
 			}
 			s.mgr.clearPeachRetry(s.acc.ID)
 			s.syncToAccount("done", "")
-			s.logf("✅ Đã xong NV #%d (mở khóa mục tiêu) — nhường lượt cho acc tiếp theo!", s.cfg.TargetTaskID)
+			if s.cfg.TargetLevel > 0 {
+				s.logf("✅ Đã xong mục tiêu Lv %d & NV #%d (hiện Lv %d) — nhường lượt cho acc tiếp theo!", s.cfg.TargetLevel, s.cfg.TargetTaskID, curLv)
+			} else {
+				s.logf("✅ Đã xong NV #%d (mở khóa mục tiêu) — nhường lượt cho acc tiếp theo!", s.cfg.TargetTaskID)
+			}
 			return
+		}
+		if needFarmPulse {
+			if s.cfg.AutoMailGift {
+				_, _ = s.call(lvCmdMailGetAll, "022b", nil, 3*time.Second)
+			}
+			_, _ = s.call(lvCmdHomelandReward, "0429", nil, 3*time.Second)
+			_ = s.doHomelandTask(67)
+		}
+
+		maxPeachRetries := 6
+		retryDelay := 6 * time.Minute
+		if s.cfg.TargetLevel >= 50 {
+			maxPeachRetries = 24
+			retryDelay = 8 * time.Minute
 		}
 
 		// Proactive Peach/LinhThach protection at Lv 15 (#100054):
@@ -1189,9 +1385,9 @@ func (s *lvSession) Run() {
 				peaches = s.bag[100004]
 				s.mu.Unlock()
 				if lthach < 12000 && peaches <= 10 && lthach+peaches*40 < 12000 {
-					if attempt, ok := s.mgr.schedulePeachRetry(s.acc.ID, 6*time.Minute); ok {
-						msg := fmt.Sprintf("Giữ %d Đào chờ Phúc Địa (LinhThạch %d/12000 · lần %d/6)", peaches, lthach, attempt)
-						s.logf("🛡️ %s — nhường slot, tự chạy lại sau 6 phút!", msg)
+					if attempt, ok := s.mgr.schedulePeachRetry(s.acc.ID, retryDelay, maxPeachRetries); ok {
+						msg := fmt.Sprintf("Giữ %d Đào chờ Phúc Địa (LinhThạch %d/12000 · lần %d/%d)", peaches, lthach, attempt, maxPeachRetries)
+						s.logf("🛡️ %s — nhường slot, tự chạy lại sau %v!", msg, retryDelay)
 						s.syncToAccount("queued", msg)
 						return
 					}
@@ -1245,9 +1441,9 @@ func (s *lvSession) Run() {
 						s.mu.Lock()
 						lthach := s.bag[100003]
 						s.mu.Unlock()
-						if attempt, ok := s.mgr.schedulePeachRetry(s.acc.ID, 6*time.Minute); ok {
-							msg := fmt.Sprintf("Chờ Phúc Địa (lần %d/4 · LinhThạch=%d)", attempt, lthach)
-							s.logf("⏳ Hết Tiên Đào tại NV #%d (Lv %d, LinhThạch=%d) — đã phái Tiểu Yêu Phúc Địa, tự chạy lại sau 6 phút (lần %d/4)!", tid, curLv, lthach, attempt)
+						if attempt, ok := s.mgr.schedulePeachRetry(s.acc.ID, retryDelay, maxPeachRetries); ok {
+							msg := fmt.Sprintf("Chờ Phúc Địa (lần %d/%d · LinhThạch=%d)", attempt, maxPeachRetries, lthach)
+							s.logf("⏳ Hết Tiên Đào tại NV #%d (Lv %d, LinhThạch=%d) — đã phái Tiểu Yêu Phúc Địa, tự chạy lại sau %v (lần %d/%d)!", tid, curLv, lthach, retryDelay, attempt, maxPeachRetries)
 							s.syncToAccount("queued", msg)
 							return
 						}
@@ -1427,6 +1623,14 @@ func (s *lvSession) handlePush(cmdHex string, body []byte) {
 		s.parsePetSync(body)
 	case "028b": // DestinyDataSync (20651)
 		s.parseDestinySync(body)
+	case "0335": // S_SPIRIT_SYNC_DATA (20821)
+		s.parseSpiritSync(body)
+	case "0336": // SpiritDrawResp (20822) -> f3=SpiritPlayerDataMsg
+		s.parseSpiritDrawResp(body)
+	case "0337", "0338": // SpiritUnlockResp (20823) / SpiritLvUpResp (20824) -> f2=SpiritDataMsg
+		s.parseSpiritSingleResp(body)
+	case "033a": // SpiritBattleResp (20826) -> f2=SpiritBattleTeamMsg
+		s.parseSpiritBattleResp(body)
 	case SERVER_GIFT_CMD, SERVER_GIFT_CLAN_CMD: // Lì xì / Quà Tiên Ngọc
 		s.handleRecvGift(cmdHex, body)
 	}
@@ -1890,6 +2094,9 @@ func (s *lvSession) parseTaskList(b []byte) {
 				}
 			}
 			if ts.ID > 0 {
+				if prev := s.tasks[ts.ID]; prev == nil || prev.Value != ts.Value || prev.State != ts.State {
+					delete(s.lastClaimTry, ts.ID)
+				}
 				s.tasks[ts.ID] = &ts
 			}
 			continue
@@ -2175,6 +2382,9 @@ func (s *lvSession) claimReadyTasks() int {
 		if t.State != 0 {
 			continue
 		}
+		if lastTry := s.lastClaimTry[id]; !lastTry.IsZero() && time.Since(lastTry) < 3*time.Second {
+			continue
+		}
 		if id == curMain {
 			ids = append(ids, id)
 			continue
@@ -2204,9 +2414,17 @@ func (s *lvSession) claimReadyTasks() int {
 			if t := s.tasks[id]; t != nil {
 				t.State = 1
 			}
+			delete(s.lastClaimTry, id)
 			s.mu.Unlock()
 			claimed++
 			s.logf("✅ Nhận thưởng NV %s", lvTaskLabel(int(id)))
+		} else {
+			s.mu.Lock()
+			if s.lastClaimTry == nil {
+				s.lastClaimTry = map[int32]time.Time{}
+			}
+			s.lastClaimTry[id] = time.Now()
+			s.mu.Unlock()
 		}
 		time.Sleep(150 * time.Millisecond)
 	}
@@ -2342,7 +2560,7 @@ func (s *lvSession) isDreamUpgradingLocked() bool {
 }
 
 func (s *lvSession) doTreeUpgrade() bool {
-	if !s.cfg.AutoTree {
+	if !s.cfg.AutoTree || !s.canAct("treeUpgrade") {
 		return false
 	}
 	// Always try starting tree upgrade FIRST (00cd):
@@ -2374,15 +2592,18 @@ func (s *lvSession) doTreeUpgrade() bool {
 			}
 		}
 	}
+	// Anti-spam: wait 25s before retrying tree upgrade / speedup if nothing changed
+	s.setCooldown("treeUpgrade", 25*time.Second)
 	return false
 }
 
 func (s *lvSession) doStageChallenge() bool {
-	if !s.cfg.AutoStage {
+	if !s.cfg.AutoStage || !s.canAct("stage") {
 		return false
 	}
 	resp, err := s.call(lvCmdStageChallenge, "0192", nil, 5*time.Second)
 	if err != nil {
+		s.setCooldown("stage", 15*time.Second)
 		return false
 	}
 	// Check challengeSuccess (field 3)
@@ -2395,7 +2616,10 @@ func (s *lvSession) doStageChallenge() bool {
 		b = b[n:]
 		if num == 3 && typ == protowire.VarintType {
 			v, _ := protowire.ConsumeVarint(b)
-			return v == 1
+			if v == 1 {
+				return true
+			}
+			break
 		}
 		m := protowire.ConsumeFieldValue(num, typ, b)
 		if m < 0 {
@@ -2403,16 +2627,23 @@ func (s *lvSession) doStageChallenge() bool {
 		}
 		b = b[m:]
 	}
+	// Lost stage -> chop & upgrade gear for 20s before challenging again
+	s.setCooldown("stage", 20*time.Second)
 	return false
 }
 
 func (s *lvSession) doRealmUp() bool {
+	if !s.canAct("realmUp") {
+		return false
+	}
 	resp, err := s.call(lvCmdRealmUp, "00cc", nil, 5*time.Second)
 	if err != nil {
+		s.setCooldown("realmUp", 12*time.Second)
 		return false
 	}
 	ret := parseSimpleRet(resp)
 	if ret != 0 {
+		s.setCooldown("realmUp", 12*time.Second)
 		s.mu.Lock()
 		s.realmFails++
 		n, exp, rid := s.realmFails, s.realmExp, s.realmsID
@@ -2425,7 +2656,7 @@ func (s *lvSession) doRealmUp() bool {
 		}
 		s.mu.Unlock()
 		sort.Strings(pending150)
-		if n%20 == 1 {
+		if n%5 == 1 {
 			if len(pending150) > 0 {
 				s.logf("Độ Kiếp chưa được: ret=%d (cảnh giới %d, EXP=%s, TiênThụ=%d end=%d LinhThạch=%d TịnhBình=%d, NV phụ: %s)", ret, rid, exp, dlv, dend, lthach, tbinh, strings.Join(pending150, ", "))
 			} else {
@@ -2434,12 +2665,13 @@ func (s *lvSession) doRealmUp() bool {
 		}
 		return false
 	}
+	s.clearCooldown("realmUp")
 	s.logf("⚡ Độ Kiếp thành công! (Cảnh giới → %d)", s.realmsID)
 	return true
 }
 
 func (s *lvSession) doRankBattle() bool {
-	if !s.cfg.AutoSideTasks {
+	if !s.cfg.AutoSideTasks || !s.canAct("rankBattle") {
 		return false
 	}
 	_, _ = s.call(lvCmdRankBattleList, "019a", nil, 4*time.Second)
@@ -2447,11 +2679,16 @@ func (s *lvSession) doRankBattle() bool {
 	req = protowire.AppendTag(req, 1, protowire.VarintType)
 	req = protowire.AppendVarint(req, 0) // index 0 (weakest / top slot)
 	resp, err := s.call(lvCmdRankBattleFight, "019c", req, 5*time.Second)
-	return err == nil && parseSimpleRet(resp) == 0
+	if err == nil && parseSimpleRet(resp) == 0 {
+		s.setCooldown("rankBattle", 3*time.Second)
+		return true
+	}
+	s.setCooldown("rankBattle", 30*time.Second)
+	return false
 }
 
 func (s *lvSession) doCloudUpgrade() bool {
-	if !s.cfg.AutoSideTasks {
+	if !s.cfg.AutoSideTasks || !s.canAct("cloud") {
 		return false
 	}
 	var req []byte
@@ -2459,7 +2696,11 @@ func (s *lvSession) doCloudUpgrade() bool {
 	req = protowire.AppendVarint(req, 1) // quick=true
 	r1, e1 := s.call(lvCmdCloudLvUp, "02c9", req, 4*time.Second)
 	r2, e2 := s.call(lvCmdCloudStageUp, "02ca", nil, 4*time.Second)
-	return (e1 == nil && parseSimpleRet(r1) == 0) || (e2 == nil && parseSimpleRet(r2) == 0)
+	if (e1 == nil && parseSimpleRet(r1) == 0) || (e2 == nil && parseSimpleRet(r2) == 0) {
+		return true
+	}
+	s.setCooldown("cloud", 20*time.Second)
+	return false
 }
 
 func (s *lvSession) doHomelandTask(cType int) bool {
@@ -2496,6 +2737,9 @@ func (s *lvSession) doHomelandTask(cType int) bool {
 		}
 		return dispatched > 0
 	case 63: // Explore & gather another player's homeland (#100050), 0-based offset 0..5
+		if !s.canAct("homeland63") {
+			return false
+		}
 		manageResp, _ := s.call(lvCmdHomelandManage, "041d", nil, 3*time.Second)
 		var ownInit []byte
 		ownInit = protowire.AppendTag(ownInit, 1, protowire.VarintType)
@@ -2586,6 +2830,7 @@ func (s *lvSession) doHomelandTask(cType int) bool {
 				return true
 			}
 		}
+		s.setCooldown("homeland63", 60*time.Second)
 		s.logf("Phúc Địa #100050 chưa phái được: targets=%v lastRet=%d busy=%d recalled=%v (0422 ret=%d len=%d, 0423 ret=%d len=%d)", lastTargets, lastRet, busyCount, recalled, expRet, expLen, refRet, refLen)
 		return false
 	}
@@ -2663,9 +2908,10 @@ func parseFirstExplorePlayerID(b []byte) int64 {
 }
 
 func (s *lvSession) doWildBoss() bool {
-	if !s.cfg.AutoSideTasks {
+	if !s.cfg.AutoSideTasks || !s.canAct("wildBoss") {
 		return false
 	}
+	s.setCooldown("wildBoss", 90*time.Second)
 	wins := 0
 	var lastChallengeRet int32
 	for i := 0; i < 25; i++ {
@@ -2906,7 +3152,7 @@ func (s *lvSession) doPetTask(cType int) bool {
 }
 
 func (s *lvSession) doJoinUnion() bool {
-	if !s.cfg.AutoJoinUnion {
+	if !s.cfg.AutoJoinUnion || !s.canAct("joinUnion") {
 		return false
 	}
 	targetID := s.cfg.TargetUnionID
@@ -2937,6 +3183,7 @@ func (s *lvSession) doJoinUnion() bool {
 	if err == nil {
 		ret := parseSimpleRet(resp)
 		if ret != 0 {
+			s.setCooldown("joinUnion", 60*time.Second)
 			s.logf("Xin vào Bang #%d thất bại: ret=%d", targetID, ret)
 			return false
 		}
@@ -3079,9 +3326,437 @@ func parseFirstUnionID(b []byte) int64 {
 	return 0
 }
 
+// ─── Tinh Quái (Spirit) Parsers & Handlers (#100098..#100100) ────────────────
+
+func (s *lvSession) parseSpiritSync(b []byte) {
+	// SpiritPlayerDataMsg: f1=repeated SpiritDataMsg, f2=repeated SpiritBattleTeamMsg, f8=SpiritFreeAdData{f1=freeTimes}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.spirits == nil {
+		s.spirits = map[int32]int32{}
+	}
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return
+		}
+		b = b[n:]
+		switch {
+		case num == 1 && typ == protowire.BytesType:
+			raw, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+			if id, lv := parseSpiritDataMsg(raw); id > 0 {
+				s.spirits[id] = lv
+			}
+		case num == 2 && typ == protowire.BytesType:
+			raw, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+			if teamNo, ids := parseSpiritBattleTeamMsg(raw); teamNo == 1 || len(s.spiritBattleIDs) == 0 {
+				s.spiritBattleIDs = ids
+			}
+		case num == 8 && typ == protowire.BytesType:
+			raw, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+			for len(raw) > 0 {
+				fn, ft, k := protowire.ConsumeTag(raw)
+				if k < 0 {
+					break
+				}
+				raw = raw[k:]
+				if fn == 1 && ft == protowire.VarintType {
+					v, fm := protowire.ConsumeVarint(raw)
+					if fm < 0 {
+						break
+					}
+					s.spiritFreeAdUsed = int32(v)
+					raw = raw[fm:]
+				} else {
+					fm := protowire.ConsumeFieldValue(fn, ft, raw)
+					if fm < 0 {
+						break
+					}
+					raw = raw[fm:]
+				}
+			}
+		default:
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+		}
+	}
+}
+
+func (s *lvSession) parseSpiritDrawResp(b []byte) {
+	// SpiritDrawResp: f1=ret, f2=repeated SpiritDrawResult, f3=SpiritPlayerDataMsg
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return
+		}
+		b = b[n:]
+		if num == 3 && typ == protowire.BytesType {
+			raw, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			s.parseSpiritSync(raw)
+			return
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b)
+		if m < 0 {
+			return
+		}
+		b = b[m:]
+	}
+}
+
+func (s *lvSession) parseSpiritSingleResp(b []byte) {
+	// SpiritUnlockResp / SpiritLvUpResp: f1=ret, f2=SpiritDataMsg
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return
+		}
+		b = b[n:]
+		if num == 2 && typ == protowire.BytesType {
+			raw, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			if id, lv := parseSpiritDataMsg(raw); id > 0 {
+				s.mu.Lock()
+				if s.spirits == nil {
+					s.spirits = map[int32]int32{}
+				}
+				s.spirits[id] = lv
+				s.mu.Unlock()
+			}
+			return
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b)
+		if m < 0 {
+			return
+		}
+		b = b[m:]
+	}
+}
+
+func (s *lvSession) parseSpiritBattleResp(b []byte) {
+	// SpiritBattleResp: f1=ret, f2=SpiritBattleTeamMsg
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return
+		}
+		b = b[n:]
+		if num == 2 && typ == protowire.BytesType {
+			raw, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			if _, ids := parseSpiritBattleTeamMsg(raw); len(ids) > 0 {
+				s.mu.Lock()
+				s.spiritBattleIDs = ids
+				s.mu.Unlock()
+			}
+			return
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b)
+		if m < 0 {
+			return
+		}
+		b = b[m:]
+	}
+}
+
+func parseSpiritDataMsg(b []byte) (spiritID, lv int32) {
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return
+		}
+		b = b[n:]
+		switch {
+		case num == 1 && typ == protowire.VarintType:
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return
+			}
+			spiritID = int32(v)
+			b = b[m:]
+		case num == 2 && typ == protowire.VarintType:
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return
+			}
+			lv = int32(v)
+			b = b[m:]
+		default:
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+		}
+	}
+	return
+}
+
+func parseSpiritBattleTeamMsg(b []byte) (teamNo int32, ids []int32) {
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return
+		}
+		b = b[n:]
+		switch {
+		case num == 1 && typ == protowire.VarintType:
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return
+			}
+			teamNo = int32(v)
+			b = b[m:]
+		case num == 2 && typ == protowire.VarintType:
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return
+			}
+			if v > 0 {
+				ids = append(ids, int32(v))
+			}
+			b = b[m:]
+		case num == 2 && typ == protowire.BytesType:
+			packed, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+			for len(packed) > 0 {
+				v, pm := protowire.ConsumeVarint(packed)
+				if pm < 0 {
+					break
+				}
+				if v > 0 {
+					ids = append(ids, int32(v))
+				}
+				packed = packed[pm:]
+			}
+		default:
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				return
+			}
+			b = b[m:]
+		}
+	}
+	return
+}
+
+func buildSpiritDrawReq(drawTimes int32, isAd bool) []byte {
+	var req []byte
+	req = protowire.AppendTag(req, 1, protowire.VarintType)
+	req = protowire.AppendVarint(req, uint64(drawTimes))
+	req = protowire.AppendTag(req, 2, protowire.VarintType)
+	if isAd {
+		req = protowire.AppendVarint(req, 1)
+	} else {
+		req = protowire.AppendVarint(req, 0)
+	}
+	req = protowire.AppendTag(req, 3, protowire.VarintType)
+	req = protowire.AppendVarint(req, 0)
+	return req
+}
+
+func buildSpiritIDReq(spiritID int32) []byte {
+	var req []byte
+	req = protowire.AppendTag(req, 1, protowire.VarintType)
+	req = protowire.AppendVarint(req, uint64(spiritID))
+	return req
+}
+
+func buildSpiritBattleReq(ids []int32) []byte {
+	var req []byte
+	for _, id := range ids {
+		if id > 0 {
+			req = protowire.AppendTag(req, 1, protowire.VarintType)
+			req = protowire.AppendVarint(req, uint64(id))
+		}
+	}
+	return req
+}
+
+// doSpiritDraw handles #100098 (CType=34): Thu hút Tinh Quái 1 lần.
+// Enforces a 12s anti-spam cooldown (server enforces 10s CD on free ad draws).
+func (s *lvSession) doSpiritDraw() bool {
+	if !s.cfg.AutoSideTasks || !s.canAct("spiritDraw") {
+		return false
+	}
+	s.setCooldown("spiritDraw", 12*time.Second)
+	// Try free ad draw first (2/day, 10s CD), then normal ticket draw (1x).
+	for _, isAd := range []bool{true, false} {
+		resp, err := s.call(lvCmdSpiritDraw, "0336", buildSpiritDrawReq(1, isAd), 5*time.Second)
+		if err == nil && parseSimpleRet(resp) == 0 {
+			s.logf("✨ Thu hút Tinh Quái thành công (isAd=%v)", isAd)
+			return true
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	s.setCooldown("spiritDraw", 30*time.Second)
+	return false
+}
+
+// findUnlockableSpiritIDLocked scans bag for any Tinh Quái fragment (13xxxx >= 30)
+// whose SpiritID (propID - 10000 = 12xxxx) is not yet unlocked.
+func (s *lvSession) findUnlockableSpiritIDLocked() int32 {
+	var cands []int32
+	for propID, cnt := range s.bag {
+		if propID >= 131000 && propID <= 139999 && cnt >= 30 {
+			spID := propID - 10000
+			if _, owned := s.spirits[spID]; !owned {
+				cands = append(cands, spID)
+			}
+		}
+	}
+	if len(cands) == 0 {
+		return 0
+	}
+	sort.Slice(cands, func(i, j int) bool { return cands[i] < cands[j] })
+	return cands[0]
+}
+
+// doSpiritUnlock handles #100099 (CType=69): Ghép / Mở khóa Tinh Quái 1 lần.
+func (s *lvSession) doSpiritUnlock() bool {
+	if !s.cfg.AutoSideTasks || !s.canAct("spiritUnlock") {
+		return false
+	}
+	s.mu.Lock()
+	spID := s.findUnlockableSpiritIDLocked()
+	s.mu.Unlock()
+	if spID == 0 {
+		// Need fragments first -> try drawing Tinh Quái once (cooldown-guarded)
+		if s.doSpiritDraw() {
+			return true
+		}
+		s.setCooldown("spiritUnlock", 15*time.Second)
+		return false
+	}
+	resp, err := s.call(lvCmdSpiritUnlock, "0337", buildSpiritIDReq(spID), 5*time.Second)
+	if err == nil && parseSimpleRet(resp) == 0 {
+		s.logf("✨ Ghép mở khóa Tinh Quái #%d thành công!", spID)
+		s.doSpiritEquipBest()
+		return true
+	}
+	s.setCooldown("spiritUnlock", 15*time.Second)
+	return false
+}
+
+// doSpiritLvUp handles #100100 (CType=57): Tăng cấp Tinh Quái 1 lần.
+func (s *lvSession) doSpiritLvUp() bool {
+	if !s.cfg.AutoSideTasks || !s.canAct("spiritLvUp") {
+		return false
+	}
+	s.mu.Lock()
+	type cand struct {
+		id  int32
+		lv  int32
+		has bool
+	}
+	var list []cand
+	for id, lv := range s.spirits {
+		list = append(list, cand{id: id, lv: lv, has: s.bag[id+10000] > 0})
+	}
+	s.mu.Unlock()
+	if len(list) == 0 {
+		if s.doSpiritUnlock() {
+			return true
+		}
+		s.setCooldown("spiritLvUp", 15*time.Second)
+		return false
+	}
+	// Prefer unlocked spirit with fragments in bag, then lowest level
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].has != list[j].has {
+			return list[i].has
+		}
+		if list[i].lv != list[j].lv {
+			return list[i].lv < list[j].lv
+		}
+		return list[i].id < list[j].id
+	})
+	for _, c := range list {
+		resp, err := s.call(lvCmdSpiritLvUp, "0338", buildSpiritIDReq(c.id), 5*time.Second)
+		if err == nil && parseSimpleRet(resp) == 0 {
+			s.logf("✨ Tăng cấp Tinh Quái #%d thành công!", c.id)
+			s.doSpiritEquipBest()
+			return true
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	// If no owned spirit had enough fragments/stones to level up, try drawing once
+	if s.doSpiritDraw() {
+		return true
+	}
+	s.setCooldown("spiritLvUp", 20*time.Second)
+	return false
+}
+
+// doSpiritEquipBest equips up to 3 unlocked spirits (highest quality/id first) to boost CP for Realms 7..10.
+func (s *lvSession) doSpiritEquipBest() {
+	if !s.canAct("spiritEquip") {
+		return
+	}
+	s.mu.Lock()
+	if len(s.spirits) == 0 || len(s.spiritBattleIDs) >= 3 || len(s.spiritBattleIDs) >= len(s.spirits) {
+		s.mu.Unlock()
+		return
+	}
+	var all []int32
+	for id := range s.spirits {
+		all = append(all, id)
+	}
+	s.mu.Unlock()
+	sort.Slice(all, func(i, j int) bool { return all[i] > all[j] })
+	if len(all) > 3 {
+		all = all[:3]
+	}
+	s.setCooldown("spiritEquip", 60*time.Second)
+	if resp, err := s.call(lvCmdSpiritBattle, "033a", buildSpiritBattleReq(all), 4*time.Second); err == nil && parseSimpleRet(resp) == 0 {
+		s.logf("✨ Đã ra trận %d Tinh Quái %v tăng lực chiến!", len(all), all)
+	}
+}
+
 func (s *lvSession) stepForTask(tid int) bool {
+	// Proactively equip any unlocked spirit once to help pass Realms 7..10
+	s.doSpiritEquipBest()
+
+	// If main quest has passed #100162 (e.g. #100163 Trấn Yêu Tháp / #100164 Huyết Mạch)
+	// while still leveling toward TargetLevel (e.g. Lv 60), DO NOT touch unsupported tasks —
+	// cleanly level up by chopping, upgrading tree, breaking through Realms, and clearing stages!
 	sp, ok := lvMainQuestTable[tid]
 	if !ok {
+		if capLv := realmCapLevel(s.realmsID); capLv > 0 && s.level >= capLv {
+			if s.doRealmUp() {
+				return true
+			}
+			if s.doTreeUpgrade() {
+				return true
+			}
+			if s.doStageChallenge() {
+				return true
+			}
+		}
 		return s.doChopOnce()
 	}
 	switch sp.CType {
@@ -3090,8 +3765,8 @@ func (s *lvSession) stepForTask(tid int) bool {
 		if sp.CType == 70 && sp.Param1 >= 5 && s.dreamLv < 5 {
 			_ = s.doTreeUpgrade()
 		}
-		// Khi đạt mốc tầng 5/10/15/20... (cần Độ Kiếp mới lên cấp tiếp), tự thử Độ Kiếp trước khi chặt!
-		if sp.CType == 21 && s.realmsID > 0 && s.realmsID%5 == 0 {
+		// Khi chạm ngưỡng cấp của Cảnh Giới hiện tại (5/10/15/22/29/35/42/49/55...), tự Độ Kiếp trước khi chặt!
+		if capLv := realmCapLevel(s.realmsID); capLv > 0 && s.level >= capLv {
 			if s.doRealmUp() {
 				return true
 			}
@@ -3106,7 +3781,7 @@ func (s *lvSession) stepForTask(tid int) bool {
 		if s.doStageChallenge() {
 			return true
 		}
-		// Thua ải -> chặt cây nâng lực chiến rồi thử lại
+		// Thua ải -> chặt cây nâng lực chiến rồi thử lại (chờ cooldown 20s của stage)
 		return s.doChopOnce()
 	case 52: // Độ Kiếp Cảnh Giới (cần claim xong 3 NV cảnh giới 150xxx: Cấp / Ải / Tiên Thụ hoặc Chặt cây)
 		if s.doRealmUp() {
@@ -3120,9 +3795,15 @@ func (s *lvSession) stepForTask(tid int) bool {
 		}
 		return s.doChopOnce()
 	case 28: // Đấu Pháp
-		return s.doRankBattle()
+		if s.doRankBattle() {
+			return true
+		}
+		return s.doChopOnce()
 	case 30: // Vật Cưỡi
-		return s.doCloudUpgrade()
+		if s.doCloudUpgrade() {
+			return true
+		}
+		return s.doChopOnce()
 	case 67, 24, 63: // Phúc Địa
 		return s.doHomelandTask(sp.CType)
 	case 27: // Khiêu Chiến Yêu Vương
@@ -3135,6 +3816,12 @@ func (s *lvSession) stepForTask(tid int) bool {
 		return s.doInvade()
 	case 36, 53, 54: // Linh Thú
 		return s.doPetTask(sp.CType)
+	case 34: // Thu hút Tinh Quái (#100098)
+		return s.doSpiritDraw()
+	case 69: // Ghép mở khóa Tinh Quái (#100099)
+		return s.doSpiritUnlock()
+	case 57: // Tăng cấp Tinh Quái (#100100)
+		return s.doSpiritLvUp()
 	case 68: // Xin vào Bang (#100073)
 		return s.doJoinUnion()
 	default:
