@@ -2161,35 +2161,55 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 	}
 	var rows []row
 	onN := 0
+	hiddenN := 0
 	var tot300, tot150, tot50, totPts int
 	for _, a := range accs {
-		var snap PharmacySnapshot
-		online := false
+		var pl *Player
 		if id, err := strconv.ParseInt(a.ID, 10, 64); err == nil {
 			if v, ok := t.session.Load(id); ok {
-				if pl, ok := v.(*Player); ok && pl.Running {
-					online = true
-					onN++
-					snap = pl.PharmacySnapshotOf()
-					tot300 += snap.Spoon300
-					tot150 += snap.Spoon150
-					tot50 += snap.Spoon50
-					totPts += snap.TotalTicketPoints()
+				if p, ok := v.(*Player); ok && p.Running {
+					pl = p
 				}
 			}
 		}
+		if pl == nil {
+			hiddenN++
+			continue
+		}
+		onN++
+		snap := pl.PharmacySnapshotOf()
+		aid := snap.ActivityID
+		if aid == 0 {
+			aid, _ = pl.activeIDForType(pharmacyActivityType)
+		}
+		// Only display accounts that are online AND qualified:
+		// must have event 190 active, and if already synced, must have JoinedRound2 == true.
+		if aid <= 0 || (snap.Synced && !snap.JoinedRound2) {
+			hiddenN++
+			continue
+		}
+		tot300 += snap.Spoon300
+		tot150 += snap.Spoon150
+		tot50 += snap.Spoon50
+		totPts += snap.TotalTicketPoints()
 		role := cfg.Roles[a.ID]
 		if role.Weight < 1 {
 			role.Weight = 1
 		}
-		rows = append(rows, row{U: a, Online: online, Role: role, Snap: snap})
+		rows = append(rows, row{U: a, Online: true, Role: role, Snap: snap})
 	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		if rows[i].Snap.JoinedRound2 != rows[j].Snap.JoinedRound2 {
+			return rows[i].Snap.JoinedRound2
+		}
+		return rows[i].Snap.TotalTicketPoints() > rows[j].Snap.TotalTicketPoints()
+	})
 	target := pharmGetTarget(leaderID)
 	running, runStatus, sent, total, pts := pharmRunnerStatus()
 
 	t.webRender(w, r, "ev_luyendan", chatID, u, webCSRFOf(r), map[string]any{
 		"Open": open, "Window": win, "Cfg": cfg, "Rows": rows,
-		"OnlineN": onN, "TotalN": len(rows), "Target": target,
+		"OnlineN": onN, "ShownN": len(rows), "HiddenN": hiddenN, "TotalN": len(accs), "Target": target,
 		"Tot300": tot300, "Tot150": tot150, "Tot50": tot50, "TotPts": totPts,
 		"Running": running, "RunStatus": runStatus, "Sent": sent, "Total": total, "PtsSent": pts,
 	})
