@@ -135,4 +135,29 @@ func TestPharmWireAndBagSync(t *testing.T) {
 	if seats, _ := pharmDishInfo(10001); seats != 10 {
 		t.Fatalf("expected red dish 10001 to have 10 seats, got %d", seats)
 	}
+
+	// Test parsePharmUserTables extracts JoinerUIDs so a clone never double-evaluates the same table (ret=19037)
+	var joiner []byte
+	joiner = protowire.AppendTag(joiner, 1, protowire.VarintType)
+	joiner = protowire.AppendVarint(joiner, 710072) // serverId
+	joiner = protowire.AppendTag(joiner, 2, protowire.VarintType)
+	joiner = protowire.AppendVarint(joiner, 71007288888) // userId
+	var tbl []byte
+	tbl = protowire.AppendTag(tbl, 1, protowire.VarintType)
+	tbl = protowire.AppendVarint(tbl, 42) // tableId
+	tbl = protowire.AppendTag(tbl, 3, protowire.VarintType)
+	tbl = protowire.AppendVarint(tbl, 10001) // dishId (red, 10 seats)
+	tbl = protowire.AppendTag(tbl, 6, protowire.BytesType)
+	tbl = protowire.AppendBytes(tbl, joiner)
+	var resp []byte
+	resp = protowire.AppendTag(resp, 2, protowire.VarintType)
+	resp = protowire.AppendVarint(resp, 1500)
+	resp = protowire.AppendTag(resp, 3, protowire.VarintType)
+	resp = protowire.AppendVarint(resp, 7)
+	resp = protowire.AppendTag(resp, 5, protowire.BytesType)
+	resp = protowire.AppendBytes(resp, tbl)
+	ig, rk, tbs, _ := parsePharmUserTables(resp, nil)
+	if ig != 1500 || rk != 7 || len(tbs) != 1 || tbs[0].JoinerCount != 1 || !tbs[0].HasJoined(71007288888) || tbs[0].HasJoined(71007299999) {
+		t.Fatalf("parsePharmUserTables joiner UIDs mismatch: ig=%d rk=%d tbs=%+v", ig, rk, tbs)
+	}
 }

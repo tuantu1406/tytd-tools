@@ -3,6 +3,7 @@ package tytd_go
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -62,6 +63,11 @@ type PharmacyOpenTable struct {
 	OverTime    int32
 	JoinerCount int
 	MaxSeats    int
+	JoinerUIDs  map[int64]bool
+}
+
+func (t PharmacyOpenTable) HasJoined(uid int64) bool {
+	return uid > 0 && t.JoinerUIDs != nil && t.JoinerUIDs[uid]
 }
 
 func (t PharmacyOpenTable) SeatsLeft(nowSec int64) int {
@@ -451,6 +457,8 @@ func pharmErrText(ret int32) string {
 	switch ret {
 	case 0:
 		return "OK"
+	case 19037:
+		return "Bàn này acc đã đánh giá rồi (19037)"
 	case 19040:
 		return "Bàn thử đan đã kết thúc (19040)"
 	case 19041:
@@ -460,13 +468,17 @@ func pharmErrText(ret int32) string {
 	case 19043:
 		return "Không tìm thấy thông tin người chơi (19043)"
 	case 19045, 19049:
-		return fmt.Sprintf("Acc dò tìm chưa có tư cách Vòng 2 (ret=%d)", ret)
+		return fmt.Sprintf("Acc chưa có tư cách Vòng 2 (ret=%d)", ret)
 	case 19046:
 		return "Chưa có bàn luyện đan nào mở (19046)"
 	case 19047:
 		return "Không thể tìm chính mình (19047)"
 	case 19048:
 		return "Loại vé này bị cấm tại bàn (19048)"
+	case 19062:
+		return "Số người đánh giá đạt giới hạn (19062)"
+	case 19068:
+		return "Mỗi bàn chỉ được tham gia 1 lần (19068)"
 	default:
 		return fmt.Sprintf("ret=%d", ret)
 	}
@@ -870,20 +882,58 @@ func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []
 		var cachedForbid map[int32]bool
 		var lastFetch time.Time
 
-		pickTable := func(clone *Player, spoonID int32) (int32, bool) {
-			now := time.Now()
-			if len(cachedTables) == 0 || now.Sub(lastFetch) > 10*time.Second {
-				aid := clone.PharmacySnapshotOf().ActivityID
+		// Build scout list (prefer Round-2 qualified online accounts first) so 219041
+		// table refresh never fails just because one clone lacks Round-2 qualification.
+		var scouts []*Player
+		var fallbackScouts []*Player
+		for _, a := range accs {
+			id, err := strconv.ParseInt(a.ID, 10, 64)
+			if err != nil {
+				continue
+			}
+			if v, ok := t.session.Load(id); ok {
+				if pl, ok := v.(*Player); ok && pl.Running {
+					if pl.PharmacySnapshotOf().JoinedRound2 {
+						scouts = append(scouts, pl)
+					} else {
+						fallbackScouts = append(fallbackScouts, pl)
+					}
+				}
+			}
+		}
+		scouts = append(scouts, fallbackScouts...)
+
+		refreshTables := func(preferred *Player) bool {
+			tryList := make([]*Player, 0, len(scouts)+1)
+			if preferred != nil && preferred.Running && preferred.PharmacySnapshotOf().JoinedRound2 {
+				tryList = append(tryList, preferred)
+			}
+			tryList = append(tryList, scouts...)
+			seen := map[*Player]bool{}
+			for _, sc := range tryList {
+				if sc == nil || !sc.Running || seen[sc] {
+					continue
+				}
+				seen[sc] = true
+				aid := sc.PharmacySnapshotOf().ActivityID
 				if aid == 0 {
-					aid, _ = clone.activeIDForType(pharmacyActivityType)
+					aid, _ = sc.activeIDForType(pharmacyActivityType)
 				}
 				if aid == 0 {
-					return 0, false
+					continue
 				}
-				raw, err := clone.phase2RoundTrip(PHARM2_USER_TABLE_CMD, SERVER_PHARM2_USER_TABLE, pharmReqUserTable(aid, targetUID, 1, 20), 4*time.Second)
+				raw, err := sc.phase2RoundTrip(PHARM2_USER_TABLE_CMD, SERVER_PHARM2_USER_TABLE, pharmReqUserTable(aid, targetUID, 1, 20), 4*time.Second)
 				if err != nil {
-					return 0, false
+					continue
 				}
+				ret, _ := tylooExtractFieldBytes(raw, 1)
+				if ret == 19045 || ret == 19049 {
+					continue
+				}
+				if ret != 0 {
+					continue
+				}
+				now := time.Now()
 				ig, rk, tbs, fb := parsePharmUserTables(raw, nil)
 				cachedTables = tbs
 				cachedForbid = fb
@@ -899,27 +949,91 @@ func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []
 					prev.UpdatedAt = now.In(ictZone).Format("15:04:05")
 					pharmSetTarget(leaderID, prev)
 				}
+				return true
 			}
-			if cachedForbid[spoonID] {
-				return 0, false
-			}
-			nowSec := now.Unix()
-			for i := range cachedTables {
-				if cachedTables[i].SeatsLeft(nowSec) > 0 {
-					cachedTables[i].JoinerCount++
-					return cachedTables[i].TableID, true
+			return false
+		}
+
+		// pickTable chooses an open table on targetUID that has >=1 seat left AND
+		// has NOT already been evaluated by cloneUID (game forbids evaluating the same table twice: ret=19037).
+		pickTable := func(clone *Player, spoonID int32) (int32, string) {
+			now := time.Now()
+			if len(cachedTables) == 0 || now.Sub(lastFetch) > 10*time.Second {
+				if !refreshTables(clone) {
+					return 0, "Không đọc được DS bàn Acc Chính (kiểm tra tư cách V2)"
 				}
 			}
-			return 0, false
+			if cachedForbid[spoonID] {
+				return 0, pharmErrText(19048)
+			}
+			nowSec := now.Unix()
+			cloneUID := int64(clone.UID)
+			anyOpen := false
+			anySeats := false
+			for i := range cachedTables {
+				if cachedTables[i].OverTime > 0 && int64(cachedTables[i].OverTime) <= nowSec {
+					continue
+				}
+				anyOpen = true
+				if cachedTables[i].SeatsLeft(nowSec) <= 0 {
+					continue
+				}
+				anySeats = true
+				if cachedTables[i].HasJoined(cloneUID) {
+					continue
+				}
+				return cachedTables[i].TableID, ""
+			}
+			if !anyOpen {
+				return 0, "Acc Chính chưa mở bàn nào"
+			}
+			if !anySeats {
+				return 0, "Tất cả bàn đã đầy (0 slot)"
+			}
+			return 0, "Acc clone đã tặng hết các bàn đang mở (mỗi bàn tối đa 1 vé/acc)"
+		}
+
+		markTableJoined := func(tableID int32, cloneUID int64, incSeat bool) {
+			for i := range cachedTables {
+				if cachedTables[i].TableID == tableID {
+					if cachedTables[i].JoinerUIDs == nil {
+						cachedTables[i].JoinerUIDs = map[int64]bool{}
+					}
+					if !cachedTables[i].JoinerUIDs[cloneUID] {
+						cachedTables[i].JoinerUIDs[cloneUID] = true
+						if incSeat {
+							cachedTables[i].JoinerCount++
+						}
+					}
+					break
+				}
+			}
+		}
+
+		markTableFull := func(tableID int32) {
+			for i := range cachedTables {
+				if cachedTables[i].TableID == tableID {
+					cachedTables[i].JoinerCount = cachedTables[i].MaxSeats
+					break
+				}
+			}
 		}
 
 		sent, skipped, pts := 0, 0, 0
+		errReasons := map[string]int{}
+		addReason := func(r string) {
+			if r == "" {
+				r = "lỗi không xác định"
+			}
+			errReasons[r]++
+		}
 		for _, stp := range steps {
 			if ctx.Err() != nil {
 				break
 			}
 			if stp.pl == nil || !stp.pl.Running {
 				skipped++
+				addReason("acc offline")
 				continue
 			}
 			aid := stp.pl.PharmacySnapshotOf().ActivityID
@@ -928,27 +1042,55 @@ func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []
 			}
 			if aid == 0 {
 				skipped++
+				addReason("chưa mở sự kiện 190")
 				continue
 			}
-			tableID, ok := pickTable(stp.pl, stp.spoonID)
-			if !ok || tableID <= 0 {
-				skipped++
-				continue
-			}
-			req := pharmReqJoinTable(aid, targetUID, tableID, stp.spoonID, 0, false)
-			raw, err := stp.pl.phase2RoundTrip(PHARM2_JOIN_TABLE_CMD, SERVER_PHARM2_JOIN_TABLE, req, 4*time.Second)
-			if err == nil {
+			cloneUID := int64(stp.pl.UID)
+			stepOK := false
+			var lastReason string
+			for attempt := 0; attempt < 3; attempt++ {
+				tableID, reason := pickTable(stp.pl, stp.spoonID)
+				if tableID <= 0 {
+					lastReason = reason
+					break
+				}
+				req := pharmReqJoinTable(aid, targetUID, tableID, stp.spoonID, 0, false)
+				raw, err := stp.pl.phase2RoundTrip(PHARM2_JOIN_TABLE_CMD, SERVER_PHARM2_JOIN_TABLE, req, 4*time.Second)
+				if err != nil {
+					lastReason = "timeout/mất kết nối"
+					break
+				}
 				ret, _ := tylooExtractFieldBytes(raw, 1)
 				if ret == 0 {
 					sent++
 					pts += stp.pts
 					pharmDecLocalBag(stp.pl, stp.spoonID)
-				} else {
-					cachedTables = nil // refresh table seats next step
-					skipped++
+					markTableJoined(tableID, cloneUID, true)
+					stepOK = true
+					break
 				}
-			} else {
+				lastReason = pharmErrText(ret)
+				log.Printf("[pharmacy] gift failed acc=%s uid=%d target=%d table=%d spoon=%d ret=%d (%s)",
+					stp.pl.Username, cloneUID, targetUID, tableID, stp.spoonID, ret, lastReason)
+				if ret == 19037 || ret == 19068 {
+					markTableJoined(tableID, cloneUID, false)
+					continue // try next open table on targetUID!
+				}
+				if ret == 19040 || ret == 19041 || ret == 19062 {
+					markTableFull(tableID)
+					continue // try next open table!
+				}
+				if ret == 19048 {
+					if cachedForbid == nil {
+						cachedForbid = map[int32]bool{}
+					}
+					cachedForbid[stp.spoonID] = true
+				}
+				break
+			}
+			if !stepOK {
 				skipped++
+				addReason(lastReason)
 			}
 			pharmRunner.mu.Lock()
 			pharmRunner.sent = sent
@@ -962,7 +1104,16 @@ func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []
 			}
 		}
 
-		finalMsg := fmt.Sprintf("Đã tặng %d/%d vé (+%d điểm) cho %s (bỏ qua %d — bàn đầy/hết vé/dừng)", sent, len(steps), pts, targetLabel, skipped)
+		reasonSummary := ""
+		if len(errReasons) > 0 {
+			parts := make([]string, 0, len(errReasons))
+			for k, v := range errReasons {
+				parts = append(parts, fmt.Sprintf("%s ×%d", k, v))
+			}
+			sort.Strings(parts)
+			reasonSummary = " [" + strings.Join(parts, "; ") + "]"
+		}
+		finalMsg := fmt.Sprintf("Đã tặng %d/%d vé (+%d điểm) cho %s (bỏ qua %d)%s", sent, len(steps), pts, targetLabel, skipped, reasonSummary)
 		pharmRunner.mu.Lock()
 		pharmRunner.status = finalMsg
 		pharmRunner.mu.Unlock()
@@ -1154,11 +1305,38 @@ func parsePharmUserTables(raw []byte, seatByDish map[int32]int) (integral int64,
 					}
 					sub = sub[k:]
 				} else if sn == 6 && styp == protowire.BytesType {
-					_, k := protowire.ConsumeBytes(sub)
+					jb, k := protowire.ConsumeBytes(sub)
 					if k < 0 {
 						break
 					}
 					tb.JoinerCount++
+					// Pharmacy2TableJoinerTempMsg: f1=serverId, f2=userId
+					for len(jb) > 0 {
+						jn, jtyp, jnn := protowire.ConsumeTag(jb)
+						if jnn < 0 {
+							break
+						}
+						jb = jb[jnn:]
+						if jn == 2 && jtyp == protowire.VarintType {
+							uidV, jk := protowire.ConsumeVarint(jb)
+							if jk < 0 {
+								break
+							}
+							if uidV > 0 {
+								if tb.JoinerUIDs == nil {
+									tb.JoinerUIDs = map[int64]bool{}
+								}
+								tb.JoinerUIDs[int64(uidV)] = true
+							}
+							jb = jb[jk:]
+						} else {
+							jk := protowire.ConsumeFieldValue(jn, jtyp, jb)
+							if jk < 0 {
+								break
+							}
+							jb = jb[jk:]
+						}
+					}
 					sub = sub[k:]
 				} else {
 					k := protowire.ConsumeFieldValue(sn, styp, sub)
