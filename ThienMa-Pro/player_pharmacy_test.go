@@ -222,4 +222,28 @@ func TestPharm3Round3Parsers(t *testing.T) {
 	if eatNum != 5 || len(unclaimed) != 1 || unclaimed[0] != 2 {
 		t.Fatalf("parsePharm3EatConds mismatch: eatNum=%d unclaimed=%v", eatNum, unclaimed)
 	}
+
+	// 4. Multi-UID parsing + auto-bracket matching across multiple servers
+	uids := parsePharm3MultiUIDs("71007037927, 71007569813\n71007037927  999999")
+	if len(uids) != 3 || uids[0] != 71007037927 || uids[1] != 71007569813 || uids[2] != 999999 {
+		t.Fatalf("parsePharm3MultiUIDs mismatch: %v", uids)
+	}
+	p1, p2, p3 := &Player{UID: 1, ServerID: 710070}, &Player{UID: 2, ServerID: 710072}, &Player{UID: 3, ServerID: 710099}
+	cookersBySv := map[int][]Pharm3Cooker{
+		710070: {{UserID: 71007037927, NickName: "AZEZ", Rank: 1, CanEat: true}, {UserID: 71007569813, NickName: "Gao", Rank: 2, CanEat: false}},
+		710072: {{UserID: 71007037927, NickName: "AZEZ", Rank: 1, CanEat: true}, {UserID: 71007569813, NickName: "Gao", Rank: 2, CanEat: false}},
+		710099: {{UserID: 888888, NickName: "OtherBracket", Rank: 1, CanEat: true}},
+	}
+	playersBySv := map[int][]*Player{
+		710070: {p1},
+		710072: {p2},
+		710099: {p3},
+	}
+	rows, byTarget := matchPharm3TargetsToBrackets(uids, cookersBySv, playersBySv)
+	if len(rows) != 3 || !rows[0].Found || rows[0].MatchedAccs != 2 || len(byTarget[71007037927]) != 2 {
+		t.Fatalf("expected AZEZ matched to 2 same-bracket accounts (sv 710070+710072, excluding 710099), got rows=%+v", rows)
+	}
+	if rows[2].Found || rows[2].MatchedAccs != 0 {
+		t.Fatalf("expected unknown UID 999999 to have 0 matched accounts, got %+v", rows[2])
+	}
 }

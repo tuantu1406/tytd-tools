@@ -2223,6 +2223,7 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 	running, runStatus, sent, total, pts := pharmRunnerStatus()
 	v3Cookers, v3Updated := pharm3GetCookers(leaderID)
 	v3Running, v3Status := pharm3RunnerStatus()
+	v3MultiText, v3MultiRows, v3MultiUpdated := pharm3GetMulti(leaderID)
 
 	t.webRender(w, r, "ev_luyendan", chatID, u, webCSRFOf(r), map[string]any{
 		"Open": open, "Window": win, "Cfg": cfg, "Rows": rows,
@@ -2230,6 +2231,7 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 		"Tot300": tot300, "Tot150": tot150, "Tot50": tot50, "TotPts": totPts,
 		"Running": running, "RunStatus": runStatus, "Sent": sent, "Total": total, "PtsSent": pts,
 		"V3Cookers": v3Cookers, "V3Updated": v3Updated, "V3Running": v3Running, "V3Status": v3Status,
+		"V3MultiText": v3MultiText, "V3MultiRows": v3MultiRows, "V3MultiUpdated": v3MultiUpdated,
 	})
 }
 
@@ -2387,6 +2389,12 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 		}
 		pharm3Runner.mu.Unlock()
 		return "Đã gửi lệnh dừng Thẩm định nhanh Vòng 3"
+	case "v3_preview_multi":
+		rawUIDs := r.FormValue("v3_multi_uids")
+		return t.pharmacy3PreviewMulti(leaderID, accs, rawUIDs)
+	case "v3_taste_multi":
+		rawUIDs := r.FormValue("v3_multi_uids")
+		return t.startPharmacy3MultiTaste(chatID, leaderID, accs, rawUIDs)
 	}
 	_ = d
 	return "!!thao tác không hợp lệ"
@@ -2935,4 +2943,296 @@ func (t *TeleBot) startPharmacy3QuickTaste(chatID int64, leaderID string, accs [
 	}()
 
 	return fmt.Sprintf("Đang chạy Thẩm định nhanh Vòng 3 (%s) cho %d acc online…", targetLabel, len(players))
+}
+
+// ─── Vòng 3 Multi-UID Auto-Bracket Matching ─────────────────────────────────
+
+type Pharm3MultiTargetRow struct {
+	UID          int64
+	NickName     string
+	UnionName    string
+	ServerID     int64
+	Rank         int32
+	CanEat       bool
+	UserNum      int32
+	BanquetCount int32
+	MatchedAccs  int // number of online accounts in the SAME Round-3 bracket
+	Found        bool
+}
+
+var pharm3MultiCache = struct {
+	mu        sync.Mutex
+	textByL   map[string]string
+	rowsByL   map[string][]Pharm3MultiTargetRow
+	updatedBy map[string]string
+}{
+	textByL:   map[string]string{},
+	rowsByL:   map[string][]Pharm3MultiTargetRow{},
+	updatedBy: map[string]string{},
+}
+
+func pharm3GetMulti(leaderID string) (string, []Pharm3MultiTargetRow, string) {
+	pharm3MultiCache.mu.Lock()
+	defer pharm3MultiCache.mu.Unlock()
+	return pharm3MultiCache.textByL[leaderID], append([]Pharm3MultiTargetRow(nil), pharm3MultiCache.rowsByL[leaderID]...), pharm3MultiCache.updatedBy[leaderID]
+}
+
+func pharm3SetMulti(leaderID, rawText string, rows []Pharm3MultiTargetRow) {
+	pharm3MultiCache.mu.Lock()
+	pharm3MultiCache.textByL[leaderID] = rawText
+	pharm3MultiCache.rowsByL[leaderID] = append([]Pharm3MultiTargetRow(nil), rows...)
+	pharm3MultiCache.updatedBy[leaderID] = time.Now().In(ictZone).Format("15:04:05")
+	pharm3MultiCache.mu.Unlock()
+}
+
+// parsePharm3MultiUIDs extracts unique positive 64-bit UIDs from newline/comma/space-separated text.
+func parsePharm3MultiUIDs(raw string) []int64 {
+	fields := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == '\n' || r == '\r' || r == ',' || r == ';' || r == ' ' || r == '\t' || r == '|'
+	})
+	var out []int64
+	seen := map[int64]bool{}
+	for _, f := range fields {
+		s := strings.TrimSpace(f)
+		if s == "" {
+			continue
+		}
+		if v, err := strconv.ParseInt(s, 10, 64); err == nil && v > 0 && !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// pharmacy3BuildBracketMap queries 219050 ONCE per unique online ServerID to discover
+// which online accounts share the exact same Round 3 bracket (cùng bảng) as each target UID.
+func (t *TeleBot) pharmacy3BuildBracketMap(accs []model.User) (cookersByServer map[int][]Pharm3Cooker, playersByServer map[int][]*Player) {
+	cookersByServer = map[int][]Pharm3Cooker{}
+	playersByServer = map[int][]*Player{}
+	for _, a := range accs {
+		id, err := strconv.ParseInt(a.ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		if v, ok := t.session.Load(id); ok {
+			if pl, ok := v.(*Player); ok && pl.Running {
+				if aid, ok2 := pl.activeIDForType(pharmacyActivityType); ok2 && aid > 0 {
+					playersByServer[pl.ServerID] = append(playersByServer[pl.ServerID], pl)
+				}
+			}
+		}
+	}
+	// Probe 1 scout per unique ServerID concurrently (fast & zero spam)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	for sv, list := range playersByServer {
+		if len(list) == 0 {
+			continue
+		}
+		wg.Add(1)
+		go func(serverID int, scout *Player) {
+			defer wg.Done()
+			aid, _ := scout.activeIDForType(pharmacyActivityType)
+			if aid <= 0 {
+				return
+			}
+			raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, int64(scout.UID)), 5*time.Second)
+			if err != nil {
+				return
+			}
+			ret, cookers := parsePharm3Cookers(raw)
+			if ret == 0 && len(cookers) > 0 {
+				mu.Lock()
+				cookersByServer[serverID] = cookers
+				mu.Unlock()
+			}
+		}(sv, list[0])
+	}
+	wg.Wait()
+	return cookersByServer, playersByServer
+}
+
+func matchPharm3TargetsToBrackets(uids []int64, cookersByServer map[int][]Pharm3Cooker, playersByServer map[int][]*Player) (rows []Pharm3MultiTargetRow, playersByTarget map[int64][]*Player) {
+	playersByTarget = map[int64][]*Player{}
+	// Index cooker info per server: sv -> uid -> Pharm3Cooker
+	idxBySv := map[int]map[int64]Pharm3Cooker{}
+	for sv, list := range cookersByServer {
+		m := map[int64]Pharm3Cooker{}
+		for _, c := range list {
+			m[c.UserID] = c
+		}
+		idxBySv[sv] = m
+	}
+	for _, uid := range uids {
+		row := Pharm3MultiTargetRow{UID: uid}
+		var matched []*Player
+		seenPl := map[*Player]bool{}
+		for sv, cmap := range idxBySv {
+			if c, ok := cmap[uid]; ok {
+				if !row.Found {
+					row.Found = true
+					row.NickName = c.NickName
+					row.UnionName = c.UnionName
+					row.ServerID = c.ServerID
+					row.Rank = c.Rank
+					row.CanEat = c.CanEat
+					row.UserNum = c.UserNum
+					row.BanquetCount = c.BanquetCount
+				} else if c.CanEat {
+					row.CanEat = true
+				}
+				for _, pl := range playersByServer[sv] {
+					if !seenPl[pl] {
+						seenPl[pl] = true
+						matched = append(matched, pl)
+					}
+				}
+			}
+		}
+		row.MatchedAccs = len(matched)
+		rows = append(rows, row)
+		if len(matched) > 0 {
+			playersByTarget[uid] = matched
+		}
+	}
+	return rows, playersByTarget
+}
+
+func (t *TeleBot) pharmacy3PreviewMulti(leaderID string, accs []model.User, rawUIDs string) string {
+	uids := parsePharm3MultiUIDs(rawUIDs)
+	if len(uids) == 0 {
+		return "!!Vui lòng nhập ít nhất 1 UID cần kiểm tra (mỗi dòng 1 UID)"
+	}
+	cookersBySv, playersBySv := t.pharmacy3BuildBracketMap(accs)
+	if len(playersBySv) == 0 {
+		return "!!Chưa có acc online nào mở Đại Hội Luyện Đan (190)"
+	}
+	rows, _ := matchPharm3TargetsToBrackets(uids, cookersBySv, playersBySv)
+	pharm3SetMulti(leaderID, strings.TrimSpace(rawUIDs), rows)
+
+	foundN, openN := 0, 0
+	for _, r := range rows {
+		if r.Found {
+			foundN++
+		}
+		if r.CanEat {
+			openN++
+		}
+	}
+	return fmt.Sprintf("Đã dò %d UID qua %d server: tìm thấy %d/%d UID cùng bảng (%d người đang mở bàn)",
+		len(uids), len(playersBySv), foundN, len(uids), openN)
+}
+
+func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs []model.User, rawUIDs string) string {
+	uids := parsePharm3MultiUIDs(rawUIDs)
+	if len(uids) == 0 {
+		return "!!Vui lòng nhập danh sách UID cần thẩm định (mỗi dòng 1 UID)"
+	}
+	cookersBySv, playersBySv := t.pharmacy3BuildBracketMap(accs)
+	if len(playersBySv) == 0 {
+		return "!!Chưa có acc online nào mở Đại Hội Luyện Đan (190)"
+	}
+	rows, playersByTarget := matchPharm3TargetsToBrackets(uids, cookersBySv, playersBySv)
+	pharm3SetMulti(leaderID, strings.TrimSpace(rawUIDs), rows)
+
+	// Invert: for each online Player, build the exact list of target UIDs in THEIR bracket!
+	targetsByPlayer := map[*Player][]int64{}
+	labelByUID := map[int64]string{}
+	for _, r := range rows {
+		if r.NickName != "" {
+			labelByUID[r.UID] = r.NickName
+		} else {
+			labelByUID[r.UID] = fmt.Sprintf("UID %d", r.UID)
+		}
+		for _, pl := range playersByTarget[r.UID] {
+			targetsByPlayer[pl] = append(targetsByPlayer[pl], r.UID)
+		}
+	}
+	if len(targetsByPlayer) == 0 {
+		return "!!Không tìm thấy acc online nào cùng bảng Vòng 3 với các UID đã nhập"
+	}
+
+	pharm3Runner.mu.Lock()
+	if pharm3Runner.running {
+		pharm3Runner.mu.Unlock()
+		return "!!Đang chạy Thẩm định nhanh Vòng 3, hãy bấm ⏹ Dừng trước"
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	pharm3Runner.running = true
+	pharm3Runner.cancel = cancel
+	pharm3Runner.status = fmt.Sprintf("Đang thẩm định %d UID bằng %d acc cùng bảng…", len(uids), len(targetsByPlayer))
+	pharm3Runner.mu.Unlock()
+
+	go func() {
+		defer func() {
+			pharm3Runner.mu.Lock()
+			pharm3Runner.running = false
+			pharm3Runner.cancel = nil
+			pharm3Runner.mu.Unlock()
+		}()
+
+		sem := make(chan struct{}, 5)
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		doneAcc, totEaten, totClaimed := 0, 0, 0
+		eatenByUID := map[int64]int{}
+		totalPlayers := len(targetsByPlayer)
+
+		for pl, tUIDs := range targetsByPlayer {
+			if ctx.Err() != nil {
+				break
+			}
+			sem <- struct{}{}
+			wg.Add(1)
+			go func(p *Player, list []int64) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				accE, accC := 0, 0
+				for _, tid := range list {
+					if ctx.Err() != nil || !p.Running {
+						break
+					}
+					e, c := p.Pharmacy3QuickTaste(ctx, tid)
+					accE += e
+					accC += c
+					if e > 0 {
+						mu.Lock()
+						eatenByUID[tid] += e
+						mu.Unlock()
+					}
+				}
+				mu.Lock()
+				doneAcc++
+				totEaten += accE
+				totClaimed += accC
+				d, te, tc := doneAcc, totEaten, totClaimed
+				mu.Unlock()
+
+				pharm3Runner.mu.Lock()
+				pharm3Runner.status = fmt.Sprintf("Đang thẩm định %d UID (%d/%d acc cùng bảng): +%d lượt · %d quà mốc…", len(uids), d, totalPlayers, te, tc)
+				pharm3Runner.mu.Unlock()
+			}(pl, tUIDs)
+		}
+		wg.Wait()
+
+		var parts []string
+		for _, r := range rows {
+			if n := eatenByUID[r.UID]; n > 0 {
+				parts = append(parts, fmt.Sprintf("%s:+%d", labelByUID[r.UID], n))
+			}
+		}
+		detail := ""
+		if len(parts) > 0 {
+			detail = " [" + strings.Join(parts, " · ") + "]"
+		}
+		finalMsg := fmt.Sprintf("Xong thẩm định %d UID (%d acc cùng bảng): tổng +%d lượt · %d quà mốc%s",
+			len(uids), doneAcc, totEaten, totClaimed, detail)
+		pharm3Runner.mu.Lock()
+		pharm3Runner.status = finalMsg
+		pharm3Runner.mu.Unlock()
+		t.pushNotify(chatID, "🔥 Lễ Hội Đan Đạo (V3): "+finalMsg)
+	}()
+
+	return fmt.Sprintf("Đang thẩm định nhanh %d UID bằng %d acc cùng bảng…", len(uids), len(targetsByPlayer))
 }

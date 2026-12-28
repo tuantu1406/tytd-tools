@@ -34,14 +34,42 @@
     <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="v3_list_cookers"><button class="sec mini" type="submit">🔄 Tải DS bàn Vòng 3</button></form>
     {{if not .Data.V3Running}}
     <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="v3_taste_all"><button class="g mini" type="submit" title="Cho toàn bộ acc online quét và thẩm định nhanh tất cả Hội Đan đang mở (miễn phí 0 đạo cụ)">⚡ Thẩm định nhanh TẤT CẢ bàn mở</button></form>
-    <form method="post" action="/ev/luyendan" class="ev-bar" style="margin:0;padding:0;border:none">
-      <input type="hidden" name="csrf" value="{{$c}}">
-      <input type="hidden" name="action" value="v3_taste_target">
-      <input type="number" name="v3_target_uid" placeholder="UID Acc Chính V3…" style="width:155px;padding:5px 8px;font-size:13px" required>
-      <button class="mini" type="submit" title="Dồn toàn bộ acc online thẩm định ngay các Hội Đan đang mở của UID này">🎯 Thẩm định nhanh UID này</button>
-    </form>
     {{else}}
     <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="v3_stop"><button class="danger mini" type="submit">⏹ Dừng Thẩm định V3</button></form>
+    {{end}}
+  </div>
+
+  <div class="ph-box" style="margin-top:10px">
+    <div style="font-weight:600;margin-bottom:6px">🎯 Đánh giá nhiều Acc cùng lúc (tự động ghép acc online CÙNG BẢNG)</div>
+    <form method="post" action="/ev/luyendan">
+      <input type="hidden" name="csrf" value="{{$c}}">
+      <textarea name="v3_multi_uids" rows="3" placeholder="Dán danh sách UID nhân vật cần thẩm định (mỗi dòng 1 UID hoặc cách nhau dấu phẩy/dấu cách)…&#10;VD:&#10;71007037927&#10;71007569813" style="width:100%;padding:7px 9px;font-size:13px;font-family:Consolas,monospace;background:rgba(0,0,0,.28);color:var(--tx);border:1px solid var(--line);border-radius:6px;resize:vertical" required>{{.Data.V3MultiText}}</textarea>
+      <div class="ev-bar" style="margin-top:8px">
+        <button class="sec mini" type="submit" name="action" value="v3_preview_multi" title="Chỉ kiểm tra (không đánh giá): dò tên, trạng thái bàn và đếm số acc online cùng bảng cho từng UID">🔍 Kiểm tra &amp; ghép acc cùng bảng</button>
+        {{if not .Data.V3Running}}
+        <button class="g mini" type="submit" name="action" value="v3_taste_multi" title="Tự động dùng đúng các acc online cùng bảng để thẩm định nhanh tất cả UID đã nhập">⚡ Thẩm định nhanh TẤT CẢ UID này</button>
+        {{end}}
+      </div>
+    </form>
+
+    {{if .Data.V3MultiRows}}
+    <div class="small" style="margin-top:8px;color:var(--faint)">Kết quả ghép bảng Vòng 3 (cập nhật {{.Data.V3MultiUpdated}}):</div>
+    <table class="ph-grid" style="margin-top:4px">
+      <thead>
+        <tr><th>UID</th><th>Nhân vật · Hạng</th><th>Bang</th><th>Acc online cùng bảng</th><th>Trạng thái bàn</th></tr>
+      </thead>
+      <tbody>
+        {{range .Data.V3MultiRows}}
+        <tr>
+          <td><b>{{.UID}}</b></td>
+          <td>{{if .Found}}<b>{{if .NickName}}{{.NickName}}{{else}}UID {{.UID}}{{end}}</b> <span class="small">(#{{.Rank}}{{if gt .ServerID 0}} · sv {{.ServerID}}{{end}})</span>{{else}}<span style="color:var(--cinnabar)">Không tìm thấy trong bảng V3</span>{{end}}</td>
+          <td class="small">{{if .UnionName}}{{.UnionName}}{{else}}—{{end}}</td>
+          <td>{{if gt .MatchedAccs 0}}<b style="color:var(--jade)">{{.MatchedAccs}} acc cùng bảng</b>{{else}}<span style="color:var(--cinnabar)">0 acc cùng bảng</span>{{end}}</td>
+          <td>{{if not .Found}}<span class="small" style="color:var(--faint)">—</span>{{else if .CanEat}}<b style="color:var(--jade)">✅ Đang mở ({{.UserNum}} người)</b>{{else}}<span class="small" style="color:var(--faint)">Chưa mở / Đã ăn</span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
     {{end}}
   </div>
 
