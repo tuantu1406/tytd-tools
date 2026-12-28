@@ -246,4 +246,21 @@ func TestPharm3Round3Parsers(t *testing.T) {
 	if rows[2].Found || rows[2].MatchedAccs != 0 {
 		t.Fatalf("expected unknown UID 999999 to have 0 matched accounts, got %+v", rows[2])
 	}
+
+	// 5. parsePharm3JoinBanquetResp (banquetId=0 one-key response returns repeated joinSize in field 3)
+	var js1, js2 []byte
+	js1 = protowire.AppendTag(js1, 1, protowire.VarintType)
+	js1 = protowire.AppendVarint(js1, 101)
+	js2 = protowire.AppendTag(js2, 1, protowire.VarintType)
+	js2 = protowire.AppendVarint(js2, 102)
+	var respJ []byte
+	respJ = protowire.AppendTag(respJ, 1, protowire.VarintType)
+	respJ = protowire.AppendVarint(respJ, 0)
+	respJ = protowire.AppendTag(respJ, 3, protowire.BytesType)
+	respJ = protowire.AppendBytes(respJ, js1)
+	respJ = protowire.AppendTag(respJ, 3, protowire.BytesType)
+	respJ = protowire.AppendBytes(respJ, js2)
+	if rj, cnt := parsePharm3JoinBanquetResp(respJ); rj != 0 || cnt != 2 {
+		t.Fatalf("parsePharm3JoinBanquetResp mismatch: ret=%d cnt=%d", rj, cnt)
+	}
 }

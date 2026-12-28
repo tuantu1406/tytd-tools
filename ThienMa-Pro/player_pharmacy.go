@@ -492,6 +492,16 @@ func pharmErrText(ret int32) string {
 		return "Loại vé này bị cấm tại bàn (19048)"
 	case 19062:
 		return "Số người đánh giá đạt giới hạn (19062)"
+	case 19063:
+		return "Đạo Hữu mục tiêu chưa thăng cấp Vòng 3 (19063)"
+	case 19064:
+		return "Không tìm thấy đối phương trong bảng Vòng 3 (19064)"
+	case 19065:
+		return "Đại hội Luyện Đan đã kết thúc (19065)"
+	case 19066:
+		return "Không đủ thuốc để mở Đan Hội (19066)"
+	case 19067:
+		return "Hiện không phải thời gian mở Đan Hội (19067)"
 	case 19068:
 		return "Mỗi bàn chỉ được tham gia 1 lần (19068)"
 	default:
@@ -2746,9 +2756,46 @@ func parsePharm3EatConds(raw []byte) (eatNum int32, unclaimed []int32) {
 	return eatNum, unclaimed
 }
 
-// Pharmacy3QuickTaste performs Round 3 (Lễ Hội Đan Đạo) free quick tasting (0 items/0 Jade).
-// If targetUID > 0, tastes only open unjoined banquets of targetUID; otherwise scans all
-// cookers with canEat==true from 219050. Also claims any unlocked eat milestone rewards (219060).
+// parsePharm3JoinBanquetResp decodes Pharmacy3JoinBanquetRespMsg (219052 -> 4a6c):
+// f1=ret, f2=reward, f3=repeated Pharmacy3BanquetJoinSize (count of banquets evaluated).
+func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int) {
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 1 && typ == protowire.VarintType {
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				break
+			}
+			ret = int32(v)
+			b = b[m:]
+		} else if num == 3 && typ == protowire.BytesType {
+			_, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			joinedCount++
+			b = b[m:]
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	return ret, joinedCount
+}
+
+// Pharmacy3QuickTaste performs Round 3 (Lễ Hội Đan Đạo) native one-key quick tasting
+// (0 items / 0 Jade) using official game protocol:
+//   - 219050 with userId=0 to list all Round 3 contenders in this bracket (if targetUID==0)
+//   - 219052 with banquetId=0 (official "Thẩm định nhanh" one-key batch join for all open banquets of targetUID!)
+//   - 219061 -> 219060 to claim any unlocked eat milestone rewards on targetUID.
 func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eaten, claimed int) {
 	aid, ok := p.activeIDForType(pharmacyActivityType)
 	if !ok || aid <= 0 {
@@ -2758,7 +2805,8 @@ func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eate
 	if targetUID > 0 {
 		targets = []int64{targetUID}
 	} else {
-		raw, err := p.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, int64(p.UID)), 4*time.Second)
+		// Official client passes userId=0 to fetch ALL Round 3 contenders (passing selfUID returns ret=19063 if clone didn't qualify!).
+		raw, err := p.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 4*time.Second)
 		if err != nil {
 			return 0, 0
 		}
@@ -2773,44 +2821,27 @@ func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eate
 		}
 	}
 
-	nowSec := time.Now().Unix()
 	for _, uid := range targets {
 		if ctx.Err() != nil || !p.Running {
 			break
 		}
-		rawB, err := p.phase2RoundTrip(PHARM3_USER_BANQUET_CMD, SERVER_PHARM3_USER_BANQUET, pharm3ReqUserBanquet(aid, uid), 4*time.Second)
-		if err != nil {
-			continue
-		}
-		retB, banquets := parsePharm3UserBanquets(rawB)
-		if retB != 0 {
-			continue
-		}
+		// Official one-key "Thẩm định nhanh": 219052 with banquetId=0 joins ALL open unjoined banquets of uid in 1 packet!
+		rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, 0), 4*time.Second)
 		joinedAny := false
-		for _, bq := range banquets {
-			if ctx.Err() != nil || !p.Running {
-				break
-			}
-			if bq.SelfJoin {
-				continue
-			}
-			// Each Round 3 banquet lasts at most 1 hour (3600s)
-			if bq.OpenTime > 0 && int64(bq.OpenTime)+3600 <= nowSec {
-				continue
-			}
-			rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, bq.BanquetID), 4*time.Second)
-			if err == nil {
-				retJ, _ := tylooExtractFieldBytes(rawJ, 1)
-				if retJ == 0 {
-					eaten++
-					joinedAny = true
+		if err == nil {
+			retJ, cnt := parsePharm3JoinBanquetResp(rawJ)
+			if retJ == 0 {
+				if cnt <= 0 {
+					cnt = 1
 				}
+				eaten += cnt
+				joinedAny = true
 			}
-			select {
-			case <-ctx.Done():
-				return eaten, claimed
-			case <-time.After(250 * time.Millisecond):
-			}
+		}
+		select {
+		case <-ctx.Done():
+			return eaten, claimed
+		case <-time.After(220 * time.Millisecond):
 		}
 		// Claim any unlocked eat milestone rewards on this host (219061 -> 219060)
 		if joinedAny || targetUID > 0 {
@@ -2852,7 +2883,8 @@ func (t *TeleBot) pharmacy3RefreshCookers(leaderID string, accs []model.User) st
 		return "!!Chưa có acc online nào mở Đại Hội Luyện Đan (190)"
 	}
 	aid, _ := scout.activeIDForType(pharmacyActivityType)
-	raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, int64(scout.UID)), 5*time.Second)
+	// Official client passes userId=0 to fetch ALL Round 3 contenders in the bracket!
+	raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 5*time.Second)
 	if err != nil {
 		return "!!Lỗi tải danh sách Vòng 3: " + err.Error()
 	}
@@ -3037,7 +3069,8 @@ func (t *TeleBot) pharmacy3BuildBracketMap(accs []model.User) (cookersByServer m
 			if aid <= 0 {
 				return
 			}
-			raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, int64(scout.UID)), 5*time.Second)
+			// Official client passes userId=0 to fetch ALL Round 3 contenders in this server's bracket!
+			raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 5*time.Second)
 			if err != nil {
 				return
 			}
