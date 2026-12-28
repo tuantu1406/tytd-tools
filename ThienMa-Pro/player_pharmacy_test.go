@@ -161,3 +161,65 @@ func TestPharmWireAndBagSync(t *testing.T) {
 		t.Fatalf("parsePharmUserTables joiner UIDs mismatch: ig=%d rk=%d tbs=%+v", ig, rk, tbs)
 	}
 }
+
+func TestPharm3Round3Parsers(t *testing.T) {
+	// 1. parsePharm3Cookers (219050 -> 4a6a)
+	var c1 []byte
+	c1 = protowire.AppendTag(c1, 1, protowire.VarintType)
+	c1 = protowire.AppendVarint(c1, 1) // rank
+	c1 = protowire.AppendTag(c1, 2, protowire.VarintType)
+	c1 = protowire.AppendVarint(c1, 71007037927) // userId
+	c1 = protowire.AppendTag(c1, 4, protowire.VarintType)
+	c1 = protowire.AppendVarint(c1, 99) // banquetId
+	c1 = protowire.AppendTag(c1, 6, protowire.VarintType)
+	c1 = protowire.AppendVarint(c1, 1) // canEat=true
+	var respC []byte
+	respC = protowire.AppendTag(respC, 1, protowire.VarintType)
+	respC = protowire.AppendVarint(respC, 0)
+	respC = protowire.AppendTag(respC, 2, protowire.BytesType)
+	respC = protowire.AppendBytes(respC, c1)
+	ret, list := parsePharm3Cookers(respC)
+	if ret != 0 || len(list) != 1 || list[0].UserID != 71007037927 || !list[0].CanEat || list[0].BanquetID != 99 {
+		t.Fatalf("parsePharm3Cookers mismatch: ret=%d list=%+v", ret, list)
+	}
+
+	// 2. parsePharm3UserBanquets (219055 -> 4a6f)
+	var bq []byte
+	bq = protowire.AppendTag(bq, 1, protowire.VarintType)
+	bq = protowire.AppendVarint(bq, 101) // banquetId
+	bq = protowire.AppendTag(bq, 4, protowire.VarintType)
+	bq = protowire.AppendVarint(bq, 12) // userCount
+	bq = protowire.AppendTag(bq, 6, protowire.VarintType)
+	bq = protowire.AppendVarint(bq, 0) // selfJoin=false
+	var respB []byte
+	respB = protowire.AppendTag(respB, 1, protowire.VarintType)
+	respB = protowire.AppendVarint(respB, 0)
+	respB = protowire.AppendTag(respB, 2, protowire.BytesType)
+	respB = protowire.AppendBytes(respB, bq)
+	retB, bqs := parsePharm3UserBanquets(respB)
+	if retB != 0 || len(bqs) != 1 || bqs[0].BanquetID != 101 || bqs[0].SelfJoin {
+		t.Fatalf("parsePharm3UserBanquets mismatch: ret=%d bqs=%+v", retB, bqs)
+	}
+
+	// 3. parsePharm3EatConds (219061 -> 4a75)
+	var cond1, cond2 []byte
+	cond1 = protowire.AppendTag(cond1, 1, protowire.VarintType)
+	cond1 = protowire.AppendVarint(cond1, 1)
+	cond1 = protowire.AppendTag(cond1, 2, protowire.VarintType)
+	cond1 = protowire.AppendVarint(cond1, 1) // claimed
+	cond2 = protowire.AppendTag(cond2, 1, protowire.VarintType)
+	cond2 = protowire.AppendVarint(cond2, 2)
+	cond2 = protowire.AppendTag(cond2, 2, protowire.VarintType)
+	cond2 = protowire.AppendVarint(cond2, 0) // unclaimed
+	var respE []byte
+	respE = protowire.AppendTag(respE, 2, protowire.VarintType)
+	respE = protowire.AppendVarint(respE, 5)
+	respE = protowire.AppendTag(respE, 3, protowire.BytesType)
+	respE = protowire.AppendBytes(respE, cond1)
+	respE = protowire.AppendTag(respE, 3, protowire.BytesType)
+	respE = protowire.AppendBytes(respE, cond2)
+	eatNum, unclaimed := parsePharm3EatConds(respE)
+	if eatNum != 5 || len(unclaimed) != 1 || unclaimed[0] != 2 {
+		t.Fatalf("parsePharm3EatConds mismatch: eatNum=%d unclaimed=%v", eatNum, unclaimed)
+	}
+}

@@ -40,6 +40,14 @@ const (
 	PHARM2_SEARCH_LIST_CMD = "000357a0" // 219040 -> 4a60 Pharmacy2SearchReqMsg{activityId=1} -> marryList/unionList
 	PHARM2_USER_TABLE_CMD  = "000357a1" // 219041 -> 4a61 Pharmacy2UserIdTableReqMsg{activityId=1, userId=2, page=3, num=4}
 
+	// Round 3 (Lễ Hội Đan Đạo — Free Quick Tasting, 0 items required)
+	PHARM3_COOKER_RED_CMD   = "0003577e" // 219006 -> 4a3e Pharmacy3CookerRedReqMsg{activityId=1}
+	PHARM3_COOKER_LIST_CMD  = "000357aa" // 219050 -> 4a6a Pharmacy3CookerReqMsg{activityId=1, userId=2}
+	PHARM3_JOIN_BANQUET_CMD = "000357ac" // 219052 -> 4a6c Pharmacy3JoinBanquetReqMsg{activityId=1, userId=2, banquetId=3}
+	PHARM3_USER_BANQUET_CMD = "000357af" // 219055 -> 4a6f Pharmacy3GetUserBanquetReqMsg{activityId=1, userId=2, isSync=3}
+	PHARM3_EAT_REWARD_CMD   = "000357b4" // 219060 -> 4a74 Pharmacy3GetEatRewardReqMsg{activityId=1, targetPlayerId=2, conditionId=3}
+	PHARM3_EAT_COND_CMD     = "000357b5" // 219061 -> 4a75 Pharmacy3GetEatConditionReqMsg{activityId=1, targetPlayerId=2}
+
 	SERVER_PHARM_ENTER_STAGE  = "4a39"
 	SERVER_PHARM_ENTER        = "4a42"
 	SERVER_PHARM_WORSHIP      = "4a4e"
@@ -52,6 +60,13 @@ const (
 	SERVER_PHARM2_SEARCH_ONE  = "4a5f"
 	SERVER_PHARM2_SEARCH_LIST = "4a60"
 	SERVER_PHARM2_USER_TABLE  = "4a61"
+
+	SERVER_PHARM3_COOKER_RED   = "4a3e"
+	SERVER_PHARM3_COOKER_LIST  = "4a6a"
+	SERVER_PHARM3_JOIN_BANQUET = "4a6c"
+	SERVER_PHARM3_USER_BANQUET = "4a6f"
+	SERVER_PHARM3_EAT_REWARD   = "4a74"
+	SERVER_PHARM3_EAT_COND     = "4a75"
 )
 
 // PharmacyOpenTable represents one active Vòng 2 table on a player's board.
@@ -2206,12 +2221,15 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 	})
 	target := pharmGetTarget(leaderID)
 	running, runStatus, sent, total, pts := pharmRunnerStatus()
+	v3Cookers, v3Updated := pharm3GetCookers(leaderID)
+	v3Running, v3Status := pharm3RunnerStatus()
 
 	t.webRender(w, r, "ev_luyendan", chatID, u, webCSRFOf(r), map[string]any{
 		"Open": open, "Window": win, "Cfg": cfg, "Rows": rows,
 		"OnlineN": onN, "ShownN": len(rows), "HiddenN": hiddenN, "TotalN": len(accs), "Target": target,
 		"Tot300": tot300, "Tot150": tot150, "Tot50": tot50, "TotPts": totPts,
 		"Running": running, "RunStatus": runStatus, "Sent": sent, "Total": total, "PtsSent": pts,
+		"V3Cookers": v3Cookers, "V3Updated": v3Updated, "V3Running": v3Running, "V3Status": v3Status,
 	})
 }
 
@@ -2348,7 +2366,573 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 		}
 		pharmRunner.mu.Unlock()
 		return "Đã gửi lệnh dừng tặng vé Đại Hội Luyện Đan"
+	case "v3_list_cookers":
+		return t.pharmacy3RefreshCookers(leaderID, accs)
+	case "v3_taste_all":
+		return t.startPharmacy3QuickTaste(chatID, leaderID, accs, 0, "Tất cả bàn Vòng 3 đang mở")
+	case "v3_taste_target":
+		tuid, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("v3_target_uid")), 10, 64)
+		tlbl := strings.TrimSpace(r.FormValue("v3_target_label"))
+		if tuid <= 0 {
+			return "!!Vui lòng nhập UID Acc Chính Vòng 3 cần thẩm định"
+		}
+		if tlbl == "" {
+			tlbl = fmt.Sprintf("UID %d", tuid)
+		}
+		return t.startPharmacy3QuickTaste(chatID, leaderID, accs, tuid, tlbl)
+	case "v3_stop":
+		pharm3Runner.mu.Lock()
+		if pharm3Runner.cancel != nil {
+			pharm3Runner.cancel()
+		}
+		pharm3Runner.mu.Unlock()
+		return "Đã gửi lệnh dừng Thẩm định nhanh Vòng 3"
 	}
 	_ = d
 	return "!!thao tác không hợp lệ"
+}
+
+// ─── Vòng 3: Lễ Hội Đan Đạo (Thẩm Định Nhanh — 0 Đạo Cụ) ────────────────────
+
+type Pharm3Cooker struct {
+	Rank         int32
+	UserID       int64
+	NickName     string
+	UnionName    string
+	ServerID     int64
+	OpenItemID   int32
+	BanquetID    int32
+	OpenTime     int32
+	CanEat       bool
+	UserNum      int32
+	BanquetCount int32
+}
+
+type Pharm3Banquet struct {
+	BanquetID  int32
+	OpenItemID int32
+	OpenTime   int32
+	UserCount  int32
+	Integral   int64
+	SelfJoin   bool
+}
+
+var pharm3CookerCache = struct {
+	mu        sync.Mutex
+	byLead    map[string][]Pharm3Cooker
+	updatedAt map[string]string
+}{
+	byLead:    map[string][]Pharm3Cooker{},
+	updatedAt: map[string]string{},
+}
+
+func pharm3GetCookers(leaderID string) ([]Pharm3Cooker, string) {
+	pharm3CookerCache.mu.Lock()
+	defer pharm3CookerCache.mu.Unlock()
+	list := append([]Pharm3Cooker(nil), pharm3CookerCache.byLead[leaderID]...)
+	return list, pharm3CookerCache.updatedAt[leaderID]
+}
+
+func pharm3SetCookers(leaderID string, list []Pharm3Cooker) {
+	pharm3CookerCache.mu.Lock()
+	pharm3CookerCache.byLead[leaderID] = append([]Pharm3Cooker(nil), list...)
+	pharm3CookerCache.updatedAt[leaderID] = time.Now().In(ictZone).Format("15:04:05")
+	pharm3CookerCache.mu.Unlock()
+}
+
+var pharm3Runner = struct {
+	mu      sync.Mutex
+	running bool
+	status  string
+	cancel  context.CancelFunc
+}{}
+
+func pharm3RunnerStatus() (bool, string) {
+	pharm3Runner.mu.Lock()
+	defer pharm3Runner.mu.Unlock()
+	return pharm3Runner.running, pharm3Runner.status
+}
+
+func pharm3ReqCookerList(aid int32, selfUID int64) []byte {
+	var b []byte
+	b = protowire.AppendTag(b, 1, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(aid))
+	b = protowire.AppendTag(b, 2, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(selfUID))
+	return b
+}
+
+func pharm3ReqUserBanquet(aid int32, userID int64) []byte {
+	var b []byte
+	b = protowire.AppendTag(b, 1, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(aid))
+	b = protowire.AppendTag(b, 2, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(userID))
+	b = protowire.AppendTag(b, 3, protowire.VarintType)
+	b = protowire.AppendVarint(b, 0) // isSync=false
+	return b
+}
+
+func pharm3ReqJoinBanquet(aid int32, userID int64, banquetID int32) []byte {
+	var b []byte
+	b = protowire.AppendTag(b, 1, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(aid))
+	b = protowire.AppendTag(b, 2, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(userID))
+	b = protowire.AppendTag(b, 3, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(banquetID))
+	return b
+}
+
+func pharm3ReqEatCond(aid int32, targetPlayerID int64) []byte {
+	var b []byte
+	b = protowire.AppendTag(b, 1, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(aid))
+	b = protowire.AppendTag(b, 2, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(targetPlayerID))
+	return b
+}
+
+func pharm3ReqEatReward(aid int32, targetPlayerID int64, condID int32) []byte {
+	var b []byte
+	b = protowire.AppendTag(b, 1, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(aid))
+	b = protowire.AppendTag(b, 2, protowire.VarintType)
+	b = protowire.AppendVarint(b, uint64(targetPlayerID))
+	if condID > 0 {
+		b = protowire.AppendTag(b, 3, protowire.VarintType)
+		b = protowire.AppendVarint(b, uint64(condID))
+	}
+	return b
+}
+
+// parsePharm3Cookers decodes Pharmacy3CookerRespMsg (219050 -> 4a6a).
+func parsePharm3Cookers(raw []byte) (int32, []Pharm3Cooker) {
+	var ret int32
+	var out []Pharm3Cooker
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 1 && typ == protowire.VarintType {
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				break
+			}
+			ret = int32(v)
+			b = b[m:]
+		} else if num == 2 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			var c Pharm3Cooker
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					switch sn {
+					case 1:
+						c.Rank = int32(v)
+					case 2:
+						c.UserID = int64(v)
+					case 3:
+						c.OpenItemID = int32(v)
+					case 4:
+						c.BanquetID = int32(v)
+					case 5:
+						c.OpenTime = int32(v)
+					case 6:
+						c.CanEat = v != 0
+					case 7:
+						c.UserNum = int32(v)
+					case 8:
+						c.BanquetCount = int32(v)
+					}
+					sub = sub[k:]
+				} else if sn == 9 && styp == protowire.BytesType {
+					ui, k := protowire.ConsumeBytes(sub)
+					if k < 0 {
+						break
+					}
+					pid2, nk, un, sv := parsePharmPlayerBaseData(ui)
+					if c.UserID == 0 && pid2 > 0 {
+						c.UserID = pid2
+					}
+					c.NickName = nk
+					c.UnionName = un
+					c.ServerID = sv
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+			if c.UserID > 0 {
+				out = append(out, c)
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].CanEat != out[j].CanEat {
+			return out[i].CanEat
+		}
+		return out[i].Rank < out[j].Rank
+	})
+	return ret, out
+}
+
+// parsePharm3UserBanquets decodes Pharmacy3GetUserBanquetRespMsg (219055 -> 4a6f).
+func parsePharm3UserBanquets(raw []byte) (int32, []Pharm3Banquet) {
+	var ret int32
+	var out []Pharm3Banquet
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 1 && typ == protowire.VarintType {
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				break
+			}
+			ret = int32(v)
+			b = b[m:]
+		} else if num == 2 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			var bq Pharm3Banquet
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					switch sn {
+					case 1:
+						bq.BanquetID = int32(v)
+					case 2:
+						bq.OpenItemID = int32(v)
+					case 3:
+						bq.OpenTime = int32(v)
+					case 4:
+						bq.UserCount = int32(v)
+					case 5:
+						bq.Integral = int64(v)
+					case 6:
+						bq.SelfJoin = v != 0
+					}
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+			if bq.BanquetID > 0 {
+				out = append(out, bq)
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	return ret, out
+}
+
+// parsePharm3EatConds decodes Pharmacy3GetEatConditionRespMsg (219061 -> 4a75).
+func parsePharm3EatConds(raw []byte) (eatNum int32, unclaimed []int32) {
+	b := raw
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 2 && typ == protowire.VarintType {
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				break
+			}
+			eatNum = int32(v)
+			b = b[m:]
+		} else if num == 3 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			var cid int32
+			var got bool
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					if sn == 1 {
+						cid = int32(v)
+					} else if sn == 2 {
+						got = v != 0
+					}
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+			if cid > 0 && !got {
+				unclaimed = append(unclaimed, cid)
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	return eatNum, unclaimed
+}
+
+// Pharmacy3QuickTaste performs Round 3 (Lễ Hội Đan Đạo) free quick tasting (0 items/0 Jade).
+// If targetUID > 0, tastes only open unjoined banquets of targetUID; otherwise scans all
+// cookers with canEat==true from 219050. Also claims any unlocked eat milestone rewards (219060).
+func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eaten, claimed int) {
+	aid, ok := p.activeIDForType(pharmacyActivityType)
+	if !ok || aid <= 0 {
+		return 0, 0
+	}
+	var targets []int64
+	if targetUID > 0 {
+		targets = []int64{targetUID}
+	} else {
+		raw, err := p.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, int64(p.UID)), 4*time.Second)
+		if err != nil {
+			return 0, 0
+		}
+		ret, cookers := parsePharm3Cookers(raw)
+		if ret != 0 {
+			return 0, 0
+		}
+		for _, c := range cookers {
+			if c.CanEat || c.BanquetID > 0 {
+				targets = append(targets, c.UserID)
+			}
+		}
+	}
+
+	nowSec := time.Now().Unix()
+	for _, uid := range targets {
+		if ctx.Err() != nil || !p.Running {
+			break
+		}
+		rawB, err := p.phase2RoundTrip(PHARM3_USER_BANQUET_CMD, SERVER_PHARM3_USER_BANQUET, pharm3ReqUserBanquet(aid, uid), 4*time.Second)
+		if err != nil {
+			continue
+		}
+		retB, banquets := parsePharm3UserBanquets(rawB)
+		if retB != 0 {
+			continue
+		}
+		joinedAny := false
+		for _, bq := range banquets {
+			if ctx.Err() != nil || !p.Running {
+				break
+			}
+			if bq.SelfJoin {
+				continue
+			}
+			// Each Round 3 banquet lasts at most 1 hour (3600s)
+			if bq.OpenTime > 0 && int64(bq.OpenTime)+3600 <= nowSec {
+				continue
+			}
+			rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, bq.BanquetID), 4*time.Second)
+			if err == nil {
+				retJ, _ := tylooExtractFieldBytes(rawJ, 1)
+				if retJ == 0 {
+					eaten++
+					joinedAny = true
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return eaten, claimed
+			case <-time.After(250 * time.Millisecond):
+			}
+		}
+		// Claim any unlocked eat milestone rewards on this host (219061 -> 219060)
+		if joinedAny || targetUID > 0 {
+			if rawC, err := p.phase2RoundTrip(PHARM3_EAT_COND_CMD, SERVER_PHARM3_EAT_COND, pharm3ReqEatCond(aid, uid), 3*time.Second); err == nil {
+				eatNum, unclaimed := parsePharm3EatConds(rawC)
+				if eatNum > 0 {
+					for _, cid := range unclaimed {
+						if rawR, err := p.phase2RoundTrip(PHARM3_EAT_REWARD_CMD, SERVER_PHARM3_EAT_REWARD, pharm3ReqEatReward(aid, uid, cid), 3*time.Second); err == nil {
+							if rRet, _ := tylooExtractFieldBytes(rawR, 1); rRet == 0 {
+								claimed++
+							}
+						}
+						time.Sleep(150 * time.Millisecond)
+					}
+				}
+			}
+		}
+	}
+	return eaten, claimed
+}
+
+func (t *TeleBot) pharmacy3RefreshCookers(leaderID string, accs []model.User) string {
+	var scout *Player
+	for _, a := range accs {
+		id, err := strconv.ParseInt(a.ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		if v, ok := t.session.Load(id); ok {
+			if pl, ok := v.(*Player); ok && pl.Running {
+				if aid, ok2 := pl.activeIDForType(pharmacyActivityType); ok2 && aid > 0 {
+					scout = pl
+					break
+				}
+			}
+		}
+	}
+	if scout == nil {
+		return "!!Chưa có acc online nào mở Đại Hội Luyện Đan (190)"
+	}
+	aid, _ := scout.activeIDForType(pharmacyActivityType)
+	raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, int64(scout.UID)), 5*time.Second)
+	if err != nil {
+		return "!!Lỗi tải danh sách Vòng 3: " + err.Error()
+	}
+	ret, list := parsePharm3Cookers(raw)
+	if ret != 0 {
+		return fmt.Sprintf("!!Không tải được Vòng 3 (%s)", pharmErrText(ret))
+	}
+	pharm3SetCookers(leaderID, list)
+	canEatN := 0
+	for _, c := range list {
+		if c.CanEat {
+			canEatN++
+		}
+	}
+	return fmt.Sprintf("Đã tải %d chủ bàn Vòng 3 (%d người đang mở bàn có thể thẩm định)", len(list), canEatN)
+}
+
+func (t *TeleBot) startPharmacy3QuickTaste(chatID int64, leaderID string, accs []model.User, targetUID int64, targetLabel string) string {
+	var players []*Player
+	for _, a := range accs {
+		id, err := strconv.ParseInt(a.ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		if v, ok := t.session.Load(id); ok {
+			if pl, ok := v.(*Player); ok && pl.Running {
+				players = append(players, pl)
+			}
+		}
+	}
+	if len(players) == 0 {
+		return "!!Chưa có tài khoản nào online để Thẩm định nhanh Vòng 3"
+	}
+
+	pharm3Runner.mu.Lock()
+	if pharm3Runner.running {
+		pharm3Runner.mu.Unlock()
+		return "!!Đang chạy Thẩm định nhanh Vòng 3, hãy bấm ⏹ Dừng trước"
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	pharm3Runner.running = true
+	pharm3Runner.cancel = cancel
+	pharm3Runner.status = fmt.Sprintf("Đang thẩm định nhanh Vòng 3 (%s) cho 0/%d acc…", targetLabel, len(players))
+	pharm3Runner.mu.Unlock()
+
+	go func() {
+		defer func() {
+			pharm3Runner.mu.Lock()
+			pharm3Runner.running = false
+			pharm3Runner.cancel = nil
+			pharm3Runner.mu.Unlock()
+		}()
+
+		sem := make(chan struct{}, 5) // 5 concurrent accounts to avoid flooding server
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		doneAcc, totEaten, totClaimed := 0, 0, 0
+
+		for _, pl := range players {
+			if ctx.Err() != nil {
+				break
+			}
+			sem <- struct{}{}
+			wg.Add(1)
+			go func(p *Player) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				e, c := p.Pharmacy3QuickTaste(ctx, targetUID)
+				mu.Lock()
+				doneAcc++
+				totEaten += e
+				totClaimed += c
+				d, te, tc := doneAcc, totEaten, totClaimed
+				mu.Unlock()
+
+				pharm3Runner.mu.Lock()
+				pharm3Runner.status = fmt.Sprintf("Đang thẩm định Vòng 3 (%s): %d/%d acc · đã thẩm định %d lượt · nhận %d quà mốc…", targetLabel, d, len(players), te, tc)
+				pharm3Runner.mu.Unlock()
+			}(pl)
+		}
+		wg.Wait()
+
+		finalMsg := fmt.Sprintf("Xong Thẩm định nhanh Vòng 3 (%s): %d/%d acc · tổng %d lượt thẩm định · %d quà mốc", targetLabel, doneAcc, len(players), totEaten, totClaimed)
+		pharm3Runner.mu.Lock()
+		pharm3Runner.status = finalMsg
+		pharm3Runner.mu.Unlock()
+		t.pushNotify(chatID, "🔥 Lễ Hội Đan Đạo (V3): "+finalMsg)
+	}()
+
+	return fmt.Sprintf("Đang chạy Thẩm định nhanh Vòng 3 (%s) cho %d acc online…", targetLabel, len(players))
 }

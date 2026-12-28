@@ -23,6 +23,62 @@
 </div>
 
 <div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">🔥 Vòng 3 — Lễ Hội Đan Đạo (⚡ Thẩm Định Nhanh · 0 Vé)</h1>
+    <span class="small" style="color:var(--faint)">Mọi acc online đều thẩm định miễn phí (tự nhận luôn quà mốc 219060)</span>
+  </div>
+  {{if .Data.V3Status}}
+  <p class="small" style="margin:8px 0 0 0;color:var(--jade)"><b>Trạng thái V3:</b> {{.Data.V3Status}}</p>
+  {{end}}
+  <div class="ev-bar" style="margin-top:8px">
+    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="v3_list_cookers"><button class="sec mini" type="submit">🔄 Tải DS bàn Vòng 3</button></form>
+    {{if not .Data.V3Running}}
+    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="v3_taste_all"><button class="g mini" type="submit" title="Cho toàn bộ acc online quét và thẩm định nhanh tất cả Hội Đan đang mở (miễn phí 0 đạo cụ)">⚡ Thẩm định nhanh TẤT CẢ bàn mở</button></form>
+    <form method="post" action="/ev/luyendan" class="ev-bar" style="margin:0;padding:0;border:none">
+      <input type="hidden" name="csrf" value="{{$c}}">
+      <input type="hidden" name="action" value="v3_taste_target">
+      <input type="number" name="v3_target_uid" placeholder="UID Acc Chính V3…" style="width:155px;padding:5px 8px;font-size:13px" required>
+      <button class="mini" type="submit" title="Dồn toàn bộ acc online thẩm định ngay các Hội Đan đang mở của UID này">🎯 Thẩm định nhanh UID này</button>
+    </form>
+    {{else}}
+    <form method="post" action="/ev/luyendan"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="v3_stop"><button class="danger mini" type="submit">⏹ Dừng Thẩm định V3</button></form>
+    {{end}}
+  </div>
+
+  {{if .Data.V3Cookers}}
+  <div class="small" style="margin-top:8px;color:var(--faint)">Danh sách chủ bàn Vòng 3 (cập nhật {{.Data.V3Updated}}):</div>
+  <table class="ph-grid" style="margin-top:4px">
+    <thead>
+      <tr><th>Hạng</th><th>Chủ bàn (UID)</th><th>Bang</th><th>Đã mở</th><th>Số người</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    </thead>
+    <tbody>
+      {{range .Data.V3Cookers}}
+      <tr>
+        <td><b>#{{.Rank}}</b></td>
+        <td><b>{{if .NickName}}{{.NickName}}{{else}}UID {{.UserID}}{{end}}</b> <span class="small">({{.UserID}}{{if gt .ServerID 0}} · sv {{.ServerID}}{{end}})</span></td>
+        <td class="small">{{if .UnionName}}{{.UnionName}}{{else}}—{{end}}</td>
+        <td>{{.BanquetCount}} trận</td>
+        <td>{{.UserNum}}</td>
+        <td>{{if .CanEat}}<b style="color:var(--jade)">✅ Đang mở</b>{{else}}<span class="small" style="color:var(--faint)">Chưa mở / Đã ăn</span>{{end}}</td>
+        <td>
+          {{if not $.Data.V3Running}}
+          <form method="post" action="/ev/luyendan" style="margin:0">
+            <input type="hidden" name="csrf" value="{{$c}}">
+            <input type="hidden" name="action" value="v3_taste_target">
+            <input type="hidden" name="v3_target_uid" value="{{.UserID}}">
+            <input type="hidden" name="v3_target_label" value="{{if .NickName}}{{.NickName}} (UID {{.UserID}}){{else}}UID {{.UserID}}{{end}}">
+            <button class="g mini" type="submit">🎯 Thẩm định nhanh</button>
+          </form>
+          {{end}}
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{end}}
+</div>
+
+<div class="card">
   <h1 style="margin-bottom:8px">🔍 Bước 1: Tìm Acc Chính (tự online ngoài bot)</h1>
   <form method="post" action="/ev/luyendan" class="ev-bar">
     <input type="hidden" name="csrf" value="{{$c}}">
