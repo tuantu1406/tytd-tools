@@ -47,7 +47,8 @@
       <div class="ev-bar" style="margin-top:8px">
         <button class="sec mini" type="submit" name="action" value="v3_preview_multi" title="Chỉ kiểm tra (không đánh giá): dò tên, trạng thái bàn và đếm số acc online cùng bảng cho từng UID">🔍 Kiểm tra &amp; ghép acc cùng bảng</button>
         {{if not .Data.V3Running}}
-        <button class="g mini" type="submit" name="action" value="v3_taste_multi" title="Tự động dùng đúng các acc online cùng bảng để thẩm định nhanh tất cả UID đã nhập">⚡ Thẩm định nhanh TẤT CẢ UID này</button>
+        <button class="g mini" type="submit" name="action" value="v3_taste_multi" title="Bắn song song tối đa 64 acc cùng bảng (0ms delay) để thẩm định nhanh tất cả UID đã nhập">⚡ Thẩm định TURBO (1 đợt)</button>
+        <button class="danger mini" type="submit" name="action" value="v3_race_multi" title="Chế độ ĐUA GIÂY CUỐI: toàn bộ acc cùng bảng bắn 219052 liên tục mỗi 0.35s cho đến khi bấm ⏹ Dừng (tối đa 120s), tự nhận quà mốc sau khi dừng">🔥 ĐUA XẢ LIÊN TỤC (Canh giây cuối)</button>
         {{end}}
       </div>
     </form>
@@ -90,13 +91,22 @@
         <td>{{if .CanEat}}<b style="color:var(--jade)">✅ Đang mở</b>{{else}}<span class="small" style="color:var(--faint)">Chưa mở / Đã ăn</span>{{end}}</td>
         <td>
           {{if not $.Data.V3Running}}
-          <form method="post" action="/ev/luyendan" style="margin:0">
-            <input type="hidden" name="csrf" value="{{$c}}">
-            <input type="hidden" name="action" value="v3_taste_target">
-            <input type="hidden" name="v3_target_uid" value="{{.UserID}}">
-            <input type="hidden" name="v3_target_label" value="{{if .NickName}}{{.NickName}} (UID {{.UserID}}){{else}}UID {{.UserID}}{{end}}">
-            <button class="g mini" type="submit">🎯 Thẩm định nhanh</button>
-          </form>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <form method="post" action="/ev/luyendan" style="margin:0">
+              <input type="hidden" name="csrf" value="{{$c}}">
+              <input type="hidden" name="action" value="v3_taste_target">
+              <input type="hidden" name="v3_target_uid" value="{{.UserID}}">
+              <input type="hidden" name="v3_target_label" value="{{if .NickName}}{{.NickName}} (UID {{.UserID}}){{else}}UID {{.UserID}}{{end}}">
+              <button class="g mini" type="submit">⚡ Turbo</button>
+            </form>
+            <form method="post" action="/ev/luyendan" style="margin:0">
+              <input type="hidden" name="csrf" value="{{$c}}">
+              <input type="hidden" name="action" value="v3_race_target">
+              <input type="hidden" name="v3_target_uid" value="{{.UserID}}">
+              <input type="hidden" name="v3_target_label" value="{{if .NickName}}{{.NickName}} (UID {{.UserID}}){{else}}UID {{.UserID}}{{end}}">
+              <button class="danger mini" type="submit" title="Bắn 219052 liên tục mỗi 0.35s cho đến khi bấm ⏹ Dừng">🔥 Đua xả</button>
+            </form>
+          </div>
           {{end}}
         </td>
       </tr>

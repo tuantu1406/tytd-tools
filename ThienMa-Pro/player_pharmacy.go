@@ -2404,7 +2404,20 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 		return t.pharmacy3PreviewMulti(leaderID, accs, rawUIDs)
 	case "v3_taste_multi":
 		rawUIDs := r.FormValue("v3_multi_uids")
-		return t.startPharmacy3MultiTaste(chatID, leaderID, accs, rawUIDs)
+		return t.startPharmacy3MultiTaste(chatID, leaderID, accs, rawUIDs, false)
+	case "v3_race_multi":
+		rawUIDs := r.FormValue("v3_multi_uids")
+		return t.startPharmacy3MultiTaste(chatID, leaderID, accs, rawUIDs, true)
+	case "v3_race_target":
+		tuid, _ := strconv.ParseInt(strings.TrimSpace(r.FormValue("v3_target_uid")), 10, 64)
+		tlbl := strings.TrimSpace(r.FormValue("v3_target_label"))
+		if tuid <= 0 {
+			return "!!Vui lòng chọn UID cần đua xả Vòng 3"
+		}
+		if tlbl == "" {
+			tlbl = fmt.Sprintf("UID %d", tuid)
+		}
+		return t.startPharmacy3QuickTasteMode(chatID, leaderID, accs, tuid, tlbl, true)
 	}
 	_ = d
 	return "!!thao tác không hợp lệ"
@@ -2796,23 +2809,21 @@ func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int) {
 //   - 219050 with userId=0 to list all Round 3 contenders in this bracket (if targetUID==0)
 //   - 219052 with banquetId=0 (official "Thẩm định nhanh" one-key batch join for all open banquets of targetUID!)
 //   - 219061 -> 219060 to claim any unlocked eat milestone rewards on targetUID.
-func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eaten, claimed int) {
+// Pharmacy3TurboTasteOnly fires 219052 (banquetId=0) across targets with 0ms sleep
+// and NO blocking milestone claims, for maximum speed during last-second sniping.
+func (p *Player) Pharmacy3TurboTasteOnly(ctx context.Context, targets []int64) (eaten int, eatenByUID map[int64]int) {
 	aid, ok := p.activeIDForType(pharmacyActivityType)
 	if !ok || aid <= 0 {
-		return 0, 0
+		return 0, nil
 	}
-	var targets []int64
-	if targetUID > 0 {
-		targets = []int64{targetUID}
-	} else {
-		// Official client passes userId=0 to fetch ALL Round 3 contenders (passing selfUID returns ret=19063 if clone didn't qualify!).
-		raw, err := p.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 4*time.Second)
+	if len(targets) == 0 {
+		raw, err := p.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 2500*time.Millisecond)
 		if err != nil {
-			return 0, 0
+			return 0, nil
 		}
 		ret, cookers := parsePharm3Cookers(raw)
 		if ret != 0 {
-			return 0, 0
+			return 0, nil
 		}
 		for _, c := range cookers {
 			if c.CanEat || c.BanquetID > 0 {
@@ -2820,14 +2831,12 @@ func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eate
 			}
 		}
 	}
-
+	eatenByUID = map[int64]int{}
 	for _, uid := range targets {
 		if ctx.Err() != nil || !p.Running {
 			break
 		}
-		// Official one-key "Thẩm định nhanh": 219052 with banquetId=0 joins ALL open unjoined banquets of uid in 1 packet!
-		rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, 0), 4*time.Second)
-		joinedAny := false
+		rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, 0), 2500*time.Millisecond)
 		if err == nil {
 			retJ, cnt := parsePharm3JoinBanquetResp(rawJ)
 			if retJ == 0 {
@@ -2835,30 +2844,65 @@ func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eate
 					cnt = 1
 				}
 				eaten += cnt
-				joinedAny = true
+				eatenByUID[uid] += cnt
 			}
 		}
-		select {
-		case <-ctx.Done():
-			return eaten, claimed
-		case <-time.After(220 * time.Millisecond):
+	}
+	return eaten, eatenByUID
+}
+
+// Pharmacy3ClaimMilestones claims any unlocked 219061 -> 219060 eat milestone rewards
+// AFTER tasting finishes so milestone round-trips never slow down the tasting burst.
+func (p *Player) Pharmacy3ClaimMilestones(ctx context.Context, targets []int64) int {
+	aid, ok := p.activeIDForType(pharmacyActivityType)
+	if !ok || aid <= 0 {
+		return 0
+	}
+	claimed := 0
+	for _, uid := range targets {
+		if ctx.Err() != nil || !p.Running {
+			break
 		}
-		// Claim any unlocked eat milestone rewards on this host (219061 -> 219060)
-		if joinedAny || targetUID > 0 {
-			if rawC, err := p.phase2RoundTrip(PHARM3_EAT_COND_CMD, SERVER_PHARM3_EAT_COND, pharm3ReqEatCond(aid, uid), 3*time.Second); err == nil {
-				eatNum, unclaimed := parsePharm3EatConds(rawC)
-				if eatNum > 0 {
-					for _, cid := range unclaimed {
-						if rawR, err := p.phase2RoundTrip(PHARM3_EAT_REWARD_CMD, SERVER_PHARM3_EAT_REWARD, pharm3ReqEatReward(aid, uid, cid), 3*time.Second); err == nil {
-							if rRet, _ := tylooExtractFieldBytes(rawR, 1); rRet == 0 {
-								claimed++
-							}
-						}
-						time.Sleep(150 * time.Millisecond)
-					}
+		rawC, err := p.phase2RoundTrip(PHARM3_EAT_COND_CMD, SERVER_PHARM3_EAT_COND, pharm3ReqEatCond(aid, uid), 2500*time.Millisecond)
+		if err != nil {
+			continue
+		}
+		eatNum, unclaimed := parsePharm3EatConds(rawC)
+		if eatNum <= 0 {
+			continue
+		}
+		for _, cid := range unclaimed {
+			if ctx.Err() != nil || !p.Running {
+				break
+			}
+			if rawR, err := p.phase2RoundTrip(PHARM3_EAT_REWARD_CMD, SERVER_PHARM3_EAT_REWARD, pharm3ReqEatReward(aid, uid, cid), 2500*time.Millisecond); err == nil {
+				if rRet, _ := tylooExtractFieldBytes(rawR, 1); rRet == 0 {
+					claimed++
 				}
 			}
+			time.Sleep(40 * time.Millisecond)
 		}
+	}
+	return claimed
+}
+
+// Pharmacy3QuickTaste runs Turbo Phase 1 (0ms 219052 burst) then Phase 2 (milestone claims).
+func (p *Player) Pharmacy3QuickTaste(ctx context.Context, targetUID int64) (eaten, claimed int) {
+	var targets []int64
+	if targetUID > 0 {
+		targets = []int64{targetUID}
+	}
+	eaten, byUID := p.Pharmacy3TurboTasteOnly(ctx, targets)
+	var claimTargets []int64
+	if targetUID > 0 {
+		claimTargets = []int64{targetUID}
+	} else {
+		for uid := range byUID {
+			claimTargets = append(claimTargets, uid)
+		}
+	}
+	if len(claimTargets) > 0 && ctx.Err() == nil {
+		claimed = p.Pharmacy3ClaimMilestones(ctx, claimTargets)
 	}
 	return eaten, claimed
 }
@@ -2903,6 +2947,10 @@ func (t *TeleBot) pharmacy3RefreshCookers(leaderID string, accs []model.User) st
 }
 
 func (t *TeleBot) startPharmacy3QuickTaste(chatID int64, leaderID string, accs []model.User, targetUID int64, targetLabel string) string {
+	return t.startPharmacy3QuickTasteMode(chatID, leaderID, accs, targetUID, targetLabel, false)
+}
+
+func (t *TeleBot) startPharmacy3QuickTasteMode(chatID int64, leaderID string, accs []model.User, targetUID int64, targetLabel string, raceMode bool) string {
 	var players []*Player
 	for _, a := range accs {
 		id, err := strconv.ParseInt(a.ID, 10, 64)
@@ -2927,7 +2975,11 @@ func (t *TeleBot) startPharmacy3QuickTaste(chatID int64, leaderID string, accs [
 	ctx, cancel := context.WithCancel(context.Background())
 	pharm3Runner.running = true
 	pharm3Runner.cancel = cancel
-	pharm3Runner.status = fmt.Sprintf("Đang thẩm định nhanh Vòng 3 (%s) cho 0/%d acc…", targetLabel, len(players))
+	modeLbl := "Thẩm định TURBO V3"
+	if raceMode {
+		modeLbl = "🔥 ĐUA XẢ LIÊN TỤC V3"
+	}
+	pharm3Runner.status = fmt.Sprintf("%s (%s) với %d acc song song…", modeLbl, targetLabel, len(players))
 	pharm3Runner.mu.Unlock()
 
 	go func() {
@@ -2938,43 +2990,91 @@ func (t *TeleBot) startPharmacy3QuickTaste(chatID int64, leaderID string, accs [
 			pharm3Runner.mu.Unlock()
 		}()
 
-		sem := make(chan struct{}, 5) // 5 concurrent accounts to avoid flooding server
-		var wg sync.WaitGroup
+		const maxConc = 64
+		sem := make(chan struct{}, maxConc)
 		var mu sync.Mutex
-		doneAcc, totEaten, totClaimed := 0, 0, 0
-
-		for _, pl := range players {
-			if ctx.Err() != nil {
-				break
-			}
-			sem <- struct{}{}
-			wg.Add(1)
-			go func(p *Player) {
-				defer wg.Done()
-				defer func() { <-sem }()
-				e, c := p.Pharmacy3QuickTaste(ctx, targetUID)
-				mu.Lock()
-				doneAcc++
-				totEaten += e
-				totClaimed += c
-				d, te, tc := doneAcc, totEaten, totClaimed
-				mu.Unlock()
-
-				pharm3Runner.mu.Lock()
-				pharm3Runner.status = fmt.Sprintf("Đang thẩm định Vòng 3 (%s): %d/%d acc · đã thẩm định %d lượt · nhận %d quà mốc…", targetLabel, d, len(players), te, tc)
-				pharm3Runner.mu.Unlock()
-			}(pl)
+		totEaten, totClaimed := 0, 0
+		var targets []int64
+		if targetUID > 0 {
+			targets = []int64{targetUID}
 		}
-		wg.Wait()
 
-		finalMsg := fmt.Sprintf("Xong Thẩm định nhanh Vòng 3 (%s): %d/%d acc · tổng %d lượt thẩm định · %d quà mốc", targetLabel, doneAcc, len(players), totEaten, totClaimed)
+		runWave := func() (waveEaten int) {
+			var wg sync.WaitGroup
+			for _, pl := range players {
+				if ctx.Err() != nil {
+					break
+				}
+				sem <- struct{}{}
+				wg.Add(1)
+				go func(p *Player) {
+					defer wg.Done()
+					defer func() { <-sem }()
+					e, _ := p.Pharmacy3TurboTasteOnly(ctx, targets)
+					if e > 0 {
+						mu.Lock()
+						waveEaten += e
+						totEaten += e
+						mu.Unlock()
+					}
+				}(pl)
+			}
+			wg.Wait()
+			return waveEaten
+		}
+
+		waves := 0
+		if raceMode {
+			deadline := time.Now().Add(120 * time.Second)
+			for ctx.Err() == nil && time.Now().Before(deadline) {
+				waves++
+				_ = runWave()
+				mu.Lock()
+				te := totEaten
+				mu.Unlock()
+				pharm3Runner.mu.Lock()
+				pharm3Runner.status = fmt.Sprintf("🔥 ĐUA XẢ V3 (%s): đợt #%d · %d acc song song · tổng +%d lượt (bấm ⏹ Dừng khi xong)", targetLabel, waves, len(players), te)
+				pharm3Runner.mu.Unlock()
+				select {
+				case <-ctx.Done():
+				case <-time.After(350 * time.Millisecond):
+				}
+			}
+		} else {
+			waves = 1
+			_ = runWave()
+		}
+
+		// Phase 2: Claim unlocked milestones in parallel after tasting burst
+		if targetUID > 0 {
+			claimCtx, claimCancel := context.WithTimeout(context.Background(), 8*time.Second)
+			var wg sync.WaitGroup
+			for _, pl := range players {
+				sem <- struct{}{}
+				wg.Add(1)
+				go func(p *Player) {
+					defer wg.Done()
+					defer func() { <-sem }()
+					c := p.Pharmacy3ClaimMilestones(claimCtx, targets)
+					if c > 0 {
+						mu.Lock()
+						totClaimed += c
+						mu.Unlock()
+					}
+				}(pl)
+			}
+			wg.Wait()
+			claimCancel()
+		}
+
+		finalMsg := fmt.Sprintf("Xong %s (%s): %d acc · %d đợt · tổng +%d lượt thẩm định · %d quà mốc", modeLbl, targetLabel, len(players), waves, totEaten, totClaimed)
 		pharm3Runner.mu.Lock()
 		pharm3Runner.status = finalMsg
 		pharm3Runner.mu.Unlock()
 		t.pushNotify(chatID, "🔥 Lễ Hội Đan Đạo (V3): "+finalMsg)
 	}()
 
-	return fmt.Sprintf("Đang chạy Thẩm định nhanh Vòng 3 (%s) cho %d acc online…", targetLabel, len(players))
+	return fmt.Sprintf("Đang chạy %s (%s) với %d acc song song…", modeLbl, targetLabel, len(players))
 }
 
 // ─── Vòng 3 Multi-UID Auto-Bracket Matching ─────────────────────────────────
@@ -3037,9 +3137,20 @@ func parsePharm3MultiUIDs(raw string) []int64 {
 	return out
 }
 
+var pharm3BracketCache = struct {
+	mu      sync.Mutex
+	cookers map[int][]Pharm3Cooker
+	at      time.Time
+}{}
+
 // pharmacy3BuildBracketMap queries 219050 ONCE per unique online ServerID to discover
 // which online accounts share the exact same Round 3 bracket (cùng bảng) as each target UID.
+// If allowCache is true and a fresh cache (<3m) exists, it returns in 0ms for instant racing!
 func (t *TeleBot) pharmacy3BuildBracketMap(accs []model.User) (cookersByServer map[int][]Pharm3Cooker, playersByServer map[int][]*Player) {
+	return t.pharmacy3BuildBracketMapOpt(accs, false)
+}
+
+func (t *TeleBot) pharmacy3BuildBracketMapOpt(accs []model.User, allowCache bool) (cookersByServer map[int][]Pharm3Cooker, playersByServer map[int][]*Player) {
 	cookersByServer = map[int][]Pharm3Cooker{}
 	playersByServer = map[int][]*Player{}
 	for _, a := range accs {
@@ -3055,7 +3166,27 @@ func (t *TeleBot) pharmacy3BuildBracketMap(accs []model.User) (cookersByServer m
 			}
 		}
 	}
-	// Probe 1 scout per unique ServerID concurrently (fast & zero spam)
+	if allowCache {
+		pharm3BracketCache.mu.Lock()
+		if time.Since(pharm3BracketCache.at) < 3*time.Minute && len(pharm3BracketCache.cookers) > 0 {
+			allCovered := true
+			for sv := range playersByServer {
+				if _, ok := pharm3BracketCache.cookers[sv]; !ok {
+					allCovered = false
+					break
+				}
+			}
+			if allCovered {
+				for sv, list := range pharm3BracketCache.cookers {
+					cookersByServer[sv] = append([]Pharm3Cooker(nil), list...)
+				}
+				pharm3BracketCache.mu.Unlock()
+				return cookersByServer, playersByServer
+			}
+		}
+		pharm3BracketCache.mu.Unlock()
+	}
+	// Probe 1 scout per unique ServerID concurrently (2.5s timeout for fast sniping)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for sv, list := range playersByServer {
@@ -3069,8 +3200,7 @@ func (t *TeleBot) pharmacy3BuildBracketMap(accs []model.User) (cookersByServer m
 			if aid <= 0 {
 				return
 			}
-			// Official client passes userId=0 to fetch ALL Round 3 contenders in this server's bracket!
-			raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 5*time.Second)
+			raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 2500*time.Millisecond)
 			if err != nil {
 				return
 			}
@@ -3083,6 +3213,15 @@ func (t *TeleBot) pharmacy3BuildBracketMap(accs []model.User) (cookersByServer m
 		}(sv, list[0])
 	}
 	wg.Wait()
+	if len(cookersByServer) > 0 {
+		pharm3BracketCache.mu.Lock()
+		pharm3BracketCache.cookers = map[int][]Pharm3Cooker{}
+		for sv, list := range cookersByServer {
+			pharm3BracketCache.cookers[sv] = append([]Pharm3Cooker(nil), list...)
+		}
+		pharm3BracketCache.at = time.Now()
+		pharm3BracketCache.mu.Unlock()
+	}
 	return cookersByServer, playersByServer
 }
 
@@ -3157,12 +3296,13 @@ func (t *TeleBot) pharmacy3PreviewMulti(leaderID string, accs []model.User, rawU
 		len(uids), len(playersBySv), foundN, len(uids), openN)
 }
 
-func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs []model.User, rawUIDs string) string {
+func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs []model.User, rawUIDs string, raceMode bool) string {
 	uids := parsePharm3MultiUIDs(rawUIDs)
 	if len(uids) == 0 {
 		return "!!Vui lòng nhập danh sách UID cần thẩm định (mỗi dòng 1 UID)"
 	}
-	cookersBySv, playersBySv := t.pharmacy3BuildBracketMap(accs)
+	// Use cached bracket map (0ms!) when already previewed within 3 minutes
+	cookersBySv, playersBySv := t.pharmacy3BuildBracketMapOpt(accs, true)
 	if len(playersBySv) == 0 {
 		return "!!Chưa có acc online nào mở Đại Hội Luyện Đan (190)"
 	}
@@ -3194,7 +3334,11 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 	ctx, cancel := context.WithCancel(context.Background())
 	pharm3Runner.running = true
 	pharm3Runner.cancel = cancel
-	pharm3Runner.status = fmt.Sprintf("Đang thẩm định %d UID bằng %d acc cùng bảng…", len(uids), len(targetsByPlayer))
+	modeLbl := "Thẩm định TURBO"
+	if raceMode {
+		modeLbl = "🔥 ĐUA XẢ LIÊN TỤC"
+	}
+	pharm3Runner.status = fmt.Sprintf("%s %d UID bằng %d acc song song…", modeLbl, len(uids), len(targetsByPlayer))
 	pharm3Runner.mu.Unlock()
 
 	go func() {
@@ -3205,49 +3349,89 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 			pharm3Runner.mu.Unlock()
 		}()
 
-		sem := make(chan struct{}, 5)
-		var wg sync.WaitGroup
+		const maxConc = 64
+		sem := make(chan struct{}, maxConc)
 		var mu sync.Mutex
-		doneAcc, totEaten, totClaimed := 0, 0, 0
+		totEaten, totClaimed := 0, 0
 		eatenByUID := map[int64]int{}
 		totalPlayers := len(targetsByPlayer)
 
-		for pl, tUIDs := range targetsByPlayer {
-			if ctx.Err() != nil {
-				break
+		runWave := func() {
+			var wg sync.WaitGroup
+			for pl, tUIDs := range targetsByPlayer {
+				if ctx.Err() != nil {
+					break
+				}
+				sem <- struct{}{}
+				wg.Add(1)
+				go func(p *Player, list []int64) {
+					defer wg.Done()
+					defer func() { <-sem }()
+					e, byUID := p.Pharmacy3TurboTasteOnly(ctx, list)
+					if e > 0 {
+						mu.Lock()
+						totEaten += e
+						for tid, cnt := range byUID {
+							eatenByUID[tid] += cnt
+						}
+						mu.Unlock()
+					}
+				}(pl, tUIDs)
 			}
+			wg.Wait()
+		}
+
+		waves := 0
+		if raceMode {
+			deadline := time.Now().Add(120 * time.Second)
+			for ctx.Err() == nil && time.Now().Before(deadline) {
+				waves++
+				runWave()
+				mu.Lock()
+				te := totEaten
+				var pParts []string
+				for _, r := range rows {
+					if n := eatenByUID[r.UID]; n > 0 {
+						pParts = append(pParts, fmt.Sprintf("%s:+%d", labelByUID[r.UID], n))
+					}
+				}
+				mu.Unlock()
+				dStr := ""
+				if len(pParts) > 0 {
+					dStr = " [" + strings.Join(pParts, " · ") + "]"
+				}
+				pharm3Runner.mu.Lock()
+				pharm3Runner.status = fmt.Sprintf("🔥 ĐUA XẢ V3 (%d UID · %d acc): đợt #%d · tổng +%d lượt%s (bấm ⏹ Dừng khi xong)", len(uids), totalPlayers, waves, te, dStr)
+				pharm3Runner.mu.Unlock()
+				select {
+				case <-ctx.Done():
+				case <-time.After(350 * time.Millisecond):
+				}
+			}
+		} else {
+			waves = 1
+			runWave()
+		}
+
+		// Phase 2: Claim unlocked milestones AFTER the tasting burst finishes
+		claimCtx, claimCancel := context.WithTimeout(context.Background(), 8*time.Second)
+		var wg sync.WaitGroup
+		for pl, tUIDs := range targetsByPlayer {
 			sem <- struct{}{}
 			wg.Add(1)
 			go func(p *Player, list []int64) {
 				defer wg.Done()
 				defer func() { <-sem }()
-				accE, accC := 0, 0
-				for _, tid := range list {
-					if ctx.Err() != nil || !p.Running {
-						break
-					}
-					e, c := p.Pharmacy3QuickTaste(ctx, tid)
-					accE += e
-					accC += c
-					if e > 0 {
-						mu.Lock()
-						eatenByUID[tid] += e
-						mu.Unlock()
-					}
+				c := p.Pharmacy3ClaimMilestones(claimCtx, list)
+				if c > 0 {
+					mu.Lock()
+					totClaimed += c
+					mu.Unlock()
 				}
-				mu.Lock()
-				doneAcc++
-				totEaten += accE
-				totClaimed += accC
-				d, te, tc := doneAcc, totEaten, totClaimed
-				mu.Unlock()
-
-				pharm3Runner.mu.Lock()
-				pharm3Runner.status = fmt.Sprintf("Đang thẩm định %d UID (%d/%d acc cùng bảng): +%d lượt · %d quà mốc…", len(uids), d, totalPlayers, te, tc)
-				pharm3Runner.mu.Unlock()
 			}(pl, tUIDs)
 		}
 		wg.Wait()
+		claimCancel()
 
 		var parts []string
 		for _, r := range rows {
@@ -3259,13 +3443,13 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 		if len(parts) > 0 {
 			detail = " [" + strings.Join(parts, " · ") + "]"
 		}
-		finalMsg := fmt.Sprintf("Xong thẩm định %d UID (%d acc cùng bảng): tổng +%d lượt · %d quà mốc%s",
-			len(uids), doneAcc, totEaten, totClaimed, detail)
+		finalMsg := fmt.Sprintf("Xong %s %d UID (%d acc · %d đợt): tổng +%d lượt · %d quà mốc%s",
+			modeLbl, len(uids), totalPlayers, waves, totEaten, totClaimed, detail)
 		pharm3Runner.mu.Lock()
 		pharm3Runner.status = finalMsg
 		pharm3Runner.mu.Unlock()
 		t.pushNotify(chatID, "🔥 Lễ Hội Đan Đạo (V3): "+finalMsg)
 	}()
 
-	return fmt.Sprintf("Đang thẩm định nhanh %d UID bằng %d acc cùng bảng…", len(uids), len(targetsByPlayer))
+	return fmt.Sprintf("Đang chạy %s %d UID với %d acc song song…", modeLbl, len(uids), len(targetsByPlayer))
 }
