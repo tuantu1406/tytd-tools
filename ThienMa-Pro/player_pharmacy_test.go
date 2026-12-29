@@ -260,7 +260,18 @@ func TestPharm3Round3Parsers(t *testing.T) {
 	respJ = protowire.AppendBytes(respJ, js1)
 	respJ = protowire.AppendTag(respJ, 3, protowire.BytesType)
 	respJ = protowire.AppendBytes(respJ, js2)
-	if rj, cnt := parsePharm3JoinBanquetResp(respJ); rj != 0 || cnt != 2 {
-		t.Fatalf("parsePharm3JoinBanquetResp mismatch: ret=%d cnt=%d", rj, cnt)
+	if rj, cnt, hasRew := parsePharm3JoinBanquetResp(respJ); rj != 0 || cnt != 2 || hasRew {
+		t.Fatalf("parsePharm3JoinBanquetResp mismatch: ret=%d cnt=%d hasRew=%v", rj, cnt, hasRew)
+	}
+	// Empty ret=0 response (no uneaten banquets) must return cnt=0, hasRew=false
+	var respEmpty []byte
+	respEmpty = protowire.AppendTag(respEmpty, 1, protowire.VarintType)
+	respEmpty = protowire.AppendVarint(respEmpty, 0)
+	if rj, cnt, hasRew := parsePharm3JoinBanquetResp(respEmpty); rj != 0 || cnt != 0 || hasRew {
+		t.Fatalf("parsePharm3JoinBanquetResp empty mismatch: ret=%d cnt=%d hasRew=%v", rj, cnt, hasRew)
+	}
+	// Terminal vs cooldown error classification
+	if !pharm3IsTerminalJoinErr(19068) || !pharm3IsTerminalJoinErr(19053) || pharm3IsTerminalJoinErr(34) || pharm3IsTerminalJoinErr(10) {
+		t.Fatalf("pharm3IsTerminalJoinErr classification mismatch")
 	}
 }

@@ -2828,7 +2828,9 @@ func parsePharm3EatConds(raw []byte) (eatNum int32, unclaimed []int32) {
 
 // parsePharm3JoinBanquetResp decodes Pharmacy3JoinBanquetRespMsg (219052 -> 4a6c):
 // f1=ret, f2=reward, f3=repeated Pharmacy3BanquetJoinSize (count of banquets evaluated).
-func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int) {
+// Note: when banquetId=0 ("Thẩm định nhanh") is sent to a cooker with no uneaten open
+// banquets, the server still returns ret=0 with reward="" and joinSize=[] (0 eaten).
+func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int, hasReward bool) {
 	b := raw
 	for len(b) > 0 {
 		num, typ, n := protowire.ConsumeTag(b)
@@ -2842,6 +2844,15 @@ func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int) {
 				break
 			}
 			ret = int32(v)
+			b = b[m:]
+		} else if num == 2 && typ == protowire.BytesType {
+			s, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			if len(s) > 0 {
+				hasReward = true
+			}
 			b = b[m:]
 		} else if num == 3 && typ == protowire.BytesType {
 			_, m := protowire.ConsumeBytes(b)
@@ -2858,7 +2869,17 @@ func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int) {
 			b = b[m:]
 		}
 	}
-	return ret, joinedCount
+	return ret, joinedCount, hasReward
+}
+
+// pharm3IsTerminalJoinErr reports whether a 219052 ret code is a definitive
+// non-retryable game-logic rejection (as opposed to a short server-side cooldown/rate-limit).
+func pharm3IsTerminalJoinErr(ret int32) bool {
+	switch ret {
+	case 19053, 19062, 19063, 19064, 19065, 19067, 19068, 19070, 19071:
+		return true
+	}
+	return false
 }
 
 // Pharmacy3QuickTaste performs Round 3 (Lễ Hội Đan Đạo) native one-key quick tasting
@@ -2866,21 +2887,26 @@ func parsePharm3JoinBanquetResp(raw []byte) (ret int32, joinedCount int) {
 //   - 219050 with userId=0 to list all Round 3 contenders in this bracket (if targetUID==0)
 //   - 219052 with banquetId=0 (official "Thẩm định nhanh" one-key batch join for all open banquets of targetUID!)
 //   - 219061 -> 219060 to claim any unlocked eat milestone rewards on targetUID.
-// Pharmacy3TurboTasteOnly fires 219052 (banquetId=0) across targets with 0ms sleep
-// and NO blocking milestone claims, for maximum speed during last-second sniping.
+// Pharmacy3TurboTasteOnly fires 219052 (banquetId=0) across targets with adaptive
+// multi-target cooldown handling so multiple UIDs in the same server/bracket all succeed.
 func (p *Player) Pharmacy3TurboTasteOnly(ctx context.Context, targets []int64) (eaten int, eatenByUID map[int64]int) {
+	eaten, eatenByUID, _ = p.pharmacy3TurboTasteDetailed(ctx, targets)
+	return eaten, eatenByUID
+}
+
+func (p *Player) pharmacy3TurboTasteDetailed(ctx context.Context, targets []int64) (eaten int, eatenByUID map[int64]int, errCounts map[int32]int) {
 	aid, ok := p.activeIDForType(pharmacyActivityType)
 	if !ok || aid <= 0 {
-		return 0, nil
+		return 0, nil, nil
 	}
 	if len(targets) == 0 {
 		raw, err := p.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 2500*time.Millisecond)
 		if err != nil {
-			return 0, nil
+			return 0, nil, nil
 		}
 		ret, cookers := parsePharm3Cookers(raw)
 		if ret != 0 {
-			return 0, nil
+			return 0, nil, nil
 		}
 		for _, c := range cookers {
 			if c.CanEat || c.BanquetID > 0 {
@@ -2889,23 +2915,53 @@ func (p *Player) Pharmacy3TurboTasteOnly(ctx context.Context, targets []int64) (
 		}
 	}
 	eatenByUID = map[int64]int{}
-	for _, uid := range targets {
+	errCounts = map[int32]int{}
+	for idx, uid := range targets {
 		if ctx.Err() != nil || !p.Running {
 			break
 		}
-		rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, 0), 2500*time.Millisecond)
-		if err == nil {
-			retJ, cnt := parsePharm3JoinBanquetResp(rawJ)
-			if retJ == 0 {
-				if cnt <= 0 {
-					cnt = 1
-				}
-				eaten += cnt
-				eatenByUID[uid] += cnt
+		// When evaluating multiple UIDs on the same account/bracket, space requests
+		// slightly and auto-retry once if the server enforces a ~1s per-player cooldown.
+		if idx > 0 {
+			select {
+			case <-ctx.Done():
+				return eaten, eatenByUID, errCounts
+			case <-time.After(150 * time.Millisecond):
 			}
 		}
+		for attempt := 0; attempt < 2; attempt++ {
+			if ctx.Err() != nil || !p.Running {
+				break
+			}
+			rawJ, err := p.phase2RoundTrip(PHARM3_JOIN_BANQUET_CMD, SERVER_PHARM3_JOIN_BANQUET, pharm3ReqJoinBanquet(aid, uid, 0), 2500*time.Millisecond)
+			if err != nil {
+				errCounts[-1]++
+				break
+			}
+			retJ, cnt, hasReward := parsePharm3JoinBanquetResp(rawJ)
+			if retJ == 0 {
+				if cnt == 0 && hasReward {
+					cnt = 1
+				}
+				if cnt > 0 {
+					eaten += cnt
+					eatenByUID[uid] += cnt
+				}
+				break
+			}
+			if attempt == 0 && !pharm3IsTerminalJoinErr(retJ) && len(targets) > 1 {
+				select {
+				case <-ctx.Done():
+					return eaten, eatenByUID, errCounts
+				case <-time.After(950 * time.Millisecond):
+				}
+				continue
+			}
+			errCounts[retJ]++
+			break
+		}
 	}
-	return eaten, eatenByUID
+	return eaten, eatenByUID, errCounts
 }
 
 // Pharmacy3ClaimMilestones claims any unlocked 219061 -> 219060 eat milestone rewards
@@ -3243,7 +3299,8 @@ func (t *TeleBot) pharmacy3BuildBracketMapOpt(accs []model.User, allowCache bool
 		}
 		pharm3BracketCache.mu.Unlock()
 	}
-	// Probe 1 scout per unique ServerID concurrently (2.5s timeout for fast sniping)
+	// Probe up to 3 scouts per unique ServerID concurrently so a single ineligible
+	// or slow clone never drops an entire server from the bracket map.
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for sv, list := range playersByServer {
@@ -3251,23 +3308,31 @@ func (t *TeleBot) pharmacy3BuildBracketMapOpt(accs []model.User, allowCache bool
 			continue
 		}
 		wg.Add(1)
-		go func(serverID int, scout *Player) {
+		go func(serverID int, scouts []*Player) {
 			defer wg.Done()
-			aid, _ := scout.activeIDForType(pharmacyActivityType)
-			if aid <= 0 {
-				return
+			maxTry := len(scouts)
+			if maxTry > 3 {
+				maxTry = 3
 			}
-			raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 2500*time.Millisecond)
-			if err != nil {
-				return
+			for i := 0; i < maxTry; i++ {
+				scout := scouts[i]
+				aid, _ := scout.activeIDForType(pharmacyActivityType)
+				if aid <= 0 {
+					continue
+				}
+				raw, err := scout.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 3500*time.Millisecond)
+				if err != nil {
+					continue
+				}
+				ret, cookers := parsePharm3Cookers(raw)
+				if ret == 0 && len(cookers) > 0 {
+					mu.Lock()
+					cookersByServer[serverID] = cookers
+					mu.Unlock()
+					return
+				}
 			}
-			ret, cookers := parsePharm3Cookers(raw)
-			if ret == 0 && len(cookers) > 0 {
-				mu.Lock()
-				cookersByServer[serverID] = cookers
-				mu.Unlock()
-			}
-		}(sv, list[0])
+		}(sv, list)
 	}
 	wg.Wait()
 	if len(cookersByServer) > 0 {
@@ -3367,9 +3432,13 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 	pharm3SetMulti(leaderID, strings.TrimSpace(rawUIDs), rows)
 
 	// Invert: for each online Player, build the exact list of target UIDs in THEIR bracket!
+	// Prioritize UIDs that currently have open banquets (CanEat == true) first so they
+	// are hit at t=0ms before any closed/already-eaten targets.
 	targetsByPlayer := map[*Player][]int64{}
 	labelByUID := map[int64]string{}
+	canEatByUID := map[int64]bool{}
 	for _, r := range rows {
+		canEatByUID[r.UID] = r.CanEat
 		if r.NickName != "" {
 			labelByUID[r.UID] = r.NickName
 		} else {
@@ -3377,6 +3446,14 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 		}
 		for _, pl := range playersByTarget[r.UID] {
 			targetsByPlayer[pl] = append(targetsByPlayer[pl], r.UID)
+		}
+	}
+	for pl, list := range targetsByPlayer {
+		if len(list) > 1 {
+			sort.SliceStable(list, func(i, j int) bool {
+				return canEatByUID[list[i]] && !canEatByUID[list[j]]
+			})
+			targetsByPlayer[pl] = list
 		}
 	}
 	if len(targetsByPlayer) == 0 {
@@ -3411,29 +3488,42 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 		var mu sync.Mutex
 		totEaten, totClaimed := 0, 0
 		eatenByUID := map[int64]int{}
+		allErrs := map[int32]int{}
 		totalPlayers := len(targetsByPlayer)
 
-		runWave := func() {
+		runWave := func(waveIdx int) {
 			var wg sync.WaitGroup
 			for pl, tUIDs := range targetsByPlayer {
 				if ctx.Err() != nil {
 					break
+				}
+				// Round-robin rotate multi-UID lists across waves in Race Mode so
+				// no UID in the same bracket ever starves under server cooldowns.
+				ordered := tUIDs
+				if len(tUIDs) > 1 && waveIdx > 1 {
+					off := (waveIdx - 1) % len(tUIDs)
+					ordered = make([]int64, len(tUIDs))
+					copy(ordered, tUIDs[off:])
+					copy(ordered[len(tUIDs)-off:], tUIDs[:off])
 				}
 				sem <- struct{}{}
 				wg.Add(1)
 				go func(p *Player, list []int64) {
 					defer wg.Done()
 					defer func() { <-sem }()
-					e, byUID := p.Pharmacy3TurboTasteOnly(ctx, list)
-					if e > 0 {
+					e, byUID, errs := p.pharmacy3TurboTasteDetailed(ctx, list)
+					if e > 0 || len(errs) > 0 {
 						mu.Lock()
 						totEaten += e
 						for tid, cnt := range byUID {
 							eatenByUID[tid] += cnt
 						}
+						for code, c := range errs {
+							allErrs[code] += c
+						}
 						mu.Unlock()
 					}
-				}(pl, tUIDs)
+				}(pl, ordered)
 			}
 			wg.Wait()
 		}
@@ -3443,7 +3533,7 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 			deadline := time.Now().Add(120 * time.Second)
 			for ctx.Err() == nil && time.Now().Before(deadline) {
 				waves++
-				runWave()
+				runWave(waves)
 				mu.Lock()
 				te := totEaten
 				var pParts []string
@@ -3467,7 +3557,16 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 			}
 		} else {
 			waves = 1
-			runWave()
+			runWave(1)
+		}
+
+		if len(allErrs) > 0 {
+			var eParts []string
+			for code, c := range allErrs {
+				eParts = append(eParts, fmt.Sprintf("ret=%d×%d", code, c))
+			}
+			sort.Strings(eParts)
+			log.Printf("[Pharm3] MultiTaste ret summary (%d UID · %d acc · %d đợt): %s", len(uids), totalPlayers, waves, strings.Join(eParts, ", "))
 		}
 
 		// Phase 2: Claim unlocked milestones AFTER the tasting burst finishes
