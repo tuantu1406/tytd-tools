@@ -41,6 +41,7 @@ var elixirCompHTML string
 
 const (
 	ecCmdEnter         = 235802
+	ecCmdUnionRank     = 235803
 	ecCmdTaskList      = 235804
 	ecCmdAddMaxTaskNum = 235805
 	ecCmdTaskAccept    = 235806
@@ -180,15 +181,27 @@ type ecMemberState struct {
 	LastAt        int64       `json:"lastAt"`
 }
 
+type ecUnionRankRow struct {
+	Rank        int32  `json:"rank"`
+	UnionID     int64  `json:"unionId"`
+	UnionName   string `json:"unionName"`
+	ServerID    int64  `json:"serverId"`
+	MemberNum   int32  `json:"memberNum"`
+	Score       int32  `json:"score"`
+	UpgradeType int32  `json:"upgradeType"` // 1=Thăng hạng, 2=Giữ hạng, 3=Rớt hạng
+}
+
 type ecGuildBoard struct {
-	UnionID     int64            `json:"unionId"`
-	UnionName   string           `json:"unionName"`
-	UpdatedAt   int64            `json:"updatedAt"`
-	MemberCount int              `json:"memberCount"`
-	CloneCount  int              `json:"cloneCount"`
-	Tasks       []ecTaskInfo     `json:"tasks"`
-	Plants      []ecSharedPlant  `json:"plants"`
-	Members     []*ecMemberState `json:"members"`
+	UnionID       int64            `json:"unionId"`
+	UnionName     string           `json:"unionName"`
+	UpdatedAt     int64            `json:"updatedAt"`
+	RankUpdatedAt int64            `json:"rankUpdatedAt"`
+	MemberCount   int              `json:"memberCount"`
+	CloneCount    int              `json:"cloneCount"`
+	UnionRanks    []ecUnionRankRow `json:"unionRanks"`
+	Tasks         []ecTaskInfo     `json:"tasks"`
+	Plants        []ecSharedPlant  `json:"plants"`
+	Members       []*ecMemberState `json:"members"`
 }
 
 type ecLogEntry struct {
@@ -233,13 +246,15 @@ type ecHub struct {
 }
 
 type ecGuildCache struct {
-	UnionID     int64
-	UnionName   string
-	UpdatedAt   int64
-	Tasks       []ecTaskInfo
-	Reserved    map[int32]time.Time
-	GuildSynced bool // true after >=1 full cycle finished for this guild
-	NeedTVWake  bool // true right after a Clone yields a 50pt task for Thành viên
+	UnionID       int64
+	UnionName     string
+	UpdatedAt     int64
+	RankUpdatedAt int64
+	UnionRanks    []ecUnionRankRow
+	Tasks         []ecTaskInfo
+	Reserved      map[int32]time.Time
+	GuildSynced   bool // true after >=1 full cycle finished for this guild
+	NeedTVWake    bool // true right after a Clone yields a 50pt task for Thành viên
 }
 
 func (t *TeleBot) ecLoadState(h *ecHub) {
@@ -659,6 +674,63 @@ func ecFetchTaskList(p *EventPlayer, unionID int64) (*ecTaskListRsp, error) {
 		return rsp.Tasks[i].TaskID < rsp.Tasks[j].TaskID
 	})
 	return rsp, nil
+}
+
+// ecParseUnionRankList decodes ElixirBattleUnionRankRsp (235803):
+//   field 2: repeated ElixirBattleUnionRankInfo { rank=1, unionBaseData=2, score=3, upgradeType=4 }
+//   UnionBaseData { unionId=1, name=4, serverId=7, memberNum=8 }
+func ecParseUnionRankList(fields []tmField) []ecUnionRankRow {
+	var out []ecUnionRankRow
+	for _, f := range fields {
+		if f.n != 2 || len(f.b) == 0 {
+			continue
+		}
+		var row ecUnionRankRow
+		for _, sf := range tmFields(f.b) {
+			switch sf.n {
+			case 1:
+				row.Rank = int32(sf.i)
+			case 2:
+				if len(sf.b) > 0 {
+					for _, uf := range tmFields(sf.b) {
+						switch uf.n {
+						case 1:
+							row.UnionID = int64(uf.i)
+						case 4:
+							row.UnionName = string(uf.b)
+						case 7:
+							row.ServerID = int64(uf.i)
+						case 8:
+							row.MemberNum = int32(uf.i)
+						}
+					}
+				}
+			case 3:
+				row.Score = int32(sf.i)
+			case 4:
+				row.UpgradeType = int32(sf.i)
+			}
+		}
+		if row.Rank > 0 || row.UnionID > 0 || row.UnionName != "" {
+			out = append(out, row)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Rank != out[j].Rank {
+			return out[i].Rank < out[j].Rank
+		}
+		return out[i].Score > out[j].Score
+	})
+	return out
+}
+
+func ecFetchUnionRank(p *EventPlayer, unionID int64) ([]ecUnionRankRow, error) {
+	msg := tmArg(nil, 1, unionID)
+	fields, err := p.tmRequest(ecCmdUnionRank, msg, "")
+	if err != nil {
+		return nil, err
+	}
+	return ecParseUnionRankList(fields), nil
 }
 
 // ecAddMaxTaskNum buys 1 extra task slot with Tiên Ngọc (235805).
@@ -3385,6 +3457,32 @@ func (t *TeleBot) ecRunCycle(owner int64, doAct bool) {
 		wg.Add(1)
 		go func(unionID int64, list []string) {
 			defer wg.Done()
+			// Fetch guild leaderboard (235803) once per guild (every 25s, or immediately on manual sync)
+			if unionID > 0 {
+				needRank := !doAct
+				h.mu.Lock()
+				gc := h.guildBoards[unionID]
+				if gc == nil || len(gc.UnionRanks) == 0 || time.Now().UnixMilli()-gc.RankUpdatedAt >= 25_000 {
+					needRank = true
+				}
+				h.mu.Unlock()
+				if needRank {
+					for _, id := range list {
+						if ep := players[id]; ep != nil && ep.Running {
+							if ranks, rerr := ecFetchUnionRank(ep, unionID); rerr == nil && len(ranks) > 0 {
+								h.mu.Lock()
+								if h.guildBoards[unionID] == nil {
+									h.guildBoards[unionID] = &ecGuildCache{UnionID: unionID, Reserved: map[int32]time.Time{}}
+								}
+								h.guildBoards[unionID].UnionRanks = ranks
+								h.guildBoards[unionID].RankUpdatedAt = time.Now().UnixMilli()
+								h.mu.Unlock()
+							}
+							break
+						}
+					}
+				}
+			}
 			for _, id := range list {
 				u := users[id]
 				ep := players[id]
@@ -3522,6 +3620,8 @@ func ecBuildGuildBoards(members []*ecMemberState, caches map[int64]*ecGuildCache
 					gb.UnionName = c.UnionName
 				}
 				gb.UpdatedAt = c.UpdatedAt
+				gb.RankUpdatedAt = c.RankUpdatedAt
+				gb.UnionRanks = append([]ecUnionRankRow(nil), c.UnionRanks...)
 				gb.Tasks = append([]ecTaskInfo(nil), c.Tasks...)
 			}
 			byGuild[m.ClanID] = gb

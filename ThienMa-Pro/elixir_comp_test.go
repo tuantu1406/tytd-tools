@@ -825,6 +825,45 @@ func TestElixirCompMemberRolls20AndYieldsCorrectly(t *testing.T) {
 	}
 }
 
+func TestElixirCompUnionRankParser(t *testing.T) {
+	var u1 []byte
+	u1 = pwVarintField(u1, 1, 7100729139)
+	u1 = ubTestStringField(u1, 4, "Bee•Kingdom")
+	u1 = pwVarintField(u1, 7, 710072)
+	u1 = pwVarintField(u1, 8, 55)
+	var r1 []byte
+	r1 = pwVarintField(r1, 1, 1)
+	r1 = ubTestBytesField(r1, 2, u1)
+	r1 = pwVarintField(r1, 3, 18500)
+	r1 = pwVarintField(r1, 4, 1)
+
+	var u2 []byte
+	u2 = pwVarintField(u2, 1, 7100720001)
+	u2 = ubTestStringField(u2, 4, "RivalGuild")
+	u2 = pwVarintField(u2, 7, 710070)
+	u2 = pwVarintField(u2, 8, 48)
+	var r2 []byte
+	r2 = pwVarintField(r2, 1, 2)
+	r2 = ubTestBytesField(r2, 2, u2)
+	r2 = pwVarintField(r2, 3, 17200)
+	r2 = pwVarintField(r2, 4, 2)
+
+	var rsp []byte
+	rsp = pwVarintField(rsp, 1, 0)
+	rsp = ubTestBytesField(rsp, 2, r2)
+	rsp = ubTestBytesField(rsp, 2, r1)
+	rows := ecParseUnionRankList(tmFields(rsp))
+	if len(rows) != 2 {
+		t.Fatalf("want 2 union rank rows, got %d", len(rows))
+	}
+	if rows[0].Rank != 1 || rows[0].UnionName != "Bee•Kingdom" || rows[0].Score != 18500 || rows[0].ServerID != 710072 || rows[0].MemberNum != 55 || rows[0].UpgradeType != 1 {
+		t.Fatalf("row[0] mismatch: %+v", rows[0])
+	}
+	if rows[1].Rank != 2 || rows[1].UnionName != "RivalGuild" || rows[1].Score != 17200 {
+		t.Fatalf("row[1] mismatch: %+v", rows[1])
+	}
+}
+
 func TestElixirCompDoAllDoableMode(t *testing.T) {
 	now := time.Now().UnixMilli()
 	canPlant := map[int32]bool{860001: true, 860002: true}

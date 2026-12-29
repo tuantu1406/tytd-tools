@@ -265,10 +265,33 @@ function render(){
         <small class="muted">${esc((p.accountNames||[]).slice(0,5).join(', '))}${p.accountNames&&p.accountNames.length>5?'…':''}</small>
       </div>`).join('') || '<div class="muted">Chưa có dữ liệu cây — bấm "Đồng bộ bảng cây"</div>'
 
+      const myRankRow=(g.unionRanks||[]).find(r=>String(r.unionId)===String(g.unionId))
+      const topScore=(g.unionRanks&&g.unionRanks.length)?(g.unionRanks[0].score||0):0
+      const myScore=myRankRow?(myRankRow.score||0):0
+      const upLabel=u=>u===1?'<span class="bon">↑ Thăng hạng</span>':u===3?'<span class="boff">↓ Rớt hạng</span>':'<span class="muted">= Giữ hạng</span>'
+      const rankRows=(g.unionRanks||[]).map(r=>{
+        const isMe=String(r.unionId)===String(g.unionId)
+        const diff=myRankRow?((r.score||0)-myScore):((r.score||0)-topScore)
+        const diffTxt=isMe?'<span class="bon">Bang mình</span>':(diff>0?`<span class="boff">+${diff.toLocaleString('vi-VN')}</span>`:diff<0?`<span class="bon">${diff.toLocaleString('vi-VN')}</span>`:'<span class="muted">0</span>')
+        return `<tr style="${isMe?'background:rgba(70,214,154,.12);font-weight:700':''}">
+          <td><strong>#${r.rank}</strong></td>
+          <td>${esc(r.unionName||('Bang '+r.unionId))}${isMe?' <span class="badge b35">Bang mình</span>':''}</td>
+          <td><small class="muted">SV ${r.serverId||'—'}</small></td>
+          <td>${r.memberNum||'—'}</td>
+          <td><strong style="color:#f5c76e">${(r.score||0).toLocaleString('vi-VN')}</strong></td>
+          <td>${diffTxt}</td>
+          <td>${upLabel(r.upgradeType)}</td>
+        </tr>`
+      }).join('') || '<tr><td colspan="7" class="muted">Chưa tải BXH các bang — bấm "Đồng bộ bảng cây" hoặc đợi 10s</td></tr>'
+
       return `<div class="guild">
         <div class="bar">
-          <h2>${esc(g.unionName)}</h2>
+          <h2>${esc(g.unionName)}${myRankRow?` <span class="badge b50">Hạng #${myRankRow.rank} · ${(myRankRow.score||0).toLocaleString('vi-VN')}đ</span>`:''}</h2>
           <small>${g.memberCount} Thành viên · ${g.cloneCount} Clone · ${(g.plants||[]).length} loại cây chung · Cập nhật ${fmtTime(g.updatedAt)}</small>
+        </div>
+        <div style="margin-bottom:12px">
+          <h3>🏆 Bảng Xếp Hạng Các Bang (${(g.unionRanks||[]).length} bang · cập nhật ${fmtTime(g.rankUpdatedAt)})</h3>
+          <div class="table" style="max-height:28vh"><table><thead><tr><th>Hạng</th><th>Tên Bang</th><th>Server</th><th>TV</th><th>Điểm</th><th>Chênh lệch</th><th>Trạng thái</th></tr></thead><tbody>${rankRows}</tbody></table></div>
         </div>
         <div class="subgrid">
           <div>
