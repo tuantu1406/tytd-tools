@@ -316,6 +316,9 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 	case "loandaubang":
 		t.webUnionBattlePage(w, r, chatID, u, leaderID)
 		return
+	case "thiluyendetu":
+		t.webPupilRoguePage(w, r, chatID, u, leaderID)
+		return
 	}
 	spec, ok := findEventSpec(slug)
 	if !ok {
@@ -473,6 +476,12 @@ func (t *TeleBot) webEventHubTurboAll(chatID int64, leaderID string) string {
 				if ctx.Err() == nil {
 					if _, ok := p.activeIDForType(tylooActivityType); ok {
 						_ = p.TylooRunWelfare()
+					}
+				}
+				if ctx.Err() == nil {
+					if _, ok := p.activeIDForType(pupilRogueActType); ok {
+						_ = p.PupilRogueWelfareAndPacks(true, false)
+						_, _ = p.PupilRogueUpgradeAllSects()
 					}
 				}
 				doneMu.Lock()

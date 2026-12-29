@@ -1,0 +1,90 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pr-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--tx)}
+.pr-chip b{color:var(--gold-hi)}
+.pr-chip.ok{border-color:rgba(70,214,154,.45);color:#7bf0be}
+.pr-chip.warn{border-color:rgba(246,193,119,.45);color:#f6c177}
+.pr-select{padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--tx);font-size:12px}
+.pr-chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--tx);cursor:pointer;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">⚔️ Thí Luyện Đệ Tử (PupilRogue AI)</h1>
+    <span class="pill {{if gt .Data.OnlineN 0}}on{{else}}off{{end}}">ONLINE {{.Data.OnlineN}}/{{.Data.TotalN}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    AI đi ải Roguelike dễ qua màn nhất: tự làm mới chọn <b>Đệ tử phẩm chất cao nhất</b>, ghép combo <b>Sinh tồn (Bùa Định Thân/Khiên/Hồi HP) + 1 Hệ Phái chủ lực</b>, tự né sự kiện trừ HP khi máu &lt;55%, kẹt ải tự chuyển sang <b>Thần Du Skip 1 phát (`230436`)</b> farm Bí Kíp → tự nâng 5 Hệ Phái → leo tiếp!
+  </p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ tất cả</button></form>
+    <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit">🎁 Quà mốc + Gói Free</button></form>
+    <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="buy_jade_all"><button class="sec mini" type="submit">💎 Quà mốc + Free + Ngọc</button></form>
+    <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sect_all"><button class="sec mini" type="submit">📚 Nâng 5 Hệ Phái</button></form>
+    <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="travel_all"><button class="sec mini" type="submit">⚡ Thần Du Skip (All)</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🤖 Điều khiển AI toàn bộ acc ONLINE (song song 32 acc)</h1>
+  <form method="post" action="/ev/thiluyendetu">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <div class="ev-bar">
+      <label class="small">Hệ phái chủ lực:</label>
+      <select class="pr-select" name="sect">
+        <option value="0" selected>Tự động (theo hệ cấp cao nhất)</option>
+        <option value="1">Phi Kiếm (Liên kích)</option>
+        <option value="2">Lôi Chú (Sét giật)</option>
+        <option value="3">Bùa Định Thân (Choáng / Sinh tồn)</option>
+        <option value="4">Hỏa Chú (Thiêu đốt Boss)</option>
+        <option value="5">Thần Thông (Liên phát Thần Thông)</option>
+      </select>
+      <label class="pr-chk"><input type="checkbox" name="buy_free" value="1" checked> Kèm gói Free</label>
+      <label class="pr-chk"><input type="checkbox" name="buy_jade" value="1"> Kèm gói Ngọc</label>
+    </div>
+    <div class="ev-bar">
+      <button class="g mini" type="submit" name="action" value="auto_all">🚀 Auto Thông Minh (Leo Ải → Kẹt Tự Thần Du → Nâng Phái)</button>
+      <button class="sec mini" type="submit" name="action" value="climb_all">🧭 Chỉ Leo Ải (1 ván)</button>
+      <button class="sec mini" type="submit" name="action" value="boss_all">🏆 Đánh Boss Cuối BXH</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      {{if .Snap.Synced}}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="pr-chip">Ải <b>{{.Snap.CurStageID}}</b></span>
+        <span class="pr-chip ok">Thể lực <b>{{.Snap.Energy}}</b></span>
+        {{if .Snap.InStage}}<span class="pr-chip warn">🧭 Đang mạo hiểm (Ngày {{.Snap.StageDay}})</span>{{end}}
+        {{if .Snap.InTravel}}<span class="pr-chip warn">⚡ Đang Thần Du</span>{{end}}
+        {{if .Snap.SectSummary}}<span class="pr-chip">Hệ phái: <b>{{.Snap.SectSummary}}</b></span>{{end}}
+        {{if gt .Snap.MaxBossDmg 0}}<span class="pr-chip ok">Boss Max ST: <b>{{.Snap.MaxBossDmg}}</b></span>{{end}}
+        {{if gt .Snap.FreePackLeft 0}}<span class="pr-chip ok">🆓 Free <b>{{.Snap.FreePackLeft}}</b></span>{{end}}
+        {{if gt .Snap.JadePackLeft 0}}<span class="pr-chip">💎 Ngọc <b>{{.Snap.JadePackLeft}}</b></span>{{end}}
+      </div>
+      {{else}}
+      <div class="lsub">{{if .Online}}{{if .Snap.Open}}Đang mở ({{.Snap.Window}}) — bấm 🔄 Đồng bộ{{else}}Online — Thí Luyện Đệ Tử chưa mở{{end}}{{else}}Offline{{end}}</div>
+      {{end}}
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+        <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="auto_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🚀 Auto Thông Minh</button></form>
+        <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="travel_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">⚡ Thần Du Skip</button></form>
+        <form method="post" action="/ev/thiluyendetu"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="boss_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🏆 Boss Cuối</button></form>
+        {{end}}
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}
