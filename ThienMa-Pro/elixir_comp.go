@@ -1592,6 +1592,11 @@ func ecHasActivePlantTask(uid uint64) bool {
 	return ok && v.(int32) > 0
 }
 
+var (
+	ecPlantCooldown   sync.Map // uint64(UID) -> time.Time (60s backoff on Mã 30 rate limit)
+	ecShop163Cooldown sync.Map // uint64(UID) -> time.Time (10m backoff on Mã 101 out of Xu Đan Giới)
+)
+
 // ecWorkPlantTask:
 //  1. Harvests ALL ripe plots (235506) first so nothing ripe is wasted.
 //  2. Clears unrelated trees (235537, grassId != target) so the account can IMMEDIATELY plant
@@ -1601,12 +1606,22 @@ func ecWorkPlantTask(p *EventPlayer, grassID int32) (harvested, planted int, err
 	if p == nil || grassID <= 0 {
 		return 0, 0, nil
 	}
+	if v, ok := ecPlantCooldown.Load(p.UID); ok {
+		if until, ok2 := v.(time.Time); ok2 && time.Now().Before(until) {
+			return 0, 0, nil
+		}
+	}
 	body, err := pb.Marshal(&proto.ElixirEnterHomeReq{PlayerId: pb.Int64(int64(p.UID))})
 	if err != nil {
 		return 0, 0, err
 	}
 	fields, err := p.tmRequest(ecCmdElixirEnterHome, body, "")
 	if err != nil {
+		if strings.Contains(err.Error(), "Mã 30") {
+			ecPlantCooldown.Store(p.UID, time.Now().Add(60*time.Second))
+			log.Printf("[%s] [EC-Plant] server rate-limit Mã 30 -> tạm nghỉ trồng 60s", p.Username)
+			return 0, 0, nil
+		}
 		return 0, 0, err
 	}
 	var ripeLots, wrongLots, emptyLots []int32
@@ -1634,8 +1649,11 @@ func ecWorkPlantTask(p *EventPlayer, grassID int32) (harvested, planted int, err
 		if _, gerr := p.tmRequest(ecCmdElixirGetGrass, gb, ""); gerr == nil {
 			harvested++
 			emptyLots = append(emptyLots, lot)
+		} else if strings.Contains(gerr.Error(), "Mã 30") {
+			ecPlantCooldown.Store(p.UID, time.Now().Add(60*time.Second))
+			return harvested, planted, nil
 		}
-		time.Sleep(120 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 	}
 	// Clear unrelated growing/multi-round trees in small batches so task grass can be planted immediately.
 	for i := 0; i < len(wrongLots); i += 12 {
@@ -1647,8 +1665,11 @@ func ecWorkPlantTask(p *EventPlayer, grassID int32) (harvested, planted int, err
 		db, _ := pb.Marshal(&proto.ElixirDelPlantGrassReq{LandId: batch, OneKey: pb.Bool(false)})
 		if _, derr := p.tmRequest(ecCmdElixirDelPlant, db, ""); derr == nil {
 			emptyLots = append(emptyLots, batch...)
+		} else if strings.Contains(derr.Error(), "Mã 30") {
+			ecPlantCooldown.Store(p.UID, time.Now().Add(60*time.Second))
+			return harvested, planted, nil
 		}
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(220 * time.Millisecond)
 	}
 	seen := map[int32]bool{}
 	for _, lot := range emptyLots {
@@ -1672,8 +1693,11 @@ func ecWorkPlantTask(p *EventPlayer, grassID int32) (harvested, planted int, err
 			if echoed {
 				planted++
 			}
+		} else if strings.Contains(perr.Error(), "Mã 30") {
+			ecPlantCooldown.Store(p.UID, time.Now().Add(60*time.Second))
+			return harvested, planted, nil
 		}
-		time.Sleep(120 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 	}
 	return harvested, planted, nil
 }
@@ -1810,6 +1834,11 @@ func ecWorkMarketTask(p *EventPlayer, maxBuy int) (int, error) {
 	if p == nil {
 		return 0, nil
 	}
+	if v, ok := ecShop163Cooldown.Load(p.UID); ok {
+		if until, ok2 := v.(time.Time); ok2 && time.Now().Before(until) {
+			return 0, nil
+		}
+	}
 	if maxBuy <= 0 || maxBuy > 5 {
 		maxBuy = 5
 	}
@@ -1840,11 +1869,14 @@ func ecWorkMarketTask(p *EventPlayer, maxBuy int) (int, error) {
 		}
 	}
 	if bought > 0 {
+		ecShop163Cooldown.Delete(p.UID)
 		log.Printf("[%s] [EC-Shop163] mua %d/%d lần Chợ Tiên Tài (shopType=163) thành công", p.Username, bought, maxBuy)
 		return bought, nil
 	}
 	if lastShopErr != nil {
-		log.Printf("[%s] [EC-Shop163] 20601 err=%v", p.Username, lastShopErr)
+		// Anti-spam: backoff 10 minutes on Mã 101 (out of Xu Đan Giới) or daily limit reached
+		ecShop163Cooldown.Store(p.UID, time.Now().Add(10*time.Minute))
+		log.Printf("[%s] [EC-Shop163] 20601 err=%v -> tạm nghỉ mua chợ 10 phút", p.Username, lastShopErr)
 	}
 	return 0, nil
 }
