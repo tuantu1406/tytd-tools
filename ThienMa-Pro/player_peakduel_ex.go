@@ -599,7 +599,7 @@ func (p *Player) peakDuelClaimAllReadyTasks() int {
 		reqMSG, _ := pb.Marshal(&proto.TaskGetRewardReqMsg{TaskId: ids[i:end]})
 		p.write(pack.Pack(TASK_GET_REWARD_CMD, reqMSG, p.UID))
 		sent += end - i
-		time.Sleep(180 * time.Millisecond)
+		time.Sleep(80 * time.Millisecond)
 	}
 	return sent
 }
@@ -618,7 +618,7 @@ func (p *Player) PeakDuelDoBasicMissions() string {
 	ch := p.dailyTaskChop500()
 
 	// Wait briefly for 20502 task progress pushes, then claim all ready tasks & recharge batch.
-	time.Sleep(600 * time.Millisecond)
+	time.Sleep(250 * time.Millisecond)
 	claimedTasks := p.peakDuelClaimAllReadyTasks()
 	_, _ = p.dailyRoundTrip(PEAKDUEL_CLAIM_RECHARGE_CMD, SERVER_PEAKDUEL_CLAIM_RECHARGE, nil, 3*time.Second)
 	_ = p.PeakDuelSync()
@@ -666,7 +666,7 @@ func (p *Player) PeakDuelRunWelfare() string {
 				}
 			}
 			liked++
-			time.Sleep(150 * time.Millisecond)
+			time.Sleep(80 * time.Millisecond)
 		}
 	}
 

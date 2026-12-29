@@ -1215,7 +1215,7 @@ func (p *Player) UnionBattleSync() string {
 		return "Loạn Đấu Bang hiện chưa mở"
 	}
 	p.activityPull(aid)
-	time.Sleep(600 * time.Millisecond)
+	time.Sleep(300 * time.Millisecond)
 
 	var req []byte
 	req = pwVarintField(req, 1, uint64(aid))
@@ -1276,7 +1276,7 @@ func (p *Player) UnionBattleClaimMilestones() string {
 		if err == nil {
 			p.write(pack.Pack(ACTIVITY_COND_REWARD_CMD, req, p.UID))
 			singleSent++
-			time.Sleep(80 * time.Millisecond)
+			time.Sleep(40 * time.Millisecond)
 		}
 	}
 
@@ -1313,7 +1313,7 @@ func (p *Player) UnionBattleClaimMilestones() string {
 				}
 			}
 		}
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 	}
 	return fmt.Sprintf("Đã quét quà mốc (Cá nhân/Quỹ/BXH: %d+%d gói, Thành tựu Bang: +%d mốc)", stdSent, singleSent, unionClaimed)
 }
@@ -1328,7 +1328,7 @@ func (p *Player) UnionBattleBuyPacks(buyFree, buyJade bool) string {
 		return "Loạn Đấu Bang hiện chưa mở"
 	}
 	p.activityPull(aid)
-	time.Sleep(600 * time.Millisecond)
+	time.Sleep(300 * time.Millisecond)
 
 	st := ubStateOf(p)
 	st.mu.Lock()
@@ -1355,7 +1355,7 @@ func (p *Player) UnionBattleBuyPacks(buyFree, buyJade bool) string {
 				}
 				p.write(pack.Pack(ACTIVITY_BUY_GOODS_CMD, req, p.UID))
 				boughtFree++
-				time.Sleep(120 * time.Millisecond)
+				time.Sleep(60 * time.Millisecond)
 			}
 		} else if pk.IsJade && buyJade {
 			for i := int64(0); i < pk.Remaining && i < 20; i++ {
@@ -1371,7 +1371,7 @@ func (p *Player) UnionBattleBuyPacks(buyFree, buyJade bool) string {
 				p.write(pack.Pack(ACTIVITY_BUY_GOODS_CMD, req, p.UID))
 				boughtJade++
 				spentJade += pk.JadeCost
-				time.Sleep(150 * time.Millisecond)
+				time.Sleep(70 * time.Millisecond)
 			}
 		}
 	}
@@ -1458,7 +1458,7 @@ func (p *Player) UnionBattleRunOptimalFight(opts UBFightOpts) string {
 			st.info = pi
 			ubRecomputeSnapLocked(st)
 			st.mu.Unlock()
-			time.Sleep(250 * time.Millisecond)
+			time.Sleep(120 * time.Millisecond)
 		}
 
 		roundsPlayed++
@@ -1502,7 +1502,7 @@ func (p *Player) UnionBattleRunOptimalFight(opts UBFightOpts) string {
 							}
 						}
 					}
-					time.Sleep(200 * time.Millisecond)
+					time.Sleep(100 * time.Millisecond)
 				}
 			}
 			if ci == nil {
@@ -1524,7 +1524,7 @@ func (p *Player) UnionBattleRunOptimalFight(opts UBFightOpts) string {
 				}
 				pi = newPI
 				ci = pi.Challenge
-				time.Sleep(150 * time.Millisecond)
+				time.Sleep(80 * time.Millisecond)
 			}
 			if ci == nil || len(ci.Targets) == 0 {
 				break
@@ -1567,7 +1567,7 @@ func (p *Player) UnionBattleRunOptimalFight(opts UBFightOpts) string {
 				ubRecomputeSnapLocked(st)
 				st.mu.Unlock()
 			}
-			time.Sleep(350 * time.Millisecond)
+			time.Sleep(160 * time.Millisecond)
 			if roundEnded || pi.Challenge == nil {
 				break
 			}
@@ -1665,19 +1665,34 @@ func (t *TeleBot) webUnionBattleAction(r *http.Request, chatID int64, leaderID s
 		return nil, nil
 	}
 	forAll := func(lbl string, fn func(*Player) string) string {
-		n := 0
+		var list []struct {
+			pl *Player
+			un string
+		}
 		for _, a := range accs {
 			pl, _ := getOnline(a.ID)
 			if pl == nil {
 				continue
 			}
-			n++
-			go func(p *Player, un string) { t.pushNotify(chatID, un+" (Loạn Đấu Bang): "+fn(p)) }(pl, a.Username)
+			list = append(list, struct {
+				pl *Player
+				un string
+			}{pl: pl, un: a.Username})
 		}
-		if n == 0 {
+		if len(list) == 0 {
 			return "Không có tài khoản nào đang online."
 		}
-		return fmt.Sprintf("Đang chạy [%s] cho %d tài khoản online.", lbl, n)
+		go func() {
+			sem := make(chan struct{}, 32)
+			for _, item := range list {
+				sem <- struct{}{}
+				go func(p *Player, un string) {
+					defer func() { <-sem }()
+					t.pushNotify(chatID, un+" (Loạn Đấu Bang): "+fn(p))
+				}(item.pl, item.un)
+			}
+		}()
+		return fmt.Sprintf("Đang chạy [%s] song song (tối đa 32 acc) cho %d tài khoản online.", lbl, len(list))
 	}
 	forOne := func(lbl string, fn func(*Player) string) string {
 		pl, acc := getOnline(accID)

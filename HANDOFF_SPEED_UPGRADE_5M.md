@@ -47,26 +47,26 @@
 - [x] Viết & đẩy quy trình bàn giao `HANDOFF_SPEED_UPGRADE_5M.md` lên GitHub `main`.
 
 ### Giai đoạn 2 — Nâng tốc toàn bộ `ThienMa-Pro`
-- [ ] `player.go` (`waitPacedLoginSlot` ~L697): rút login slot `2s → 700ms` (giữ nguyên backoff 75s + breather 4s khi `ret=34`/`505`).
-- [ ] `player_daily_tasks.go` (~L81..283): rút sleep giữa các bước `450/300/500/800/350/550ms → 120–300ms`.
-- [ ] `player_ev_missions.go` (~L80..127): rút `60/50ms → 30ms`, `700ms → 300ms`.
-- [ ] `player_unified_events.go` (~L560..642): rút `150→80ms`, `1000→350ms`, `100→50ms`, `70→35ms`.
-- [ ] `player_pharmacy.go` (Vòng 2): rút `350ms → 100ms` (L1128, L2090, L2157), `120ms → 60ms` (L1559), `1200ms → 400ms` (L1567).
-- [ ] `player_unionbattle.go` (~L1218..1570 & `forAll`): rút sleep `600→300ms`, `350→160ms`, `250→120ms`, `200→100ms`, `150→80ms`, `120→60ms`, `80→40ms`; giới hạn song song semaphore `32` acc.
-- [ ] `player_peakduel_ex.go` (~L602..669): rút `180→80ms`, `600→250ms`, `150→80ms`.
-- [ ] `player_tyloo.go` (~L1165..1760) & `player_phase2_events.go` (~L243..377): rút `1200→350ms`, `350→150ms`, `200→100ms`, `150→80ms`, `120→60ms`, `100→50ms`.
-- [ ] `player_petsfight_ex.go` (~L739..983 ONLY): rút sleep phi-chiến đấu xuống `40–150ms`, **GIỮ NGUYÊN `1100ms` ở L1027 & L1072**.
-- [ ] `elixir_comp.go` (~L322): rút chu kỳ quét bảng `20s → 10s` (giữ nguyên `ecPlantCooldown` 60s & `ecShop163Cooldown` 10p).
-- [ ] Thêm nút 1-click **⚡ Turbo Quét Nhanh Tất Cả (<5p)** trên Hub `/ev` (`web_event_pages.go` + `webtmpl/ev_hub.html`, worker pool 40 acc song song, 0 Ngọc an toàn).
+- [x] `player.go` (`waitPacedLoginSlot` ~L697): rút login slot `2s → 700ms` (giữ nguyên backoff 75s + breather 4s khi `ret=34`/`505`).
+- [x] `player_daily_tasks.go` (~L81..283): rút sleep giữa các bước `450/300/500/800/350/550ms → 120–300ms`.
+- [x] `player_ev_missions.go` (~L80..127): rút `60/50ms → 30ms`, `700ms → 300ms`.
+- [x] `player_unified_events.go` (~L560..642): rút `150→80ms`, `1000→350ms`, `100→50ms`, `70→35ms`.
+- [x] `player_pharmacy.go` (Vòng 2): rút `350ms → 100ms` (L1128, L2090, L2157), `120ms → 60ms` (L1559), `1200ms → 400ms` (L1567).
+- [x] `player_unionbattle.go` (~L1218..1570 & `forAll`): rút sleep `600→300ms`, `350→160ms`, `250→120ms`, `200→100ms`, `150→80ms`, `120→60ms`, `80→40ms`; giới hạn song song semaphore `32` acc.
+- [x] `player_peakduel_ex.go` (~L602..669): rút `180→80ms`, `600→250ms`, `150→80ms`.
+- [x] `player_tyloo.go` (~L1165..1760) & `player_phase2_events.go` (~L243..377): rút `1200→350ms`, `350→150ms`, `200→100ms`, `150→80ms`, `120→60ms`, `100→50ms`.
+- [x] `player_petsfight_ex.go` (~L739..983 ONLY): rút sleep phi-chiến đấu xuống `40–150ms`, **GIỮ NGUYÊN `1100ms` ở L1027 & L1072**.
+- [x] `elixir_comp.go` (~L322): rút chu kỳ quét bảng `20s → 10s` (giữ nguyên `ecPlantCooldown` 60s & `ecShop163Cooldown` 10p).
+- [x] Thêm nút 1-click **⚡ Turbo Quét Nhanh Tất Cả (<5p)** trên Hub `/ev` (`web_event_pages.go` + `webtmpl/event_hub.html`, worker pool 40 acc song song, 0 Ngọc an toàn).
 
 ### Giai đoạn 3 — Test, Build, Deploy & Resume `ThienMa-Pro`
-- [ ] `go test -v -run "TestElixirComp|TestUnionBattle|TestPharm3|TestEvMissions" .` PASS 100%.
-- [ ] Build `ThienMa-Pro-new.exe`, snapshot acc online, deploy giữ đúng 1 backup mới nhất, khởi động lại port `8097`, đăng nhập lại toàn bộ acc (kèm AZEZ + Bang Bee).
-- [ ] Đồng bộ mã nguồn sạch lên GitHub `main`.
+- [x] `go test -v -run "TestElixirComp|TestUnionBattle|TestPharm3|TestEvMissions" .` PASS 28/28 (100%).
+- [x] Build `ThienMa-Pro.exe` (`SHA-256: 1B2875142126A4AFF77D3A4459FC0063A1E1450327B9C1EA4E1D3D8C377B78D2`), giữ đúng 1 backup `work\backup-202612292100`, khởi động lại port `8097`, đăng nhập lại đủ 63 acc (kèm AZEZ + Bang Bee).
+- [x] Đồng bộ mã nguồn sạch lên GitHub `main`.
 
 ### Giai đoạn 4 — Nâng tốc `tytd-leveler`
-- [ ] `leveler_engine.go`: rút `3500ms → 1500ms` (L1255), `1500ms → 700ms` (L1477), `6s → 2500ms` (L1497), giữ nguyên `actionCooldown` & cổng Lv 60 + NV `#100100`.
-- [ ] `go test -v ./...` PASS 100%, build `.\build\tytd_leveler.exe`, khởi động lại port `8081`, kiểm tra đủ 74 acc, đẩy lên GitHub `main`.
+- [x] `leveler_engine.go`: rút `3500ms → 1500ms` (L1255), `1500ms → 700ms` (L1477), `6s → 2500ms` (L1497), giữ nguyên `actionCooldown` & cổng Lv 60 + NV `#100100`.
+- [x] `go test -v -run TestLeveler .` PASS 9/9 (100%), build `.\build\tytd_leveler.exe`, khởi động lại port `8081`, kiểm tra đủ 74 acc, đẩy lên GitHub `main`.
 
 ---
 

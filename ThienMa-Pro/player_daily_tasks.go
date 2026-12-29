@@ -78,7 +78,7 @@ func (p *Player) dailyTaskRankBattle5() int {
 			break
 		}
 		done++
-		time.Sleep(450 * time.Millisecond)
+		time.Sleep(180 * time.Millisecond)
 	}
 	return done
 }
@@ -95,7 +95,7 @@ func (p *Player) dailyTaskBloodline3() int {
 			if err != nil || ret == hmRetNothingToDeal || ret != 0 {
 				break
 			}
-			time.Sleep(300 * time.Millisecond)
+			time.Sleep(120 * time.Millisecond)
 		}
 	}
 	clearPending()
@@ -111,9 +111,9 @@ func (p *Player) dailyTaskBloodline3() int {
 			break
 		}
 		done++
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 		clearPending()
-		time.Sleep(800 * time.Millisecond)
+		time.Sleep(300 * time.Millisecond)
 	}
 	return done
 }
@@ -131,7 +131,7 @@ func (p *Player) dailyTaskInvade3() int {
 			break
 		}
 		done++
-		time.Sleep(450 * time.Millisecond)
+		time.Sleep(180 * time.Millisecond)
 	}
 	return done
 }
@@ -151,7 +151,7 @@ func (p *Player) dailyTaskUniverseSkill2() int {
 			break
 		}
 		done++
-		time.Sleep(350 * time.Millisecond)
+		time.Sleep(150 * time.Millisecond)
 	}
 	return done
 }
@@ -249,7 +249,7 @@ func (p *Player) dailyTaskChop500() int {
 		body, _ := pb.Marshal(ck)
 		p.write(pack.Pack(S_CHAT_CAY, body, p.UID))
 		chopped += int(sl)
-		time.Sleep(550 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 	}
 	return chopped
 }
@@ -280,7 +280,7 @@ func (p *Player) RunEventDailyMissionsSuite(actType int32) string {
 
 	claimed := 0
 	if aid, ok := p.activeIDForType(actType); ok && aid > 0 {
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 		var conds []*proto.ActivityConditionConfig
 		if actType == skyTradeActivityType {
 			c := p.stEx()

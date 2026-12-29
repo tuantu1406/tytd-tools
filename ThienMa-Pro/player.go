@@ -688,14 +688,14 @@ func waitPacedLoginSlot(accountKey string) {
 		time.Sleep(wait)
 	}
 
-	// Reserve the next global 2.0 s login slot
+	// Reserve the next global 700 ms login slot (keeps 75s per-acc ret=34 backoff + 4s global breather)
 	playerLoginMu.Lock()
 	now := time.Now()
 	slot := playerLoginNext
 	if slot.Before(now) {
 		slot = now
 	}
-	playerLoginNext = slot.Add(2 * time.Second)
+	playerLoginNext = slot.Add(700 * time.Millisecond)
 	playerLoginMu.Unlock()
 
 	if wait := time.Until(slot); wait > 0 {

@@ -1449,7 +1449,7 @@ func (p *Player) TylooRunWelfare() string {
 	st.mu.Unlock()
 	if needCfg {
 		p.activityPull(aid)
-		time.Sleep(1200 * time.Millisecond)
+		time.Sleep(350 * time.Millisecond)
 	}
 
 	// 1. Sync activity state
@@ -1729,7 +1729,7 @@ func (p *Player) tylooExploreRun(useLookItem bool, maxLookCount int) string {
 					st.parsePlayerData(pd)
 				}
 			}
-			time.Sleep(200 * time.Millisecond)
+			time.Sleep(100 * time.Millisecond)
 			continue
 		}
 
@@ -1757,7 +1757,7 @@ func (p *Player) tylooExploreRun(useLookItem bool, maxLookCount int) string {
 				if reRaw, err := p.tylooRoundTrip(TYLOO_ENTER_MAP_CMD, SERVER_TYLOO_ENTER_MAP, tylooReqActID(aid), 5*time.Second); err == nil {
 					st.parseEnterMapResp(reRaw)
 				}
-				time.Sleep(350 * time.Millisecond)
+				time.Sleep(150 * time.Millisecond)
 				continue
 			}
 		}
@@ -1774,7 +1774,7 @@ func (p *Player) tylooExploreRun(useLookItem bool, maxLookCount int) string {
 					p.tylooResolveExtraSlaves(aid)
 				}
 			}
-			time.Sleep(300 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 			continue
 		}
 
@@ -1795,7 +1795,7 @@ func (p *Player) tylooExploreRun(useLookItem bool, maxLookCount int) string {
 			if nfRaw, err := p.tylooRoundTrip(TYLOO_ENTER_NEXT_FLOOR_CMD, SERVER_TYLOO_ENTER_NEXT_FLOOR, tylooReqActID(aid), 5*time.Second); err == nil {
 				if nfRet, nfPD := tylooExtractFieldBytes(nfRaw, 2); nfRet == 0 && len(nfPD) > 0 {
 					st.parsePlayerData(nfPD)
-					time.Sleep(350 * time.Millisecond)
+					time.Sleep(150 * time.Millisecond)
 					continue
 				}
 			}
@@ -1822,7 +1822,7 @@ func (p *Player) tylooExploreRun(useLookItem bool, maxLookCount int) string {
 				break
 			}
 			st.parsePlayerData(nfPD)
-			time.Sleep(350 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 			continue
 		}
 
@@ -1847,7 +1847,7 @@ func (p *Player) tylooExploreRun(useLookItem bool, maxLookCount int) string {
 			st.parsePlayerData(exPD)
 		}
 		_ = tmpLen
-		time.Sleep(320 * time.Millisecond)
+		time.Sleep(150 * time.Millisecond)
 	}
 	if useLookItem {
 		return fmt.Sprintf("Đã dùng %d Thông Thiên Tư Nam, rút lui an toàn %d lần · %s", stepsDone, retreats, p.TylooStatusLine())

@@ -240,7 +240,7 @@ func (p *Player) phase2RunGeneric21003(actType, aid int32) (int, int) {
 	st.mu.Unlock()
 	if c == nil || time.Since(c.updatedAt) > 30*time.Minute {
 		p.activityPull(aid)
-		time.Sleep(1200 * time.Millisecond)
+		time.Sleep(350 * time.Millisecond)
 		st.mu.Lock()
 		c = st.cfgByTy[actType]
 		st.mu.Unlock()
@@ -323,7 +323,7 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 			if sm.HasMatch3 || sm.HasDarkGrid || sm.HasMonster || sm.Trapped {
 				_ = p.MonopolyPlayMatch3()
 			}
-			time.Sleep(350 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 		}
 		// Claim any monster/guardian defeat rewards unlocked during rolling before sweeping 21003 milestones.
 		if rolls > 0 {
@@ -374,7 +374,7 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 			} else {
 				_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, reqAct, 3*time.Second)
 			}
-			time.Sleep(350 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 		}
 		_ = p.PuppetWearAndOptimize()
 		_ = p.PuppetResolveAndClaimBox()

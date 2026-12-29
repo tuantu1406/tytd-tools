@@ -15,7 +15,14 @@
 </style>
 
 <div class="card">
-  <h1>Trung tâm Sự kiện ({{.Data.TotalSpecs}} giao diện riêng)</h1>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">Trung tâm Sự kiện ({{.Data.TotalSpecs}} giao diện riêng)</h1>
+    <form method="post" action="/ev" style="margin:0">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="action" value="turbo_all_open">
+      <button class="g mini" type="submit" title="Chạy song song tối đa 40 acc online (0 Ngọc an toàn): quét phúc lợi, quà mốc, gói 0đ & lượt free tất cả sự kiện đang mở trong dưới 5 phút">⚡ Turbo Quét Nhanh Tất Cả (&lt;5p)</button>
+    </form>
+  </div>
   <p class="small">Mỗi sự kiện &amp; phó bản có 1 trang điều khiển đa tài khoản riêng (hỗ trợ cả <b>Auto</b> + <b>💊 Dùng Item</b>) cho <b>{{.Data.TotalAccs}}</b> tài khoản. <a href="/events">Trang Điều quân / Đội SK →</a></p>
   <input type="text" id="ev-search" placeholder="Tìm nhanh theo tên sự kiện hoặc Type ID (VD: tyloo, 345, câu cá, bắn bi, thượng cổ…)" oninput="evFilter()" style="margin-top:8px;max-width:100%">
   <div class="ev-filter" id="ev-tabs">

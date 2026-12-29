@@ -241,6 +241,11 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 	leaderID := fmt.Sprintf("%d", chatID)
 	slug := strings.Trim(strings.TrimPrefix(r.URL.Path, "/ev"), "/")
 	if slug == "" {
+		if r.Method == http.MethodPost && r.FormValue("action") == "turbo_all_open" {
+			msg := t.webEventHubTurboAll(chatID, leaderID)
+			t.webRedirectMsg(w, r, "/ev", msg)
+			return
+		}
 		t.webEventHub(w, r, chatID, u, leaderID)
 		return
 	}
@@ -356,6 +361,67 @@ func (t *TeleBot) webEventHub(w http.ResponseWriter, r *http.Request, chatID int
 		"TotalAccs":  len(accs),
 		"TotalSpecs": len(allSpecs),
 	})
+}
+
+// webEventHubTurboAll fans out a safe 0-Jade turbo sweep across all online accounts
+// (max 40 concurrent) covering every currently open event + daily welfare so the
+// entire fleet completes in well under 5 minutes.
+func (t *TeleBot) webEventHubTurboAll(chatID int64, leaderID string) string {
+	accs := t.allManagedAccounts(leaderID)
+	var players []*Player
+	for _, a := range accs {
+		id, err := strconv.ParseInt(a.ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		if v, ok := t.session.Load(id); ok {
+			if pl, ok := v.(*Player); ok && pl.Running {
+				players = append(players, pl)
+			}
+		}
+	}
+	if len(players) == 0 {
+		return "!!Chưa có tài khoản nào đang online để chạy Turbo."
+	}
+	go func() {
+		start := time.Now()
+		sem := make(chan struct{}, 40)
+		doneCh := make(chan struct{}, len(players))
+		for _, pl := range players {
+			sem <- struct{}{}
+			go func(p *Player) {
+				defer func() {
+					<-sem
+					doneCh <- struct{}{}
+				}()
+				// Safe 0-Jade open-event welfare & free play sweep
+				if _, ok := p.activeIDForType(pharmacyActivityType); ok {
+					_ = p.PharmacySafeWelfare()
+				}
+				if _, ok := p.activeIDForType(unionBattleActType); ok {
+					_ = p.UnionBattleBuyPacks(true, false)
+					_ = p.UnionBattleRunOptimalFight(UBFightOpts{OpenBuffMode: 0, MaxRounds: 10})
+					_ = p.UnionBattleClaimMilestones()
+				}
+				if _, ok := p.activeIDForType(381); ok {
+					_ = p.PeakDuelRunWelfare()
+				}
+				for _, actTy := range []int32{131, 321, 305, 60, 175} {
+					if _, ok := p.activeIDForType(actTy); ok {
+						_ = p.RunPhase2Welfare(actTy)
+					}
+				}
+				if _, ok := p.activeIDForType(tylooActivityType); ok {
+					_ = p.TylooRunWelfare()
+				}
+			}(pl)
+		}
+		for i := 0; i < len(players); i++ {
+			<-doneCh
+		}
+		t.pushNotify(chatID, fmt.Sprintf("⚡ Turbo Quét Nhanh xong %d acc online trong %s!", len(players), time.Since(start).Round(time.Second)))
+	}()
+	return fmt.Sprintf("⚡ Đang chạy Turbo Quét Nhanh (0 Ngọc, tối đa 40 acc song song) cho %d acc online…", len(players))
 }
 
 func (t *TeleBot) webEventDetail(w http.ResponseWriter, r *http.Request, chatID int64, u *model.User, leaderID string, spec *eventSpec) {

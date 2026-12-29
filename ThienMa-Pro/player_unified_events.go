@@ -557,7 +557,7 @@ func (p *Player) sendUnifiedOp(op *unifiedOp, aid, count int32) {
 	}
 	payload := buildUnifiedPayload(op.PayloadKind, aid, count)
 	p.write(pack.Pack(op.ReqHex, payload, p.UID))
-	time.Sleep(150 * time.Millisecond)
+	time.Sleep(80 * time.Millisecond)
 }
 
 // GenericActivityWelfareWithItem extends GenericActivityWelfareSweep: when
@@ -581,7 +581,7 @@ func (p *Player) GenericActivityWelfareWithItem(aid int32, allowJade bool) (boug
 	}
 	if c == nil {
 		p.activityPull(aid)
-		time.Sleep(1000 * time.Millisecond)
+		time.Sleep(350 * time.Millisecond)
 		st.mu.Lock()
 		for _, v := range st.cfgByTy {
 			if v.activityID == aid {
@@ -613,7 +613,7 @@ func (p *Player) GenericActivityWelfareWithItem(aid int32, allowJade bool) (boug
 			}
 			p.write(pack.Pack(ACTIVITY_BUY_GOODS_CMD, req, p.UID))
 			bought++
-			time.Sleep(100 * time.Millisecond)
+			time.Sleep(50 * time.Millisecond)
 		}
 	}
 	seenTypes := map[int32]bool{}
@@ -628,7 +628,7 @@ func (p *Player) GenericActivityWelfareWithItem(aid int32, allowJade bool) (boug
 			if err == nil {
 				p.write(pack.Pack(ACTIVITY_CROSS_RECHARGE_CMD, req, p.UID))
 				claimed++
-				time.Sleep(70 * time.Millisecond)
+				time.Sleep(35 * time.Millisecond)
 			}
 		} else if !seenTypes[ct] && ct > 0 {
 			seenTypes[ct] = true
@@ -639,7 +639,7 @@ func (p *Player) GenericActivityWelfareWithItem(aid int32, allowJade bool) (boug
 			if err == nil {
 				p.write(pack.Pack(ACTIVITY_TOKEN_REWARD_CMD, req, p.UID))
 				claimed++
-				time.Sleep(70 * time.Millisecond)
+				time.Sleep(35 * time.Millisecond)
 			}
 		}
 	}

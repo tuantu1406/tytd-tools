@@ -1252,7 +1252,7 @@ func (s *lvSession) Run() {
 
 	// Wait briefly for login sync pushes (PlayerData, Attribute, Bag, Task)
 	select {
-	case <-time.After(3500 * time.Millisecond):
+	case <-time.After(1500 * time.Millisecond):
 	case <-s.ctx.Done():
 		s.logf("Ngắt kết nối ngay sau khi gửi Auth (server đóng WS)")
 		s.syncToAccount("error", "Server đóng WS sau Auth")
@@ -1474,7 +1474,7 @@ func (s *lvSession) Run() {
 			}
 		} else {
 			select {
-			case <-time.After(1500 * time.Millisecond):
+			case <-time.After(700 * time.Millisecond):
 			case <-s.ctx.Done():
 				handleDisconnect()
 				return
@@ -1494,7 +1494,7 @@ func proxyShortLabel(raw string) string {
 func (s *lvSession) sendGiftLoop() {
 	// Wait a few seconds after login before first send-gift pulse
 	select {
-	case <-time.After(6 * time.Second):
+	case <-time.After(2500 * time.Millisecond):
 	case <-s.ctx.Done():
 		return
 	}

@@ -1125,7 +1125,7 @@ func (t *TeleBot) startPharmacyDirectGift(chatID int64, leaderID string, accs []
 
 			select {
 			case <-ctx.Done():
-			case <-time.After(350 * time.Millisecond):
+			case <-time.After(100 * time.Millisecond):
 			}
 		}
 
@@ -1556,7 +1556,7 @@ func (p *Player) PharmacySafeWelfare() string {
 	}
 	for _, stg := range []int32{1, 2, 3} {
 		_, _ = p.phase2RoundTrip(PHARM_WORSHIP_CMD, SERVER_PHARM_WORSHIP, pharmReqActType(aid, stg), 2*time.Second)
-		time.Sleep(120 * time.Millisecond)
+		time.Sleep(60 * time.Millisecond)
 	}
 	st := p.phase2Ensure()
 	st.mu.Lock()
@@ -1564,7 +1564,7 @@ func (p *Player) PharmacySafeWelfare() string {
 	st.mu.Unlock()
 	if c == nil || time.Since(c.updatedAt) > 30*time.Minute {
 		p.activityPull(aid)
-		time.Sleep(1200 * time.Millisecond)
+		time.Sleep(400 * time.Millisecond)
 		st.mu.Lock()
 		c = st.cfgByTy[pharmacyActivityType]
 		st.mu.Unlock()
@@ -2087,7 +2087,7 @@ func (t *TeleBot) startPharmacyDrain(chatID int64, accs []model.User, cfg Pharma
 			// If Main is online in this bot and has ready dishes, auto-open a table once!
 			if mainPl := onlineMap[step.MainAccID]; mainPl != nil && !tc.noTables {
 				_ = mainPl.PharmacyMainOpenTables()
-				time.Sleep(350 * time.Millisecond)
+				time.Sleep(100 * time.Millisecond)
 				aid := clone.PharmacySnapshotOf().ActivityID
 				if aid == 0 {
 					aid, _ = clone.activeIDForType(pharmacyActivityType)
@@ -2154,7 +2154,7 @@ func (t *TeleBot) startPharmacyDrain(chatID int64, accs []model.User, cfg Pharma
 
 			select {
 			case <-ctx.Done():
-			case <-time.After(350 * time.Millisecond):
+			case <-time.After(100 * time.Millisecond):
 			}
 		}
 

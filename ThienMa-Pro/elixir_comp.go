@@ -319,7 +319,7 @@ func (t *TeleBot) ecAutoResume(ctx context.Context) {
 	select {
 	case <-ctx.Done():
 		return
-	case <-time.After(20 * time.Second):
+	case <-time.After(10 * time.Second):
 	}
 	h.mu.Lock()
 	stillWant := h.autoRun && !h.running
@@ -3454,7 +3454,7 @@ func (t *TeleBot) ecStartLoop(owner int64) {
 	h.cancel = cancel
 	sec := h.intervalSec
 	if sec < 5 {
-		sec = 15
+		sec = 10
 	}
 	h.mu.Unlock()
 	t.ecSaveState(h)
@@ -3473,7 +3473,7 @@ func (t *TeleBot) ecStartLoop(owner int64) {
 			d := h.intervalSec
 			h.mu.Unlock()
 			if d < 5 {
-				d = 15
+				d = 10
 			}
 			select {
 			case <-ctx.Done():

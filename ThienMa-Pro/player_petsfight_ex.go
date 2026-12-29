@@ -736,7 +736,7 @@ func (p *Player) pfTryHillUpgrade(aid int32) int {
 			break
 		}
 		ups++
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(70 * time.Millisecond)
 	}
 	return ups
 }
@@ -764,7 +764,7 @@ func (p *Player) PetsFightUseAllRodsAndDraw() string {
 				break
 			}
 			rodsUsed += int(batch)
-			time.Sleep(120 * time.Millisecond)
+			time.Sleep(60 * time.Millisecond)
 		}
 	}
 
@@ -792,7 +792,7 @@ func (p *Player) PetsFightUseAllRodsAndDraw() string {
 			break
 		}
 		drawn += int(batch)
-		time.Sleep(180 * time.Millisecond)
+		time.Sleep(80 * time.Millisecond)
 		// Immediately upgrade Dãy Nguồn Cội before next draw batch for higher quality odds!
 		hillUps += p.pfTryHillUpgrade(aid)
 	}
@@ -817,7 +817,7 @@ func (p *Player) pfSetArenaFormations(aid int32, topUIDs []int32) {
 			req = pwVarintField(req, 3, uint64(uid))
 		}
 		_, _ = p.dailyRoundTrip(PETS_ARENA_FORM_CMD, SERVER_PETS_ARENA_FORM, req, 3*time.Second)
-		time.Sleep(120 * time.Millisecond)
+		time.Sleep(60 * time.Millisecond)
 	}
 }
 
@@ -851,7 +851,7 @@ func (p *Player) pfUpgradeTopPetsCycle(aid int32) (int, string) {
 				lreq = pwVarintField(lreq, 2, uint64(snap.Pets[i].UID))
 				lreq = pwVarintField(lreq, 3, 1)
 				_, _ = p.dailyRoundTrip(PETS_ONE_KEY_LOCK_CMD, SERVER_PETS_ONE_KEY_LOCK, lreq, 3*time.Second)
-				time.Sleep(80 * time.Millisecond)
+				time.Sleep(40 * time.Millisecond)
 			}
 		}
 		for i := 3; i < len(snap.Pets); i++ {
@@ -861,7 +861,7 @@ func (p *Player) pfUpgradeTopPetsCycle(aid int32) (int, string) {
 				lreq = pwVarintField(lreq, 2, uint64(snap.Pets[i].UID))
 				lreq = pwVarintField(lreq, 3, 0)
 				_, _ = p.dailyRoundTrip(PETS_ONE_KEY_LOCK_CMD, SERVER_PETS_ONE_KEY_LOCK, lreq, 3*time.Second)
-				time.Sleep(80 * time.Millisecond)
+				time.Sleep(40 * time.Millisecond)
 			}
 		}
 
@@ -933,7 +933,7 @@ func (p *Player) pfUpgradeTopPetsCycle(aid int32) (int, string) {
 						if _, pendBytes := tylooExtractFieldBytes(fraw, 5); len(pendBytes) > 0 {
 							_ = p.pfResolvePending(aid, pfParsePending(pendBytes))
 						}
-						time.Sleep(150 * time.Millisecond)
+						time.Sleep(70 * time.Millisecond)
 						break // father UID changed -> refresh pet list on next pass
 					}
 				}
@@ -980,7 +980,7 @@ func (p *Player) PetsFightPushStages() string {
 	// Ensure 21003 config is loaded if not cached yet.
 	if petsStageNeedSlots(1) == 0 {
 		p.write(pack.Pack(ACTIVITY_GET_DATA_CMD, tylooReqActID(aid), p.UID))
-		time.Sleep(400 * time.Millisecond)
+		time.Sleep(150 * time.Millisecond)
 	}
 	_ = p.PetsFightSync()
 	cleared := 0

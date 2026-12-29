@@ -77,7 +77,7 @@ func (p *Player) BlindSweepAchievementsAndRanks(aid int32, condCfgs []*proto.Act
 			if err == nil {
 				p.write(pack.Pack(ACTIVITY_CROSS_RECHARGE_CMD, req, p.UID))
 				claimed++
-				time.Sleep(60 * time.Millisecond)
+				time.Sleep(30 * time.Millisecond)
 			}
 		} else {
 			if !seenTypes[ct] && ct > 0 {
@@ -89,7 +89,7 @@ func (p *Player) BlindSweepAchievementsAndRanks(aid int32, condCfgs []*proto.Act
 				if err == nil {
 					p.write(pack.Pack(ACTIVITY_TOKEN_REWARD_CMD, req, p.UID))
 					claimed++
-					time.Sleep(60 * time.Millisecond)
+					time.Sleep(30 * time.Millisecond)
 				}
 			}
 		}
@@ -99,7 +99,7 @@ func (p *Player) BlindSweepAchievementsAndRanks(aid int32, condCfgs []*proto.Act
 		if b, err := pb.Marshal(batch); err == nil {
 			p.write(pack.Pack(ACTIVITY_COND_REWARD_ARR_CMD, b, p.UID))
 			claimed++
-			time.Sleep(60 * time.Millisecond)
+			time.Sleep(30 * time.Millisecond)
 		}
 	}
 	// 21006: claim personal (rankType=1) and union (rankType=2) rank rewards (free & idempotent)
@@ -108,7 +108,7 @@ func (p *Player) BlindSweepAchievementsAndRanks(aid int32, condCfgs []*proto.Act
 		b = pwVarintField(b, 1, uint64(aid))
 		b = pwVarintField(b, 2, uint64(rt))
 		p.write(pack.Pack(ACTIVITY_RANK_REWARD_CMD, b, p.UID))
-		time.Sleep(50 * time.Millisecond)
+		time.Sleep(30 * time.Millisecond)
 	}
 	return claimed
 }
@@ -124,7 +124,7 @@ func (p *Player) DoEventDailyMissions(actType int32) string {
 	}
 	// Pull latest 21003 config so conditionConfig/mallConfig are populated.
 	p.activityPull(aid)
-	time.Sleep(700 * time.Millisecond)
+	time.Sleep(300 * time.Millisecond)
 
 	var steps []string
 	switch actType {
