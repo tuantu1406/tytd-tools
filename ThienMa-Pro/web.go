@@ -266,6 +266,9 @@ func (t *TeleBot) webRoutes() http.Handler {
 	mux.HandleFunc("/thi-dau-bang/api", t.webEnabledGate(t.authedLeader(t.ecPage)))
 	mux.HandleFunc("/bao-mat", t.webEnabledGate(t.authedLeader(t.agPage)))
 	mux.HandleFunc("/bao-mat/api", t.webEnabledGate(t.authedLeader(t.agPage)))
+	mux.HandleFunc("/doi-ten", t.webEnabledGate(t.authedLeader(func(w http.ResponseWriter, r *http.Request, chatID int64, u *model.User) {
+		http.Redirect(w, r, "/ev/doiten", http.StatusFound)
+	})))
  mux.HandleFunc("/thienma", t.webEnabledGate(t.authedLeader(t.tmPanel)))
 	mux.HandleFunc("/thienma/api", t.webEnabledGate(t.authedLeader(t.tmAPI)))
 	mux.HandleFunc("/thienma-classic", t.webEnabledGate(t.authedLeader(t.webMiniApp("godisland", map[string]string{"which": "thienma"}))))

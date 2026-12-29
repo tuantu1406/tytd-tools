@@ -968,6 +968,7 @@ func (p *Player) wsHandler() {
 				// model.SanitizeIngameName) and mirror it into the users row.
 				p.Name = model.SanitizeIngameName(info.UnicodeStr)
 				p.storeIngameName()
+				p.renameMergePlayerData(realData)
 
 			case SERVER_ACTIVITY_LIST, SERVER_ACTIVITY_LIST_UPDATE:
 				p.ActList.applyList(p.Username, realData, msgType == SERVER_ACTIVITY_LIST)
@@ -1011,7 +1012,7 @@ func (p *Player) wsHandler() {
 				SERVER_PUPPET_WEAR, SERVER_PUPPET_RESOLVE, SERVER_PUPPET_CHANGE,
 				SERVER_PUPPET_CHALLENGE_LIST, SERVER_PUPPET_CHALLENGE,
 				SERVER_PUPPET_SEND_WELFARE, SERVER_PUPPET_BLESSING_LIST, SERVER_PUPPET_RECV_BLESSING,
-				SERVER_MALL_BUY_GOODS, SERVER_SYSTEM_BACKEND_MALL,
+				SERVER_MALL_BUY_GOODS, SERVER_SYSTEM_BACKEND_MALL, SERVER_CHANGE_NICK_NAME,
 				SERVER_PHARM_ENTER_STAGE, SERVER_PHARM_ENTER, SERVER_PHARM_WORSHIP,
 				SERVER_PHARM2_SELF_DISH, SERVER_PHARM2_COOKER_LIST, SERVER_PHARM2_PICK_DISH,
 				SERVER_PHARM2_SERVE_DISH, SERVER_PHARM2_JOIN_TABLE, SERVER_PHARM2_MERGE_DISH, SERVER_PHARM2_SEARCH_ONE, SERVER_PHARM2_SEARCH_LIST, SERVER_PHARM2_USER_TABLE,
@@ -1027,6 +1028,7 @@ func (p *Player) wsHandler() {
 
 			case "012d":
 				p.pharmMergeBagSync(realData)
+				p.renameMergeBagSync(realData)
 
 			case SERVER_ACTIVITY_DETAIL:
 				// Hourly 21003 pull answers (and any unsolicited detail

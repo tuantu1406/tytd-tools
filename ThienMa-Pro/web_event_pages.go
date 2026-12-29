@@ -71,6 +71,7 @@ var coreEventCatalog = []eventSpec{
 	{Slug: "tulinh", ActType: 0, Name: "Trận Tụ Linh", Category: "daily", Desc: "Tự động thu năng lượng Tụ Linh (cấu hình bền vững theo từng tài khoản).", Mode: "persist", Ready: true, ItemLabel: "Thu năng lượng Tụ Linh"},
 	{Slug: "maohiem", ActType: 0, Name: "Mạo Hiểm / Lục Đạo / Yêu Tháp", Category: "daily", Desc: "Bật/tắt nhanh vòng lặp Mạo Hiểm cho nhiều tài khoản cùng lúc.", Mode: "live", Ready: true, ItemLabel: "Chạy Mạo Hiểm"},
 	{Slug: "chatcay", ActType: 0, Name: "Chặt Cây (Tiên Thụ)", Category: "daily", Desc: "Điều khiển chặt cây tự động (tự nhận diện cấp cây) cho toàn bộ tài khoản.", Mode: "live", Ready: true, ItemLabel: "Chặt cây (dùng đào)"},
+	{Slug: "doiten", ActType: 0, Name: "Đổi Tên Nhân Vật", Category: "daily", Desc: "Đổi tên nhân vật thật trong game (20008) hàng loạt theo mẫu / tiền tố-hậu tố / danh sách, khóa 0 Ngọc mặc định & tự nối số khi trùng tên.", Mode: "live", Ready: true, ItemLabel: "Thẻ Đổi Tên (100012)"},
 }
 
 func allEventSpecs() []eventSpec {
@@ -285,6 +286,9 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 		return
 	case "luyendan":
 		t.webPharmacyPage(w, r, chatID, u, leaderID)
+		return
+	case "doiten":
+		t.webRenamePage(w, r, chatID, u, leaderID)
 		return
 	case "ngukhoi":
 		t.webPuppetPage(w, r, chatID, u, leaderID)

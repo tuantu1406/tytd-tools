@@ -1,0 +1,246 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.rn-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rn-bar+.rn-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rn-grid{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.rn-grid th,.rn-grid td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.rn-grid th{color:var(--faint);font-weight:600}
+.rn-box{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);margin-top:10px}
+.rn-warn{color:var(--cinnabar);font-weight:600}
+.rn-ok{color:var(--jade);font-weight:600}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">✏️ Đổi Tên Nhân Vật (In-Game · 20008)</h1>
+    <span class="pill {{if gt .Data.OnlineN 0}}on{{else}}off{{end}}">{{.Data.OnlineN}} / {{.Data.TotalN}} online</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    Tốn <b>1× Thẻ Đổi Tên (100012)</b> · Chợ bán <b>100 Tiên Ngọc</b> · Tối đa <b>{{.Data.DailyLimit}} lần/ngày</b> · Giới hạn <b>{{.Data.MaxLen}} ký tự quy đổi</b> (ASCII=1, Tiếng Việt/Emoji=2).
+    <br>Tổng đang có (acc online): <b style="color:var(--jade)">{{.Data.TotalCards}} Thẻ Đổi Tên</b> · <b style="color:var(--gold-hi)">{{.Data.TotalJade}} Tiên Ngọc</b>
+  </p>
+  {{if .Data.Status}}
+  <p class="small" style="margin:8px 0 0 0;color:var(--jade)"><b>Trạng thái:</b> {{.Data.Status}}</p>
+  {{end}}
+  <div class="rn-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <a href="/ev/doiten" style="text-decoration:none"><button class="sec mini" type="button">🔄 Tải lại</button></a>
+    {{if .Data.Running}}
+    <form method="post" action="/ev/doiten" style="margin:0">
+      <input type="hidden" name="csrf" value="{{$c}}">
+      <input type="hidden" name="action" value="stop">
+      <button class="danger mini" type="submit">⏹ Dừng đổi tên</button>
+    </form>
+    {{end}}
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎯 Đổi Tên Hàng Loạt (Tick chọn acc bên dưới)</h1>
+  <form method="post" action="/ev/doiten" id="renameBatchForm">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <input type="hidden" name="action" value="rename_batch">
+
+    <div class="rn-bar">
+      <span class="small">Kiểu đặt tên:</span>
+      <select name="mode" id="rnMode" style="width:auto;padding:6px 28px 6px 10px;font-size:13px" onchange="rnSyncMode()">
+        <option value="template">Theo mẫu đánh số (VD: 🐝•Bee{01})</option>
+        <option value="affix">Gắn Tiền tố / Hậu tố vào tên cũ</option>
+        <option value="list">Theo danh sách từng dòng</option>
+      </select>
+    </div>
+
+    <div class="rn-box" id="rnModeTemplate">
+      <div class="rn-bar">
+        <label style="margin:0;flex:1;min-width:200px">Mẫu tên mới <span class="small" style="color:var(--faint)">(hỗ trợ <code>{01}</code>, <code>{001}</code>, <code>{1}</code>, <code>{old}</code>)</span>
+          <input type="text" name="template" id="rnTemplate" placeholder="VD: 🐝•Bee{01}" oninput="rnPreview()" style="margin-top:4px;font-size:14px;padding:7px 10px">
+        </label>
+        <label style="margin:0;width:110px">Số bắt đầu
+          <input type="number" name="start_idx" id="rnStartIdx" value="1" min="1" max="9999" oninput="rnPreview()" style="margin-top:4px;font-size:14px;padding:7px 10px">
+        </label>
+      </div>
+    </div>
+
+    <div class="rn-box" id="rnModeAffix" style="display:none">
+      <div class="rn-bar">
+        <label style="margin:0;flex:1;min-width:150px">Tiền tố (thêm đầu tên cũ)
+          <input type="text" name="prefix" id="rnPrefix" placeholder="VD: 🐝•" oninput="rnPreview()" style="margin-top:4px;font-size:14px;padding:7px 10px">
+        </label>
+        <label style="margin:0;flex:1;min-width:150px">Hậu tố (thêm cuối tên cũ)
+          <input type="text" name="suffix" id="rnSuffix" placeholder="VD: 🇻🇳" oninput="rnPreview()" style="margin-top:4px;font-size:14px;padding:7px 10px">
+        </label>
+      </div>
+    </div>
+
+    <div class="rn-box" id="rnModeList" style="display:none">
+      <label style="margin:0">Danh sách tên mới <span class="small" style="color:var(--faint)">(mỗi dòng 1 tên theo thứ tự acc tick, hoặc chỉ định <code>tài_khoản|TênMới</code>)</span>
+        <textarea name="name_list" id="rnList" rows="4" placeholder="TênAcc1&#10;TênAcc2&#10;hoặc: khanhvan201111|Sơn Thần 1" oninput="rnPreview()" style="margin-top:4px"></textarea>
+      </label>
+    </div>
+
+    <div class="rn-bar" style="margin-top:10px">
+      <label style="margin:0;display:inline-flex;align-items:center;cursor:pointer;color:var(--tx)">
+        <input type="checkbox" name="allow_buy_jade" value="1">
+        <span>Cho phép tự mua Thẻ Đổi Tên (<b>100 Tiên Ngọc</b>) nếu acc thiếu Thẻ <span class="small" style="color:var(--cinnabar)">(mặc định TẮT = 0 Ngọc)</span></span>
+      </label>
+    </div>
+    <div class="rn-bar" style="margin-top:6px">
+      <label style="margin:0;display:inline-flex;align-items:center;cursor:pointer;color:var(--tx)">
+        <input type="checkbox" name="auto_suffix" value="1" checked>
+        <span>Tự nối số (<code>1..5</code>) nếu bị trùng tên (<code>ret=4</code>)</span>
+      </label>
+    </div>
+
+    <div class="rn-bar" style="margin-top:10px">
+      <button class="sec mini" type="button" onclick="rnSelect('all')">☑ Chọn tất cả</button>
+      <button class="sec mini" type="button" onclick="rnSelect('has_card')">🎫 Chỉ chọn acc có Thẻ</button>
+      <button class="sec mini" type="button" onclick="rnSelect('can_buy')">💎 Acc có Thẻ hoặc ≥100 Ngọc</button>
+      <button class="sec mini" type="button" onclick="rnSelect('none')">☐ Bỏ chọn hết</button>
+      <span class="small" id="rnSelInfo" style="color:var(--faint)"></span>
+      {{if not .Data.Running}}
+      <button class="g mini" type="submit" style="margin-left:auto" onclick="return confirm('Xác nhận đổi tên cho các tài khoản đã tick?')">✏️ Thực hiện đổi tên ngay</button>
+      {{end}}
+    </div>
+
+    <table class="rn-grid">
+      <thead>
+        <tr>
+          <th style="width:32px">Chọn</th>
+          <th>Tài khoản · SV</th>
+          <th>Tên hiện tại</th>
+          <th>Tên mới (Xem trước)</th>
+          <th>Thẻ · Ngọc</th>
+          <th>Lượt / CD</th>
+          <th>Kết quả</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{if .Data.Rows}}
+        {{range .Data.Rows}}
+        <tr data-user="{{.Username}}" data-cur="{{.CurrentName}}" data-cards="{{.Cards}}" data-jade="{{.Jade}}" data-blocked="{{if .Blocked}}1{{else}}0{{end}}">
+          <td><input type="checkbox" name="acc_ids" value="{{.UserID}}" class="rn-chk" onchange="rnPreview()" {{if .Blocked}}disabled{{end}}></td>
+          <td><b>{{.Username}}</b><div class="small" style="color:var(--faint)">sv {{.ServerID}}</div></td>
+          <td><b>{{if .CurrentName}}{{.CurrentName}}{{else}}<span style="color:var(--faint)">(chưa rõ)</span>{{end}}</b></td>
+          <td class="rn-prev small" style="color:var(--faint)">—</td>
+          <td class="small">
+            {{if gt .Cards 0}}<b style="color:var(--jade)">🎫 {{.Cards}}</b>{{else}}<span style="color:var(--faint)">🎫 0</span>{{end}}
+            · <span style="color:var(--gold-hi)">💎 {{.Jade}}</span>
+          </td>
+          <td class="small">{{.DailyUsed}}/{{$.Data.DailyLimit}} · {{if .Blocked}}<span class="rn-warn">{{.CDText}}</span>{{else}}<span style="color:var(--jade)">{{.CDText}}</span>{{end}}</td>
+          <td class="small">{{if .LastResult}}{{.LastResult}}{{else}}<span style="color:var(--faint)">—</span>{{end}}</td>
+        </tr>
+        {{end}}
+        {{else}}
+        <tr><td colspan="7" class="small" style="text-align:center;color:var(--faint);padding:14px">Chưa có tài khoản nào đang online.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </form>
+</div>
+
+<script>
+function rnVisualLen(s){
+  var n = 0;
+  for (var i = 0; i < s.length; i++){
+    var cp = s.codePointAt(i);
+    if (cp > 0xFFFF) i++;
+    n += (cp <= 0x7F) ? 1 : 2;
+  }
+  return n;
+}
+function rnSyncMode(){
+  var m = document.getElementById('rnMode').value;
+  document.getElementById('rnModeTemplate').style.display = (m === 'template') ? '' : 'none';
+  document.getElementById('rnModeAffix').style.display = (m === 'affix') ? '' : 'none';
+  document.getElementById('rnModeList').style.display = (m === 'list') ? '' : 'none';
+  rnPreview();
+}
+function rnSelect(kind){
+  var rows = document.querySelectorAll('.rn-grid tbody tr[data-user]');
+  rows.forEach(function(tr){
+    var chk = tr.querySelector('.rn-chk');
+    if (!chk || chk.disabled) return;
+    var cards = parseInt(tr.dataset.cards || '0', 10);
+    var jade = parseInt(tr.dataset.jade || '0', 10);
+    if (kind === 'all') chk.checked = true;
+    else if (kind === 'has_card') chk.checked = cards > 0;
+    else if (kind === 'can_buy') chk.checked = (cards > 0 || jade >= 100);
+    else chk.checked = false;
+  });
+  rnPreview();
+}
+function rnPreview(){
+  var mode = document.getElementById('rnMode').value;
+  var tpl = document.getElementById('rnTemplate').value || '';
+  var startIdx = parseInt(document.getElementById('rnStartIdx').value || '1', 10) || 1;
+  var prefix = document.getElementById('rnPrefix').value || '';
+  var suffix = document.getElementById('rnSuffix').value || '';
+  var listTxt = document.getElementById('rnList').value || '';
+
+  var byUser = {}, seq = [];
+  listTxt.split(/\r?\n/).forEach(function(line){
+    var s = line.trim();
+    if (!s) return;
+    var idx = s.indexOf('|');
+    if (idx < 0) idx = s.indexOf('=');
+    if (idx > 0) byUser[s.slice(0, idx).trim().toLowerCase()] = s.slice(idx + 1).trim();
+    else seq.push(s);
+  });
+
+  var rows = document.querySelectorAll('.rn-grid tbody tr[data-user]');
+  var checkedRows = [];
+  rows.forEach(function(tr){
+    var chk = tr.querySelector('.rn-chk');
+    var td = tr.querySelector('.rn-prev');
+    if (chk && chk.checked) checkedRows.push(tr);
+    else if (td) td.innerHTML = '<span style="color:var(--faint)">—</span>';
+  });
+
+  var seqIdx = 0;
+  var seen = {};
+  var overN = 0;
+  checkedRows.forEach(function(tr, i){
+    var td = tr.querySelector('.rn-prev');
+    var user = (tr.dataset.user || '').toLowerCase();
+    var cur = tr.dataset.cur || '';
+    var nm = '';
+    if (mode === 'affix') {
+      nm = (prefix + cur + suffix).trim();
+    } else if (mode === 'list') {
+      if (byUser[user]) nm = byUser[user];
+      else if (seqIdx < seq.length) nm = seq[seqIdx++];
+    } else {
+      var idx = startIdx + i;
+      var hasPh = /\{(01|001|1|n|old)\}/.test(tpl);
+      nm = tpl
+        .replace(/\{001\}/g, String(idx).padStart(3, '0'))
+        .replace(/\{01\}/g, String(idx).padStart(2, '0'))
+        .replace(/\{1\}|\{n\}/g, String(idx))
+        .replace(/\{old\}/g, cur);
+      if (!hasPh && tpl.trim() && checkedRows.length > 1) nm = tpl + String(idx).padStart(2, '0');
+      nm = nm.trim();
+    }
+    if (!nm) {
+      td.innerHTML = '<span style="color:var(--faint)">(chưa nhập)</span>';
+      return;
+    }
+    var vl = rnVisualLen(nm);
+    var dup = !!seen[nm];
+    seen[nm] = true;
+    if (vl > 18) {
+      overN++;
+      td.innerHTML = '<span class="rn-warn">' + nm.replace(/</g,'&lt;') + '</span> <span class="rn-warn">(' + vl + '/18 quá dài!)</span>';
+    } else if (dup) {
+      td.innerHTML = '<span style="color:var(--gold-hi)">' + nm.replace(/</g,'&lt;') + '</span> <span class="small">(trùng, sẽ nối số)</span>';
+    } else {
+      td.innerHTML = '<span class="rn-ok">' + nm.replace(/</g,'&lt;') + '</span> <span class="small" style="color:var(--faint)">(' + vl + '/18)</span>';
+    }
+  });
+  var info = document.getElementById('rnSelInfo');
+  if (info) {
+    info.textContent = 'Đã chọn ' + checkedRows.length + ' acc' + (overN > 0 ? (' · ⚠ ' + overN + ' tên quá 18 ký tự') : '');
+  }
+}
+</script>
+{{end}}
