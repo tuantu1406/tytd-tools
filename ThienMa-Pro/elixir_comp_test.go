@@ -70,13 +70,23 @@ func TestElixirCompCloneYields50AndRollsLow(t *testing.T) {
 		t.Fatalf("expected non-leader clone to accept_roll 20pt task 103 with refreshType=3 when ref>=3, got %+v", decRollGem)
 	}
 
-	// Clone MUST NOT accept_roll an unplantable <35pt plant task (prevents ret=35804!).
+	// Clone MUST accept_roll ANY <35pt plant task (even if THIS clone hasn't unlocked that plant)
+	// so every clone actively rolls and yields good 35/50pt tasks for other guild members!
 	lockedPlantLow := []ecTaskInfo{
 		ecMakeTask(109, 44000001, "869999", 0, 0, 4, 0), // 20pt locked plant
 	}
 	decLocked := ecDecideAction(true, nil, pi, 0, lockedPlantLow, canPlant, canMake, nil, nil, pol, false, false, now)
-	if decLocked.Action != "none" {
-		t.Fatalf("must never accept unplantable plant task (avoids 35804), got %+v", decLocked)
+	if decLocked.Action != "accept_roll" || decLocked.TaskID != 109 {
+		t.Fatalf("clone must accept_roll any <35pt plant task to roll & yield, got %+v", decLocked)
+	}
+
+	// When a Clone rolls a 35pt plant task it cannot plant itself, if another Clone in the guild CAN plant it,
+	// it MUST immediately giveup (yield) to the board for that Clone instead of rerolling it!
+	held35OtherClone := ecMakeTask(110, 44000003, "869999", 0, 0, 1, 0) // 35pt plant 869999
+	cloneGuildPlants := map[int32]bool{869999: true}
+	decYieldClone := ecDecideAction(true, &held35OtherClone, pi, 0, nil, canPlant, canMake, nil, nil, pol, false, false, now, nil, cloneGuildPlants)
+	if decYieldClone.Action != "giveup" || decYieldClone.TaskID != 110 {
+		t.Fatalf("clone must yield 35pt task doable by another clone, got %+v", decYieldClone)
 	}
 
 	// Clone STRICTLY prioritizes 35pt Chợ Tiên Tài (512) even when <35pt slots and other 35pt tasks exist!

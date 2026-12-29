@@ -882,16 +882,11 @@ func (h *ecHub) incOrder506Count(uid string, now time.Time) {
 	h.order506Done[uid]++
 }
 
-// ecCanAcceptForRoll checks whether the server will allow this account to accept (235806)
-// a <35pt task for rolling without hitting ret=35804 (unplanted/locked grass).
+// ecCanAcceptForRoll allows EVERY account (regardless of unlocked plants) to accept
+// any available task on the guild board for rolling (235809) and yielding (235808).
+// Note: Game_Error-35804 is "Nhiệm vụ này đã hết hiệu lực" (deleted slot), NOT locked plant.
 func ecCanAcceptForRoll(t ecTaskInfo, canPlant, canMake map[int32]bool) bool {
-	if t.IsPlant {
-		return t.PlantID > 0 && canPlant[t.PlantID]
-	}
-	if t.IsHerb {
-		return t.PlantID > 0 && canMake[t.PlantID]
-	}
-	return true
+	return t.TaskID > 0
 }
 
 func ecNextRefreshType(isClone bool, pi ecPlayerInfo, policy ecPolicy) (int32, bool) {
@@ -1128,16 +1123,22 @@ func ecDecideAction(
 				return ecDecision{Action: "none", Reason: "Đang chờ hồi CD bỏ NV 35đ (hết lượt đổi)"}
 			}
 			if !canDo && curTask.Score >= ecScoreCloneMin && curTask.CompleteType != 501 && curTask.CompleteType != 506 && curTask.CompleteType != 514 {
-				if !isClone && curTask.Score < ecScoreMemberMin && (curTask.CompleteType == 512 || cloneCanPlant == nil || cloneCanPlant[curTask.PlantID]) {
+				// If this is a 35..49pt task that another Clone in the guild CAN do (Chợ 512 or unlocked plant),
+				// IMMEDIATELY yield (giveup) it back to the board for that Clone instead of rerolling & destroying it!
+				if curTask.Score < ecScoreMemberMin && (curTask.CompleteType == 512 || (cloneCanPlant != nil && cloneCanPlant[curTask.PlantID]) || (!isClone && cloneCanPlant == nil)) {
 					if canGiveUp {
+						who := "Thành viên"
+						if isClone {
+							who = "Clone"
+						}
 						return ecDecision{
 							Action: "giveup",
 							TaskID: curTask.TaskID,
 							Score:  curTask.Score,
-							Reason: fmt.Sprintf("Thành viên nhả NV %dđ (%s) lên bảng cho Clone", curTask.Score, curTask.Desc),
+							Reason: fmt.Sprintf("%s nhả NV %dđ (%s) lên bảng cho Clone khác làm", who, curTask.Score, curTask.Desc),
 						}
 					}
-					return ecDecision{Action: "none", Reason: "Đang chờ hồi CD bỏ NV để nhả 35đ cho Clone"}
+					return ecDecision{Action: "none", Reason: "Đang chờ hồi CD bỏ NV để nhả 35đ cho Clone khác"}
 				}
 				if canRefresh {
 					return makeRefresh(" · chưa mở cây")
