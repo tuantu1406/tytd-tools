@@ -1827,17 +1827,25 @@ type ecMarketListing struct {
 // costs 4000 ELIXIR_GOLD_ITEMID=100302 each, daily limit 20 each = 80/day, zero gems).
 var ecShop163Items = []int32{1630000001, 1630000002, 1630000003, 1630000004}
 
+func ecIsShop163Blocked(uid uint64) bool {
+	if v, ok := ecShop163Cooldown.Load(uid); ok {
+		if until, ok2 := v.(time.Time); ok2 && time.Now().Before(until) {
+			return true
+		}
+	}
+	return false
+}
+
 // ecWorkMarketTask buys from Chợ Tiên Tài (task 512) via S_MALL_BUY_GOODS (20601)
-// using shopType=163 (Xu Đan Giới 100302, no Tiên Ngọc). If shop 163 is unavailable,
-// falls back to P2P Elixir market (235523 -> 235527).
+// using shopType=163 (Xu Đan Giới 100302, no Tiên Ngọc). Returns a non-nil error
+// whenever fewer than maxBuy items could be bought so callers (clones) can release
+// the 512 task back to the guild board for another clone instead of holding it stuck.
 func ecWorkMarketTask(p *EventPlayer, maxBuy int) (int, error) {
 	if p == nil {
 		return 0, nil
 	}
-	if v, ok := ecShop163Cooldown.Load(p.UID); ok {
-		if until, ok2 := v.(time.Time); ok2 && time.Now().Before(until) {
-			return 0, nil
-		}
+	if ecIsShop163Blocked(p.UID) {
+		return 0, fmt.Errorf("chợ tiên tài đang tạm nghỉ (hết xu/hết lượt)")
 	}
 	if maxBuy <= 0 || maxBuy > 5 {
 		maxBuy = 5
@@ -1868,17 +1876,18 @@ func ecWorkMarketTask(p *EventPlayer, maxBuy int) (int, error) {
 			break
 		}
 	}
-	if bought > 0 {
+	if bought >= maxBuy {
 		ecShop163Cooldown.Delete(p.UID)
 		log.Printf("[%s] [EC-Shop163] mua %d/%d lần Chợ Tiên Tài (shopType=163) thành công", p.Username, bought, maxBuy)
 		return bought, nil
 	}
 	if lastShopErr != nil {
-		// Anti-spam: backoff 10 minutes on Mã 101 (out of Xu Đan Giới) or daily limit reached
+		// Anti-spam: backoff 10 minutes on Mã 101 (out of Xu Đan Giới) or Mã 304 / daily limit reached
 		ecShop163Cooldown.Store(p.UID, time.Now().Add(10*time.Minute))
-		log.Printf("[%s] [EC-Shop163] 20601 err=%v -> tạm nghỉ mua chợ 10 phút", p.Username, lastShopErr)
+		log.Printf("[%s] [EC-Shop163] mua %d/%d, 20601 err=%v -> tạm nghỉ mua chợ 10 phút", p.Username, bought, maxBuy, lastShopErr)
+		return bought, lastShopErr
 	}
-	return 0, nil
+	return bought, nil
 }
 
 // ecWorkMarketTaskP2P queries the CN P2P Elixir market (235523 -> 235527).
@@ -2849,10 +2858,15 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 	canMake := ecSetFromSlice(tl.CanMake)
 	sprint := ecIsWeekendSprint(time.Now())
 	boardForDecide := tl.Tasks
-	if u.PDClone && h.getOrder506Count(u.ID, time.Now()) >= ecOrder506CapClone {
+	skip506 := u.PDClone && h.getOrder506Count(u.ID, time.Now()) >= ecOrder506CapClone
+	skip512 := u.PDClone && ecIsShop163Blocked(ep.UID)
+	if skip506 || skip512 {
 		filtered := make([]ecTaskInfo, 0, len(tl.Tasks))
 		for _, tk := range tl.Tasks {
-			if tk.CompleteType == 506 && tk.Score >= ecScoreCloneMin {
+			if skip506 && tk.CompleteType == 506 && tk.Score >= ecScoreCloneMin {
+				continue
+			}
+			if skip512 && tk.CompleteType == 512 {
 				continue
 			}
 			filtered = append(filtered, tk)
@@ -2869,6 +2883,45 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 	var actionMsg string
 	var actionErr error
 	shouldLog := false
+	// Helper: when a Clone cannot finish a 512 (Chợ Tiên Tài) task (e.g. out of Xu Đan Giới
+	// or daily limit Mã 304), immediately release it back to the guild board via 235808 so
+	// another Clone with Xu/quota can take and complete it.
+	tryRelease512 := func(taskID int32, score int, merr error) (string, bool) {
+		if !u.PDClone || taskID <= 0 {
+			return "", false
+		}
+		if !ecCanGiveUpNow(tl.PlayerInfo, time.Now().UnixMilli()) {
+			return " · chờ hết CD 5p để nhả NV Chợ cho clone khác", false
+		}
+		time.Sleep(150 * time.Millisecond)
+		gb, gpi, gerr := ecGiveUpTask(ep, unionID, taskID)
+		if gerr != nil {
+			log.Printf("[%s] [EC-Shop163] nhả NV 512 (%dđ) thất bại: %v", ep.Username, score, gerr)
+			return fmt.Sprintf(" · chưa nhả được NV Chợ (%v)", gerr), false
+		}
+		h.mu.Lock()
+		ms.CurTask = nil
+		if len(gb) > 0 && gc != nil {
+			gc.Tasks = gb
+			gc.UpdatedAt = time.Now().UnixMilli()
+		}
+		if gpi != nil {
+			tl.PlayerInfo = *gpi
+			ms.AcceptTaskNum = gpi.AcceptTaskNum
+			ms.MaxTaskNum = gpi.MaxTaskNum
+			ms.RefreshTimes = gpi.RefreshTimes
+		} else {
+			tl.PlayerInfo.LastGiveUpTime = time.Now().UnixMilli()
+		}
+		h.mu.Unlock()
+		reason := "không đủ Xu/hết lượt mua"
+		if merr != nil {
+			reason = merr.Error()
+		}
+		log.Printf("[%s] [EC-Shop163] đã nhả NV Chợ Tiên Tài %dđ (%s) cho acc clone khác làm", ep.Username, score, reason)
+		return fmt.Sprintf(" · không hoàn thành được Chợ (%s) → đã nhả NV %dđ cho clone khác", reason, score), true
+	}
+
 	// Helper: after buying `rem` items for task 512, immediately claim reward instead of waiting a full cycle.
 	tryComplete512 := func(taskID int32, score int) string {
 		if taskID <= 0 {
@@ -2986,11 +3039,15 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 					if need <= 0 {
 						need = 5
 					}
-					if n, _ := ecWorkMarketTask(ep, need); n > 0 {
+					n, merr := ecWorkMarketTask(ep, need)
+					if n > 0 {
 						actionMsg += fmt.Sprintf(" · đã mua %d lần chợ", n)
-						if n >= need {
-							actionMsg += tryComplete512(cur.TaskID, cur.Score)
-						}
+					}
+					if n >= need {
+						actionMsg += tryComplete512(cur.TaskID, cur.Score)
+					} else if merr != nil || ecIsShop163Blocked(ep.UID) {
+						relMsg, _ := tryRelease512(cur.TaskID, cur.Score, merr)
+						actionMsg += relMsg
 					}
 				}
 			}
@@ -3130,11 +3187,19 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 						actionMsg += fmt.Sprintf(" · đã giao %d đơn", n)
 					}
 				case 512:
-					if n, _ := ecWorkMarketTask(ep, 5); n > 0 {
+					need := 5
+					if accepted != nil && accepted.Target > int(accepted.CurProgress) {
+						need = accepted.Target - int(accepted.CurProgress)
+					}
+					n, merr := ecWorkMarketTask(ep, need)
+					if n > 0 {
 						actionMsg += fmt.Sprintf(" · đã mua %d lần chợ", n)
-						if accepted != nil && n >= accepted.Target {
-							actionMsg += tryComplete512(accepted.TaskID, accepted.Score)
-						}
+					}
+					if accepted != nil && n >= need {
+						actionMsg += tryComplete512(accepted.TaskID, accepted.Score)
+					} else if accepted != nil && (merr != nil || ecIsShop163Blocked(ep.UID)) {
+						relMsg, _ := tryRelease512(accepted.TaskID, accepted.Score, merr)
+						actionMsg += relMsg
 					}
 				case 514:
 					if n, _ := ecWorkFriendHarvestTask(ep, 5); n > 0 {
@@ -3159,13 +3224,25 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 				actionMsg = fmt.Sprintf("Đang làm NV đơn %dđ (%d/%d) · chưa đủ cây giao đơn", dec.Score, curTask.CurProgress, curTask.Target)
 			}
 		case 512:
-			if n, err := ecWorkMarketTask(ep, rem); err != nil {
-				actionErr = err
-			} else if n > 0 {
+			n, merr := ecWorkMarketTask(ep, rem)
+			if n >= rem {
 				actionMsg = fmt.Sprintf("Đã mua %d lần Chợ Tiên Tài cho NV %dđ", n, dec.Score)
-				if curTask != nil && n >= rem {
+				if curTask != nil {
 					actionMsg += tryComplete512(curTask.TaskID, dec.Score)
 				}
+				shouldLog = true
+			} else if curTask != nil && u.PDClone && (merr != nil || ecIsShop163Blocked(ep.UID)) {
+				relMsg, released := tryRelease512(curTask.TaskID, dec.Score, merr)
+				if n > 0 {
+					actionMsg = fmt.Sprintf("Đã mua %d/%d lần Chợ Tiên Tài%s", n, rem, relMsg)
+				} else {
+					actionMsg = fmt.Sprintf("NV Chợ %dđ (%d/%d)%s", dec.Score, curTask.CurProgress, curTask.Target, relMsg)
+				}
+				if released || n > 0 {
+					shouldLog = true
+				}
+			} else if n > 0 {
+				actionMsg = fmt.Sprintf("Đã mua %d lần Chợ Tiên Tài cho NV %dđ", n, dec.Score)
 				shouldLog = true
 			} else {
 				actionMsg = fmt.Sprintf("Đang làm NV Chợ %dđ (%d/%d) · chưa đủ Xu Đan Giới hoặc hết lượt mua", dec.Score, curTask.CurProgress, curTask.Target)
