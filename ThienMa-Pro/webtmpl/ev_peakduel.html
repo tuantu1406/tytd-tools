@@ -8,28 +8,41 @@
 .pd-chip.ok{border-color:rgba(70,214,154,.45);color:#7bf0be}
 .pd-select{padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--tx);font-size:12px;max-width:280px}
 .pd-num{width:86px;padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--tx);font-size:12px}
+.pd-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.pd-tbl th,.pd-tbl td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}
+.pd-tbl th{color:var(--faint);font-weight:600}
 </style>
 
 <div class="card">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <h1 style="margin:0">🏆 Vạn Minh Tranh Phong</h1>
+    <h1 style="margin:0">🏆 Vạn Minh Tranh Phong (6 Module Thông Minh)</h1>
     <span class="pill {{if gt .Data.OnlineN 0}}on{{else}}off{{end}}">ONLINE {{.Data.OnlineN}}/{{.Data.TotalN}}</span>
   </div>
   <p class="small" style="margin:6px 0">
-    Giải đấu tích điểm Bang liên server — tự làm chuỗi <b>Nhiệm Vụ Cơ Bản</b> để tích Điểm Vạn Minh, quét nhận toàn bộ nhiệm vụ/thành tựu, Like thành viên, Bái lạy Bảng Vàng, Dự đoán Thiên Mệnh Ngọc &amp; nhận Khí Vận Đạo Đài.
+    Kiến trúc 6 Module đọc trực tiếp nhiệm vụ tuần từ server (<code>20809</code>), chỉ chạy đúng số lượt còn thiếu (0 Ngọc), tự chốt điểm định kỳ tránh rơi điểm Bang cuối trận, dự đoán an toàn &amp; tự động Vạn Minh Đạo Đài.
   </p>
   <div class="ev-bar" style="margin-top:8px">
     <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
-    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ &amp; Quét NV 20809</button></form>
+    {{if .Data.AutoClaimOn}}
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="autoclaim_off"><button class="danger mini" type="submit">⏹ Tắt Tự Chốt Điểm (20p)</button></form>
+    <span class="small" style="color:var(--jade)">✅ Tự chốt điểm BẬT {{if .Data.AutoClaimLast}}({{.Data.AutoClaimLast}}){{end}}</span>
+    {{else}}
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="autoclaim_on"><button class="g mini" type="submit" title="Quét 20503 + 238113 mỗi 20 phút cho toàn bộ acc online để không bao giờ rớt điểm Bang">⏱ Bật Tự Chốt Điểm (20p/lần)</button></form>
+    {{end}}
   </div>
 </div>
 
 <div class="card">
-  <h1 style="margin-bottom:8px">🎛️ Điều khiển toàn bộ acc ONLINE</h1>
+  <h1 style="margin-bottom:8px">🎛️ Chạy theo Module (Toàn bộ acc ONLINE)</h1>
   <div class="ev-bar">
-    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="basic_tasks_all"><button class="g mini" type="submit" title="Chạy trọn bộ 6 NV cơ bản miễn phí (Đấu Pháp free · Huyết Mạch tự phân giải · Dị Thú Xâm Lược · Phúc Địa bản thân 10 lần không thăm dò · Huyền Quyết Thế Giới Nhỏ · Chặt cây) rồi quét nhận điểm ngay">📋 Làm NV Cơ Bản (Tích Điểm)</button></form>
-    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Quét nhận tất cả NV/Thành tựu Điểm Vạn Minh · Mốc nạp hàng loạt · Like thành viên trong trận · Bái lạy Bảng Vàng · Nhận Thiên Mệnh Ngọc miễn phí · Thu hoạch Khí Vận Đạo Đài">🎁 Nhận Điểm &amp; Phúc lợi đủ</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="smart_all"><button class="g mini" type="submit" title="Module 1→5: Đọc NV thật 20809 -> Chạy đúng lượt NV Cơ Bản + Bang + Cầu nối Sự Kiện 0 Ngọc -> Chốt điểm 20503+238113">🚀 CHẠY THÔNG MINH ĐỦ BỘ (M1→M5)</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="basic_tasks_all"><button class="sec mini" type="submit" title="Module 2: Chỉ làm đúng lượt thiếu của NV Cơ Bản (Đấu Pháp, Huyết Mạch, Dị Thú, Phúc Địa, Huyền Quyết, Chặt cây, Yêu Vương free)">📋 M2: NV Cơ Bản</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="union_social_all"><button class="sec mini" type="submit" title="Module 3: NV Bang + Like thành viên trong trận (238111) + Bái lạy Bảng Vàng (238121)">🤝 M3: Bang &amp; Xã Hội</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="event_bridge_all"><button class="sec mini" type="submit" title="Module 4: Quét phúc lợi &amp; mốc 0 Ngọc ở các sự kiện tuần đang mở (Luyện Đan, Loạn Đấu, Tứ Thánh, Thí Luyện...)">🌉 M4: Cầu Nối Sự Kiện (0 Ngọc)</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_all"><button class="g mini" type="submit" title="Module 5: Quét nhận tất cả NV/Thành tựu (20503) + Mốc nạp (238113) + Phúc lợi + Đạo Đài">🎁 M5: Chốt Điểm &amp; Phúc Lợi</button></form>
   </div>
+
   <div class="ev-bar">
     <form method="post" action="/ev/peakduel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <input type="hidden" name="csrf" value="{{$c}}">
@@ -37,20 +50,51 @@
       <select class="pd-select" name="guess_target">
         {{if .Data.GuessOptions}}
           {{range .Data.GuessOptions}}
-          <option value="{{.BattleID}}:{{.UnionID}}">{{.UnionName}} (Lực {{.Power}} · Tỷ lệ {{.Odds}} · Đã cược {{.MyBet}})</option>
+          <option value="{{.BattleID}}:{{.UnionID}}">{{.UnionName}} (Lực {{.Power}} · Heat {{.Heat}} · Tỷ lệ {{.Odds}})</option>
           {{end}}
         {{else}}
-          <option value="">-- Chưa mở Dự đoán (bấm 🔄 Đồng bộ ở GĐ Đỉnh Cao) --</option>
+          <option value="">-- Chưa mở Dự đoán (GĐ Đỉnh Cao) --</option>
         {{end}}
       </select>
-      <input class="pd-num" type="number" min="0" name="bet_coin" value="0" title="0 = cược hết Thiên Mệnh Ngọc đang có (tránh hết hạn bị xóa)">
-      <button class="sec mini" type="submit" title="Tự nhận Thiên Mệnh Ngọc miễn phí trước rồi đặt cược (0 = cược hết)">🎯 Đặt cược Dự đoán</button>
+      <input class="pd-num" type="number" min="0" name="bet_coin" value="0" title="0 = cược hết Thiên Mệnh Ngọc">
+      <button class="sec mini" type="submit">🎯 M6: Cược theo chọn</button>
     </form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="guess_smart_all"><button class="g mini" type="submit" title="Tự nhận Thiên Mệnh Ngọc free và đặt hết vào Bang có Độ Hot cao nhất">🧠 M6: Cược An Toàn (Max Heat)</button></form>
   </div>
-  <p class="small" style="margin:8px 0 0;color:var(--faint)">
-    Mẹo: Nhiệm vụ Vạn Minh cần nhận thủ công mới cộng vào tổng điểm Bang — nút <b>📋 Làm NV Cơ Bản</b> sẽ tự chạy xong và quét nhận ngay. Ô cược để <b>0</b> sẽ đặt hết Thiên Mệnh Ngọc tránh bị xóa khi hết giờ.
-  </p>
+
+  <div class="ev-bar">
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="feast_all"><button class="sec mini" type="submit" title="Vạn Minh Đạo Đài (238701..238704): Tự xin tối đa 5 Đạo Đài ít người nhất nếu chưa có chỗ + Thu Khí Vận Đại Đạo">🏛️ M6: Đạo Đài (Xin chỗ + Thu Khí Vận)</button></form>
+    <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="feast_open_all"><button class="g mini" type="submit" title="Xin chỗ + Thu Khí Vận + Tự mở hết Rương Vạn Minh (238713)">🎁 M6: Đạo Đài + Mở Rương Vạn Minh</button></form>
+  </div>
 </div>
+
+{{if .Data.SampleCatalog.Tasks}}
+<div class="card">
+  <h1 style="margin-bottom:6px">📋 Module 1: Nhiệm Vụ Tuần Hiện Tại (<code>20809</code> · Sẵn sàng: {{.Data.SampleCatalog.ReadyCount}} · Auto: {{.Data.SampleCatalog.AutoCount}} · Xong: {{.Data.SampleCatalog.DoneCount}})</h1>
+  <table class="pd-tbl">
+    <thead>
+      <tr><th>Nhóm</th><th>ID · cType</th><th>Mô tả</th><th>Tiến độ</th><th>Trạng thái</th><th>Module</th></tr>
+    </thead>
+    <tbody>
+      {{range .Data.SampleCatalog.Tasks}}
+      <tr>
+        <td class="small">{{.GroupLabel}}</td>
+        <td class="small"><code>{{.ID}}</code> · {{.CompleteType}}</td>
+        <td>{{.Desc}}</td>
+        <td><b>{{.Progress}}</b> / {{.Target}}</td>
+        <td>
+          {{if eq .Status "ready"}}<b style="color:var(--jade)">✅ Nhận ngay</b>
+          {{else if eq .Status "auto"}}<span style="color:var(--gold-hi)">⚡ Auto</span>
+          {{else if eq .Status "done"}}<span style="color:var(--faint)">✔ Đã nhận</span>
+          {{else}}<span style="color:var(--faint)">Thủ công</span>{{end}}
+        </td>
+        <td class="small">{{if .ModuleKey}}<code>{{.ModuleKey}}</code>{{else}}—{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
 
 <div class="card">
   <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
@@ -68,12 +112,13 @@
         {{if and .Snap.CanWorship (not .Snap.Worshiped)}}<span class="pd-chip ok">🙏 Chưa Bái lạy</span>{{end}}
       </div>
       {{else}}
-      <div class="lsub">{{if .Online}}Online — bấm 🔄 Đồng bộ để tải thông số Vạn Minh{{else}}Offline{{end}}</div>
+      <div class="lsub">{{if .Online}}Online — bấm 🔄 Đồng bộ để tải thông số &amp; NV 20809{{else}}Offline{{end}}</div>
       {{end}}
       <div class="lacts">
         {{if .Online}}
-        <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="basic_tasks_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">📋 Làm NV Cơ Bản</button></form>
-        <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Nhận Điểm &amp; Phúc lợi</button></form>
+        <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="smart_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🚀 Smart All</button></form>
+        <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="welfare_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Chốt điểm</button></form>
+        <form method="post" action="/ev/peakduel"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="feast_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🏛️ Đạo Đài</button></form>
         {{end}}
       </div>
     </div>

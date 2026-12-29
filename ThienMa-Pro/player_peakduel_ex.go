@@ -778,6 +778,7 @@ func (t *TeleBot) webPeakDuelPage(w http.ResponseWriter, r *http.Request, chatID
 	onN := 0
 	var sharedOptions []PeakDuelGuessOption
 	seenOpt := map[int64]bool{}
+	var sampleCat PeakDuelCatalogSnapshot
 	for _, a := range accs {
 		var pl *Player
 		var snap PeakDuelSnapshot
@@ -787,6 +788,9 @@ func (t *TeleBot) webPeakDuelPage(w http.ResponseWriter, r *http.Request, chatID
 					pl = p
 					onN++
 					snap = p.PeakDuelSnapshotOf()
+					if len(sampleCat.Tasks) == 0 {
+						sampleCat = p.PeakDuelCatalogOf()
+					}
 					for _, opt := range snap.GuessOptions {
 						if !seenOpt[opt.UnionID] {
 							seenOpt[opt.UnionID] = true
@@ -798,8 +802,10 @@ func (t *TeleBot) webPeakDuelPage(w http.ResponseWriter, r *http.Request, chatID
 		}
 		rows = append(rows, row{U: a, Online: pl != nil, Snap: snap})
 	}
+	acOn, acLast := peakDuelAutoClaimState(leaderID)
 	t.webRender(w, r, "ev_peakduel", chatID, u, webCSRFOf(r), map[string]any{
 		"Rows": rows, "OnlineN": onN, "TotalN": len(rows), "GuessOptions": sharedOptions,
+		"SampleCatalog": sampleCat, "AutoClaimOn": acOn, "AutoClaimLast": acLast,
 	})
 }
 
@@ -848,27 +854,60 @@ func (t *TeleBot) webPeakDuelAction(r *http.Request, chatID int64, leaderID stri
 
 	switch act {
 	case "sync_all":
-		return forAll("đồng bộ Vạn Minh Tranh Phong", func(p *Player) string { return p.PeakDuelSync() })
+		return forAll("đồng bộ Vạn Minh & quét NV 20809", func(p *Player) string {
+			s := p.PeakDuelSync()
+			if cat, err := p.PeakDuelFetchTaskCatalog(); err == nil {
+				s += fmt.Sprintf(" · NV20809: %d (sẵn sàng %d · auto %d)", len(cat.Tasks), cat.ReadyCount, cat.AutoCount)
+			}
+			return s
+		})
+	case "autoclaim_on":
+		return t.peakDuelToggleAutoClaimer(chatID, leaderID, true)
+	case "autoclaim_off":
+		return t.peakDuelToggleAutoClaimer(chatID, leaderID, false)
+	case "smart_all":
+		return forAll("chạy Thông Minh đủ bộ M1→M5", func(p *Player) string { return p.PeakDuelRunSmartAll() })
 	case "basic_tasks_all":
-		return forAll("làm chuỗi NV Cơ Bản tích Điểm Vạn Minh", func(p *Player) string { return p.PeakDuelDoBasicMissions() })
+		return forAll("chạy Module 2 (NV Cơ Bản đúng lượt thiếu)", func(p *Player) string {
+			cat, _ := p.PeakDuelFetchTaskCatalog()
+			res := p.PeakDuelRunDailyModules(cat)
+			claimed := p.peakDuelClaimAllReadyTasks()
+			return fmt.Sprintf("M2 xong (%s) · nhận %d NV", res, claimed)
+		})
+	case "union_social_all":
+		return forAll("chạy Module 3 (Bang & Xã Hội)", func(p *Player) string { return p.PeakDuelRunUnionSocial() })
+	case "event_bridge_all":
+		return forAll("chạy Module 4 (Cầu nối Sự Kiện 0 Ngọc)", func(p *Player) string { return p.PeakDuelRunEventBridge() })
 	case "welfare_all":
-		return forAll("nhận Điểm Vạn Minh, Phúc lợi, Like, Bái lạy & Đạo Đài", func(p *Player) string { return p.PeakDuelRunWelfare() })
+		return forAll("chạy Module 5 (Chốt Điểm & Phúc lợi đủ)", func(p *Player) string { return p.PeakDuelRunWelfare() })
 	case "guess_all":
 		bid, uid := parseTarget(r.FormValue("guess_target"))
 		bet, _ := strconv.Atoi(strings.TrimSpace(r.FormValue("bet_coin")))
 		return forAll("đặt cược Thiên Mệnh Ngọc", func(p *Player) string { return p.PeakDuelPlaceGuess(bid, uid, int32(bet)) })
-	case "basic_tasks_one", "welfare_one", "guess_one":
+	case "guess_smart_all":
+		return forAll("cược An Toàn (Max Heat)", func(p *Player) string { return p.PeakDuelPlaceGuessSmart() })
+	case "feast_all":
+		return forAll("Vạn Minh Đạo Đài (Xin chỗ + Thu Khí Vận)", func(p *Player) string { return p.PeakDuelRunTopFeast(false) })
+	case "feast_open_all":
+		return forAll("Vạn Minh Đạo Đài (+ Mở Rương)", func(p *Player) string { return p.PeakDuelRunTopFeast(true) })
+	case "smart_one", "basic_tasks_one", "welfare_one", "guess_one", "feast_one":
 		pl, a := getOnline(accID)
 		if a == nil || pl == nil {
 			return "!!tài khoản chưa online"
 		}
 		switch act {
+		case "smart_one":
+			go func() { t.pushNotify(chatID, a.Username+" (Vạn Minh): "+pl.PeakDuelRunSmartAll()) }()
+			return "Đang chạy Smart All (M1→M5) cho " + a.Username + "…"
 		case "basic_tasks_one":
 			go func() { t.pushNotify(chatID, a.Username+" (Vạn Minh): "+pl.PeakDuelDoBasicMissions()) }()
 			return "Đang chạy chuỗi NV Cơ Bản cho " + a.Username + "…"
 		case "welfare_one":
 			go func() { t.pushNotify(chatID, a.Username+" (Vạn Minh): "+pl.PeakDuelRunWelfare()) }()
 			return "Đang nhận điểm & phúc lợi Vạn Minh cho " + a.Username + "…"
+		case "feast_one":
+			go func() { t.pushNotify(chatID, a.Username+" (Vạn Minh): "+pl.PeakDuelRunTopFeast(true)) }()
+			return "Đang chạy Vạn Minh Đạo Đài cho " + a.Username + "…"
 		case "guess_one":
 			bid, uid := parseTarget(r.FormValue("guess_target"))
 			bet, _ := strconv.Atoi(strings.TrimSpace(r.FormValue("bet_coin")))
