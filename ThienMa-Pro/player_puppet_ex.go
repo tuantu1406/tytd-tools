@@ -184,13 +184,13 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			mreq = pwVarintField(mreq, 4, 1) // askHelp = 1
 			_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
 			monsters++
-			time.Sleep(250 * time.Millisecond)
+			time.Sleep(120 * time.Millisecond)
 			_ = p.PuppetSync()
 			snap = p.PuppetSnapshotOf()
 		} else if snap.ActiveEventID > 0 {
 			_ = p.PuppetForge3Turns(forgeMode)
 			forges++
-			time.Sleep(250 * time.Millisecond)
+			time.Sleep(120 * time.Millisecond)
 			_ = p.PuppetSync()
 			snap = p.PuppetSnapshotOf()
 		}
@@ -206,7 +206,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			break
 		}
 		rolls++
-		time.Sleep(300 * time.Millisecond)
+		time.Sleep(140 * time.Millisecond)
 		_ = p.PuppetSync()
 	}
 	// Post-roll: wear stronger equips (incl. empty 3x3 slots), optimize grid slots, resolve surplus & claim boxes.

@@ -1,13 +1,28 @@
 package tytd_go
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"tytd_go/internal/model"
 )
+
+var hubTurboRunner = struct {
+	mu      sync.Mutex
+	running bool
+	status  string
+	cancel  context.CancelFunc
+}{}
+
+func hubTurboState() (bool, string) {
+	hubTurboRunner.mu.Lock()
+	defer hubTurboRunner.mu.Unlock()
+	return hubTurboRunner.running, hubTurboRunner.status
+}
 
 // eventSpec defines one dedicated event page under /ev/<Slug>.
 type eventSpec struct {
@@ -241,10 +256,22 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 	leaderID := fmt.Sprintf("%d", chatID)
 	slug := strings.Trim(strings.TrimPrefix(r.URL.Path, "/ev"), "/")
 	if slug == "" {
-		if r.Method == http.MethodPost && r.FormValue("action") == "turbo_all_open" {
-			msg := t.webEventHubTurboAll(chatID, leaderID)
-			t.webRedirectMsg(w, r, "/ev", msg)
-			return
+		if r.Method == http.MethodPost {
+			act := r.FormValue("action")
+			if act == "turbo_all_open" {
+				msg := t.webEventHubTurboAll(chatID, leaderID)
+				t.webRedirectMsg(w, r, "/ev", msg)
+				return
+			}
+			if act == "turbo_stop" {
+				hubTurboRunner.mu.Lock()
+				if hubTurboRunner.cancel != nil {
+					hubTurboRunner.cancel()
+				}
+				hubTurboRunner.mu.Unlock()
+				t.webRedirectMsg(w, r, "/ev", "Đã gửi lệnh dừng Turbo Quét Nhanh.")
+				return
+			}
 		}
 		t.webEventHub(w, r, chatID, u, leaderID)
 		return
@@ -352,14 +379,17 @@ func (t *TeleBot) webEventHub(w http.ResponseWriter, r *http.Request, chatID int
 			dailyCards = append(dailyCards, c)
 		}
 	}
+	turboRun, turboStatus := hubTurboState()
 	t.webRender(w, r, "event_hub", chatID, u, webCSRFOf(r), map[string]any{
-		"OpenCards":  openCards,
-		"WarCards":   warCards,
-		"GameCards":  gameCards,
-		"PermCards":  permCards,
-		"DailyCards": dailyCards,
-		"TotalAccs":  len(accs),
-		"TotalSpecs": len(allSpecs),
+		"OpenCards":   openCards,
+		"WarCards":    warCards,
+		"GameCards":   gameCards,
+		"PermCards":   permCards,
+		"DailyCards":  dailyCards,
+		"TotalAccs":   len(accs),
+		"TotalSpecs":  len(allSpecs),
+		"TurboRun":    turboRun,
+		"TurboStatus": turboStatus,
 	})
 }
 
@@ -383,45 +413,85 @@ func (t *TeleBot) webEventHubTurboAll(chatID int64, leaderID string) string {
 	if len(players) == 0 {
 		return "!!Chưa có tài khoản nào đang online để chạy Turbo."
 	}
+	hubTurboRunner.mu.Lock()
+	if hubTurboRunner.running {
+		hubTurboRunner.mu.Unlock()
+		return "!!Turbo Quét Nhanh đang chạy, hãy bấm ⏹ Dừng nếu muốn hủy."
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	hubTurboRunner.running = true
+	hubTurboRunner.cancel = cancel
+	hubTurboRunner.status = fmt.Sprintf("⚡ Đang chạy Turbo: 0/%d acc (40 song song)…", len(players))
+	hubTurboRunner.mu.Unlock()
+
 	go func() {
+		defer func() {
+			hubTurboRunner.mu.Lock()
+			hubTurboRunner.running = false
+			hubTurboRunner.cancel = nil
+			hubTurboRunner.mu.Unlock()
+		}()
 		start := time.Now()
 		sem := make(chan struct{}, 40)
-		doneCh := make(chan struct{}, len(players))
+		var wg sync.WaitGroup
+		var doneMu sync.Mutex
+		doneN := 0
 		for _, pl := range players {
+			if ctx.Err() != nil {
+				break
+			}
 			sem <- struct{}{}
+			wg.Add(1)
 			go func(p *Player) {
-				defer func() {
-					<-sem
-					doneCh <- struct{}{}
-				}()
-				// Safe 0-Jade open-event welfare & free play sweep
-				if _, ok := p.activeIDForType(pharmacyActivityType); ok {
-					_ = p.PharmacySafeWelfare()
+				defer wg.Done()
+				defer func() { <-sem }()
+				if ctx.Err() == nil {
+					if _, ok := p.activeIDForType(pharmacyActivityType); ok {
+						_ = p.PharmacySafeWelfare()
+					}
 				}
-				if _, ok := p.activeIDForType(unionBattleActType); ok {
-					_ = p.UnionBattleBuyPacks(true, false)
-					_ = p.UnionBattleRunOptimalFight(UBFightOpts{OpenBuffMode: 0, MaxRounds: 10})
-					_ = p.UnionBattleClaimMilestones()
+				if ctx.Err() == nil {
+					if _, ok := p.activeIDForType(unionBattleActType); ok {
+						_ = p.UnionBattleBuyPacks(true, false)
+						_ = p.UnionBattleRunOptimalFight(UBFightOpts{OpenBuffMode: 0, MaxRounds: 10})
+						_ = p.UnionBattleClaimMilestones()
+					}
 				}
-				if _, ok := p.activeIDForType(381); ok {
-					_ = p.PeakDuelRunWelfare()
+				if ctx.Err() == nil {
+					if _, ok := p.activeIDForType(381); ok {
+						_ = p.PeakDuelRunWelfare()
+					}
 				}
 				for _, actTy := range []int32{131, 321, 305, 60, 175} {
+					if ctx.Err() != nil {
+						break
+					}
 					if _, ok := p.activeIDForType(actTy); ok {
 						_ = p.RunPhase2Welfare(actTy)
 					}
 				}
-				if _, ok := p.activeIDForType(tylooActivityType); ok {
-					_ = p.TylooRunWelfare()
+				if ctx.Err() == nil {
+					if _, ok := p.activeIDForType(tylooActivityType); ok {
+						_ = p.TylooRunWelfare()
+					}
 				}
+				doneMu.Lock()
+				doneN++
+				curDone := doneN
+				doneMu.Unlock()
+				hubTurboRunner.mu.Lock()
+				hubTurboRunner.status = fmt.Sprintf("⚡ Đang chạy Turbo: %d/%d acc (%s)…", curDone, len(players), time.Since(start).Round(time.Second))
+				hubTurboRunner.mu.Unlock()
 			}(pl)
 		}
-		for i := 0; i < len(players); i++ {
-			<-doneCh
-		}
-		t.pushNotify(chatID, fmt.Sprintf("⚡ Turbo Quét Nhanh xong %d acc online trong %s!", len(players), time.Since(start).Round(time.Second)))
+		wg.Wait()
+		finalMsg := fmt.Sprintf("⚡ Turbo Quét Nhanh xong %d/%d acc trong %s!", doneN, len(players), time.Since(start).Round(time.Second))
+		hubTurboRunner.mu.Lock()
+		hubTurboRunner.status = finalMsg
+		hubTurboRunner.mu.Unlock()
+		t.pushNotify(chatID, finalMsg)
 	}()
-	return fmt.Sprintf("⚡ Đang chạy Turbo Quét Nhanh (0 Ngọc, tối đa 40 acc song song) cho %d acc online…", len(players))
+	return fmt.Sprintf("⚡ Đang chạy Turbo Quét Nhanh (0 Ngọc, 40 acc song song) cho %d acc online…", len(players))
 }
 
 func (t *TeleBot) webEventDetail(w http.ResponseWriter, r *http.Request, chatID int64, u *model.User, leaderID string, spec *eventSpec) {

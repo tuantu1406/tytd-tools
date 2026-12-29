@@ -361,7 +361,7 @@ func (p *Player) SkyTradeAutoLiquid() string {
 	c.mu.Unlock()
 	if len(items) == 0 {
 		p.activityPull(aid)
-		time.Sleep(800 * time.Millisecond)
+		time.Sleep(300 * time.Millisecond)
 		c.mu.Lock()
 		items = append([]int32(nil), c.liquidItemIDs...)
 		c.mu.Unlock()
@@ -379,7 +379,7 @@ func (p *Player) SkyTradeAutoLiquid() string {
 				break
 			}
 			sent++
-			time.Sleep(150 * time.Millisecond)
+			time.Sleep(70 * time.Millisecond)
 		}
 	}
 	// Claim all ally liquids in one call: SkyTradeGetWelfareReq{activityId, id=0}
@@ -401,7 +401,7 @@ func (p *Player) SkyTradeAutoLiquid() string {
 			break
 		}
 		claimedSpar++
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(70 * time.Millisecond)
 	}
 	return fmt.Sprintf("Phát %d Tinh Thạch · Nhận Tinh Thạch bang (%d) · Nhận %d mốc lên cấp Tinh Thạch", sent, watered, claimedSpar)
 }

@@ -695,7 +695,7 @@ func (p *Player) MonopolyDrainStamina() string {
 				}
 			}
 		}
-		time.Sleep(320 * time.Millisecond)
+		time.Sleep(140 * time.Millisecond)
 		_ = p.MonopolySync()
 	}
 	snap := p.MonopolySnapshotOf()
@@ -712,7 +712,7 @@ func (p *Player) MonopolyDrainStamina() string {
 		st.mu.Unlock()
 		if c == nil || time.Since(c.updatedAt) > 30*time.Minute {
 			p.activityPull(aid)
-			time.Sleep(1000 * time.Millisecond)
+			time.Sleep(350 * time.Millisecond)
 			st.mu.Lock()
 			c = st.cfgByTy[monoActivityType]
 			st.mu.Unlock()

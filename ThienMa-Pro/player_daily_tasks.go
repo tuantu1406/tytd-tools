@@ -3,6 +3,7 @@ package tytd_go
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 	"tytd_go/internal/pack"
 	"tytd_go/internal/proto"
@@ -249,34 +250,34 @@ func (p *Player) dailyTaskChop500() int {
 		body, _ := pb.Marshal(ck)
 		p.write(pack.Pack(S_CHAT_CAY, body, p.UID))
 		chopped += int(sl)
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(100 * time.Millisecond)
 	}
 	return chopped
 }
 
 // RunEventDailyMissionsSuite executes all 6 daily missions (Đấu Pháp 5 · Huyết Mạch 3 ·
-// Dị Thú 3 · Phúc Địa bản thân 1 · Thế Giới Nhỏ 2 · Chặt cây 500) and then sweeps
+// Dị Thú 3 · Phúc Địa bản thân 1 · Thế Giới Nhỏ 2 · Chặt cây 500) in parallel and then sweeps
 // all event daily mission rewards for actType (e.g., 150 Thương Đồ -> +60 Huyền Tinh).
 func (p *Player) RunEventDailyMissionsSuite(actType int32) string {
-	var parts []string
+	var arenaN, bloodN, invadeN, hlN, uniN, chopN int
+	var wg sync.WaitGroup
+	wg.Add(6)
+	go func() { defer wg.Done(); arenaN = p.dailyTaskRankBattle5() }()
+	go func() { defer wg.Done(); bloodN = p.dailyTaskBloodline3() }()
+	go func() { defer wg.Done(); invadeN = p.dailyTaskInvade3() }()
+	go func() { defer wg.Done(); hlN = p.dailyTaskHomelandSelf10() }()
+	go func() { defer wg.Done(); uniN = p.dailyTaskUniverseSkill2() }()
+	go func() { defer wg.Done(); chopN = p.dailyTaskChop500() }()
+	wg.Wait()
 
-	arenaN := p.dailyTaskRankBattle5()
-	parts = append(parts, fmt.Sprintf("Đấu Pháp %d/5", arenaN))
-
-	bloodN := p.dailyTaskBloodline3()
-	parts = append(parts, fmt.Sprintf("Huyết Mạch %d/3", bloodN))
-
-	invadeN := p.dailyTaskInvade3()
-	parts = append(parts, fmt.Sprintf("Dị Thú %d/3", invadeN))
-
-	hlN := p.dailyTaskHomelandSelf10()
-	parts = append(parts, fmt.Sprintf("Phúc Địa · đã điều %d chuột", hlN))
-
-	uniN := p.dailyTaskUniverseSkill2()
-	parts = append(parts, fmt.Sprintf("Thế Giới Nhỏ %d/2", uniN))
-
-	chopN := p.dailyTaskChop500()
-	parts = append(parts, fmt.Sprintf("Chặt cây %d/500", chopN))
+	parts := []string{
+		fmt.Sprintf("Đấu Pháp %d/5", arenaN),
+		fmt.Sprintf("Huyết Mạch %d/3", bloodN),
+		fmt.Sprintf("Dị Thú %d/3", invadeN),
+		fmt.Sprintf("Phúc Địa · đã điều %d chuột", hlN),
+		fmt.Sprintf("Thế Giới Nhỏ %d/2", uniN),
+		fmt.Sprintf("Chặt cây %d/500", chopN),
+	}
 
 	claimed := 0
 	if aid, ok := p.activeIDForType(actType); ok && aid > 0 {

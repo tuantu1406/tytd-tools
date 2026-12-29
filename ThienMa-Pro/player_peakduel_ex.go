@@ -609,13 +609,17 @@ func (p *Player) peakDuelClaimAllReadyTasks() int {
 // Huyền Quyết Thế Giới Nhỏ, Chặt cây), then immediately sweeps all completed
 // tasks (20503) + recharge batch (238113) so Điểm Vạn Minh counts for the Union.
 func (p *Player) PeakDuelDoBasicMissions() string {
-	p.evLog("peakduel", "📋 Bắt đầu chạy chuỗi Nhiệm Vụ Cơ Bản (tích Điểm Vạn Minh)...")
-	rb := p.dailyTaskRankBattle5()
-	bl := p.dailyTaskBloodline3()
-	inv := p.dailyTaskInvade3()
-	hl := p.dailyTaskHomelandSelf10()
-	us := p.dailyTaskUniverseSkill2()
-	ch := p.dailyTaskChop500()
+	p.evLog("peakduel", "📋 Bắt đầu chạy song song 6 Nhiệm Vụ Cơ Bản (tích Điểm Vạn Minh)...")
+	var rb, bl, inv, hl, us, ch int
+	var wg sync.WaitGroup
+	wg.Add(6)
+	go func() { defer wg.Done(); rb = p.dailyTaskRankBattle5() }()
+	go func() { defer wg.Done(); bl = p.dailyTaskBloodline3() }()
+	go func() { defer wg.Done(); inv = p.dailyTaskInvade3() }()
+	go func() { defer wg.Done(); hl = p.dailyTaskHomelandSelf10() }()
+	go func() { defer wg.Done(); us = p.dailyTaskUniverseSkill2() }()
+	go func() { defer wg.Done(); ch = p.dailyTaskChop500() }()
+	wg.Wait()
 
 	// Wait briefly for 20502 task progress pushes, then claim all ready tasks & recharge batch.
 	time.Sleep(250 * time.Millisecond)
