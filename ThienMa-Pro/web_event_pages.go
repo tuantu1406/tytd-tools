@@ -28,6 +28,7 @@ var coreEventCatalog = []eventSpec{
 	// --- War, Exploration & Map Events (Phase 1 + Phase 2 + Existing) ---
 	{Slug: "tyloo", ActType: 345, Name: "Thần Khư Cấm Địa", Category: "war", Desc: "Thám hiểm tầng tự động, né địch mạnh PvP, rèn bảo vật, đầy túi rút lui bảo toàn & nhận linh thạch.", Mode: "persist", Ready: true, SupportsWel: true, ItemLabel: "Dùng bình thể lực"},
 	{Slug: "congthanh", ActType: 60, Name: "Công Thành Chiến Bang", Category: "war", Desc: "Chọn bang địch tấn công, xây thành giữ máu bang, tế lễ, mở kho báu & nhận thành tựu.", Mode: "persist", Ready: true, SupportsWel: true, ItemLabel: "Phát triển thành"},
+	{Slug: "loandaubang", ActType: 53, Name: "Loạn Đấu Bang", Category: "war", Desc: "Nhận quà mốc (Cá nhân, Thành tựu Bang, Quỹ, BXH), mua gói Free & Tiên Ngọc, đánh tối ưu theo hệ số vòng & lực chiến lấy tối đa điểm.", Mode: "live", Ready: true, SupportsWel: true, ItemLabel: "Dùng Lệnh Loạn Đấu"},
 	{Slug: "tuthanh", ActType: 131, Name: "Tứ Thánh Bảo Vực", Category: "war", Desc: "Xả thể lực xử lý Bẫy/Quái/12 ô/Đường ẩn, Như Ý Bàn nhặt Mảnh Đỏ & dropdown cướp bang địch.", Mode: "persist", Ready: true, SupportsWel: true, ItemLabel: "Dùng bình thể lực"},
 	{Slug: "thuongco", ActType: 175, Name: "Chiến Trường Thượng Cổ", Category: "war", Desc: "Điểm danh, mua gói ngọc, xuất chiến 3 phân thân, chiếm lãnh địa thấp→cao & quét Boss free không dùng chuông.", Mode: "persist", Ready: true, SupportsWel: true, ItemLabel: "Cống hiến vật phẩm"},
 	{Slug: "dainao", ActType: 305, Name: "Đại Náo Thiên Cung", Category: "war", Desc: "Chọn Boss/Thiên Tướng & phân thân khiêu chiến, quét nhanh, tế lễ, nhận quà ô chiếm & thành tựu.", Mode: "persist", Ready: true, SupportsWel: true, ItemLabel: "Dùng bình thể lực"},
@@ -279,6 +280,9 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 		return
 	case "loandaulinhthu":
 		t.webPetsFightPage(w, r, chatID, u, leaderID)
+		return
+	case "loandaubang":
+		t.webUnionBattlePage(w, r, chatID, u, leaderID)
 		return
 	}
 	spec, ok := findEventSpec(slug)

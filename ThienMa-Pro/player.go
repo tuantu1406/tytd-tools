@@ -1052,6 +1052,7 @@ func (p *Player) wsHandler() {
 				p.phase2MergeConfig(realData)
 				p.mpMergeConfig(realData)
 				p.pfMergeConfig(realData)
+				p.ubMergeConfig(realData)
 				// The 172 shop sweep round-trips this command to fetch its
 				// mall table; deliver so its seat resolves (no other system
 				// ever claims this type).
@@ -1183,6 +1184,9 @@ func (p *Player) wsHandler() {
 				SERVER_PETS_ARENA_INFO, SERVER_PETS_ARENA_BATTLE, SERVER_PETS_WORSHIP,
 				SERVER_PETS_ARENA_DAILY, SERVER_PETS_ARENA_SWEEP, SERVER_PETS_ONE_KEY_BREED,
 				SERVER_PETS_ONE_KEY_LOCK, SERVER_PETS_FUSION_SELECT, SERVER_PETS_USE_DRAW_ITEM,
+				SERVER_UB_ENTER, SERVER_UB_JOIN_MEMBER_LIST, SERVER_UB_MATCH, SERVER_UB_CHALLENGE,
+				SERVER_UB_GET_REPORT, SERVER_UB_BUY_BUFF, SERVER_UB_SELECT_BUFF,
+				SERVER_UB_RECEIVE_UNION_RWD, SERVER_UB_MEMBER_SCORE,
 				SERVER_REALMS_LEVE_UP:
 				p.clDeliver(msgType, realData)
 

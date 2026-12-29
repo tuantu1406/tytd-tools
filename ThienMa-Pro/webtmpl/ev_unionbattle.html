@@ -1,0 +1,88 @@
+{{define "content"}}
+{{$c := .CSRF}}
+<style>
+.ev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-bar+.ev-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ub-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--tx)}
+.ub-chip b{color:var(--gold-hi)}
+.ub-chip.ok{border-color:rgba(70,214,154,.45);color:#7bf0be}
+.ub-chip.warn{border-color:rgba(246,193,119,.45);color:#f6c177}
+.ub-select{padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--tx);font-size:12px}
+.ub-chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--tx);cursor:pointer;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">⚔️ Loạn Đấu Bang</h1>
+    <span class="pill {{if gt .Data.OnlineN 0}}on{{else}}off{{end}}">ONLINE {{.Data.OnlineN}}/{{.Data.TotalN}}</span>
+  </div>
+  <p class="small" style="margin:6px 0">
+    Tự động <b>Nhận quà mốc</b> (Cá nhân, Thành tựu Bang, Quỹ miễn phí &amp; BXH), <b>Mua gói Free &amp; gói Tiên Ngọc</b>, và <b>Khiêu chiến tối ưu từng trận</b> (tự chọn Buff mở màn + buff chuỗi thắng, giữ máu ở vòng đầu hệ số thấp, ăn tối đa Cảnh Giới cao ở vòng hệ số cao để lấy nhiều điểm nhất).
+  </p>
+  <div class="ev-bar" style="margin-top:8px">
+    <a href="/ev" style="text-decoration:none"><button class="sec mini" type="button">← Sự kiện</button></a>
+    <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_all"><button class="sec mini" type="submit">🔄 Đồng bộ tất cả</button></form>
+    <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="claim_all"><button class="g mini" type="submit">🎁 Nhận quà mốc (All)</button></form>
+    <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="buy_free_all"><button class="sec mini" type="submit">🆓 Mua gói Free</button></form>
+    <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="buy_jade_all"><button class="sec mini" type="submit">💎 Mua gói Ngọc</button></form>
+    <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="buy_both_all"><button class="sec mini" type="submit">🛒 Mua Free + Ngọc</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h1 style="margin-bottom:8px">🎯 Khiêu chiến tối ưu toàn bộ acc ONLINE</h1>
+  <form method="post" action="/ev/loandaubang">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <div class="ev-bar">
+      <label class="small">Buff mở màn:</label>
+      <select class="ub-select" name="buff_mode">
+        <option value="0" selected>Miễn phí (Bậc 0)</option>
+        <option value="1">Mua Buff Ngọc bậc 1</option>
+        <option value="2">Mua Buff Ngọc bậc 2 (Mạnh nhất)</option>
+      </select>
+      <label class="ub-chk"><input type="checkbox" name="use_order" value="1"> Dùng Lệnh Loạn Đấu (105014)</label>
+      <label class="ub-chk"><input type="checkbox" name="use_challenge" value="1"> Dùng Lệnh Khiêu Chiến (105011)</label>
+    </div>
+    <div class="ev-bar">
+      <label class="ub-chk"><input type="checkbox" name="buy_free" value="1" checked> Kèm mua gói Free</label>
+      <label class="ub-chk"><input type="checkbox" name="buy_jade" value="1"> Kèm mua gói Ngọc</label>
+      <button class="g mini" type="submit" name="action" value="fight_all">⚔️ Đánh tối ưu (All)</button>
+      <button class="g mini" type="submit" name="action" value="full_all">🚀 Full (Mua gói → Đánh → Nhận mốc)</button>
+    </div>
+  </form>
+  <p class="small" style="margin:8px 0 0;color:var(--faint)">
+    Thuật toán AI: Vòng đầu (hệ số thấp) ưu tiên mục tiêu thắng cực chắc giữ máu đầy đẩy nhanh chuỗi; vòng sau (hệ số điểm cao / gần cạn Tinh Lực) ưu tiên đối thủ <b>Cảnh Giới cao nhất trong vùng thắng an toàn</b>; gặp 3 đối thủ đều mạnh sẽ chọn người <b>Yêu Lực thấp nhất</b> để giữ chuỗi không đứt.
+  </p>
+</div>
+
+<div class="card">
+  <h1>👥 Tài khoản ({{.Data.TotalN}})</h1>
+  {{range .Data.Rows}}
+  <div class="lrow">
+    <div class="lmain">
+      <div class="lname">{{if .U.IngameName}}{{.U.IngameName}}{{else}}{{.U.Username}}{{end}} <span class="small">({{.U.Username}} · sv {{.U.ServerID}})</span></div>
+      {{if .Snap.Synced}}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="ub-chip">Điểm <b>{{.Snap.Score}}</b> · Hạng <b>#{{.Snap.Rank}}</b></span>
+        <span class="ub-chip ok">Lượt free <b>{{.Snap.FreeEnergy}}/{{.Snap.FreeMax}}</b></span>
+        {{if .Snap.InMatch}}<span class="ub-chip warn">⚔️ Đang trận vs {{.Snap.TargetUnion}} (Hạ {{.Snap.MatchKills}} · TL {{.Snap.MatchTired}} · +{{.Snap.MatchPoints}}đ)</span>{{end}}
+        {{if gt .Snap.FreePackLeft 0}}<span class="ub-chip ok">🆓 Gói Free còn <b>{{.Snap.FreePackLeft}}</b></span>{{end}}
+        {{if gt .Snap.JadePackLeft 0}}<span class="ub-chip">💎 Gói Ngọc còn <b>{{.Snap.JadePackLeft}}</b></span>{{end}}
+      </div>
+      {{else}}
+      <div class="lsub">{{if .Online}}{{if .Snap.Open}}Đang mở ({{.Snap.Window}}) — bấm 🔄 Đồng bộ{{else}}Online — chưa thấy Loạn Đấu Bang mở{{end}}{{else}}Offline{{end}}</div>
+      {{end}}
+      <div class="lacts">
+        {{if .Online}}
+        <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="sync_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🔄 Đồng bộ</button></form>
+        <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="fight_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">⚔️ Đánh tối ưu</button></form>
+        <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="claim_one"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="sec mini" type="submit">🎁 Quà mốc</button></form>
+        <form method="post" action="/ev/loandaubang"><input type="hidden" name="csrf" value="{{$c}}"><input type="hidden" name="action" value="full_one"><input type="hidden" name="buy_free" value="1"><input type="hidden" name="acc_id" value="{{.U.ID}}"><button class="g mini" type="submit">🚀 Full (Free)</button></form>
+        {{end}}
+      </div>
+    </div>
+    <span class="pill {{if .Online}}on{{else}}off{{end}}">{{if .Online}}ONLINE{{else}}OFFLINE{{end}}</span>
+  </div>
+  {{end}}
+</div>
+{{end}}
