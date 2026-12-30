@@ -2,6 +2,7 @@ package tytd_go
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -2291,6 +2292,15 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 	v3Cookers, v3Updated := pharm3GetCookers(leaderID)
 	v3Running, v3Status := pharm3RunnerStatus()
 	v3MultiText, v3MultiRows, v3MultiUpdated := pharm3GetMulti(leaderID)
+	wCfg := t.loadPharm3WatchCfg(leaderID)
+	if v3MultiText == "" && strings.TrimSpace(wCfg.RawUIDs) != "" {
+		v3MultiText = strings.TrimSpace(wCfg.RawUIDs)
+	}
+	v3WatchOn, v3WatchStatus := pharm3WatchStatus(leaderID)
+	if wCfg.Enabled && !v3WatchOn && strings.TrimSpace(wCfg.RawUIDs) != "" {
+		_ = t.startPharmacy3AutoWatch(chatID, leaderID, wCfg.RawUIDs)
+		v3WatchOn, v3WatchStatus = pharm3WatchStatus(leaderID)
+	}
 
 	t.webRender(w, r, "ev_luyendan", chatID, u, webCSRFOf(r), map[string]any{
 		"Open": open, "Window": win, "Cfg": cfg, "Rows": rows,
@@ -2299,6 +2309,7 @@ func (t *TeleBot) webPharmacyPage(w http.ResponseWriter, r *http.Request, chatID
 		"Running": running, "RunStatus": runStatus, "Sent": sent, "Total": total, "PtsSent": pts,
 		"V3Cookers": v3Cookers, "V3Updated": v3Updated, "V3Running": v3Running, "V3Status": v3Status,
 		"V3MultiText": v3MultiText, "V3MultiRows": v3MultiRows, "V3MultiUpdated": v3MultiUpdated,
+		"V3WatchOn": v3WatchOn, "V3WatchStatus": v3WatchStatus,
 	})
 }
 
@@ -2458,7 +2469,18 @@ func (t *TeleBot) webPharmacyAction(r *http.Request, chatID int64, leaderID stri
 		return "Đã gửi lệnh dừng Thẩm định nhanh Vòng 3"
 	case "v3_preview_multi":
 		rawUIDs := r.FormValue("v3_multi_uids")
-		return t.pharmacy3PreviewMulti(leaderID, accs, rawUIDs)
+		msg := t.pharmacy3PreviewMulti(leaderID, accs, rawUIDs)
+		// Auto-save UID list and immediately start/refresh background Auto-Watch when valid UIDs exist!
+		if len(parsePharm3MultiUIDs(rawUIDs)) > 0 {
+			wMsg := t.startPharmacy3AutoWatch(chatID, leaderID, rawUIDs)
+			msg += " · " + wMsg
+		}
+		return msg
+	case "v3_watch_start":
+		rawUIDs := r.FormValue("v3_multi_uids")
+		return t.startPharmacy3AutoWatch(chatID, leaderID, rawUIDs)
+	case "v3_watch_stop":
+		return t.stopPharmacy3AutoWatch(leaderID)
 	case "v3_taste_multi":
 		rawUIDs := r.FormValue("v3_multi_uids")
 		return t.startPharmacy3MultiTaste(chatID, leaderID, accs, rawUIDs, false)
@@ -3608,4 +3630,301 @@ func (t *TeleBot) startPharmacy3MultiTaste(chatID int64, leaderID string, accs [
 	}()
 
 	return fmt.Sprintf("Đang chạy %s %d UID với %d acc song song…", modeLbl, len(uids), len(targetsByPlayer))
+}
+
+// ─── Vòng 3 Auto-Watch / Auto-Snipe Daemon (Chạy ngầm tự canh mở đan) ───────
+
+type pharm3WatchCfg struct {
+	Enabled bool   `json:"enabled"`
+	RawUIDs string `json:"raw_uids"`
+}
+
+var pharm3Watcher = struct {
+	mu      sync.Mutex
+	running map[string]bool
+	cancels map[string]context.CancelFunc
+	status  map[string]string
+	eaten   map[string]int
+}{
+	running: map[string]bool{},
+	cancels: map[string]context.CancelFunc{},
+	status:  map[string]string{},
+	eaten:   map[string]int{},
+}
+
+func pharm3WatchStatus(leaderID string) (bool, string) {
+	pharm3Watcher.mu.Lock()
+	defer pharm3Watcher.mu.Unlock()
+	return pharm3Watcher.running[leaderID], pharm3Watcher.status[leaderID]
+}
+
+func (t *TeleBot) loadPharm3WatchCfg(leaderID string) pharm3WatchCfg {
+	var cfg pharm3WatchCfg
+	if c, err := model.GetConfig(t.ydb.GetDB(), "pharm3.watch."+leaderID); err == nil && c.Value != "" {
+		_ = json.Unmarshal([]byte(c.Value), &cfg)
+	}
+	return cfg
+}
+
+func (t *TeleBot) savePharm3WatchCfg(leaderID string, cfg pharm3WatchCfg) {
+	if buf, err := json.Marshal(cfg); err == nil {
+		_ = model.SetConfig(t.ydb.GetDB(), "pharm3.watch."+leaderID, string(buf))
+	}
+}
+
+// pickOpenPharm3Targets filters target rows down to UIDs that currently have open banquets
+// (CanEat == true) and builds the inverted Player -> []UID map for instant parallel tasting.
+func pickOpenPharm3Targets(rows []Pharm3MultiTargetRow, playersByTarget map[int64][]*Player) (openUIDs []int64, targetsByPlayer map[*Player][]int64, labelByUID map[int64]string) {
+	targetsByPlayer = map[*Player][]int64{}
+	labelByUID = map[int64]string{}
+	for _, r := range rows {
+		if !r.Found || !r.CanEat {
+			continue
+		}
+		pls := playersByTarget[r.UID]
+		if len(pls) == 0 {
+			continue
+		}
+		openUIDs = append(openUIDs, r.UID)
+		if r.NickName != "" {
+			labelByUID[r.UID] = r.NickName
+		} else {
+			labelByUID[r.UID] = fmt.Sprintf("UID %d", r.UID)
+		}
+		for _, pl := range pls {
+			targetsByPlayer[pl] = append(targetsByPlayer[pl], r.UID)
+		}
+	}
+	return openUIDs, targetsByPlayer, labelByUID
+}
+
+func (t *TeleBot) stopPharmacy3AutoWatch(leaderID string) string {
+	pharm3Watcher.mu.Lock()
+	if c := pharm3Watcher.cancels[leaderID]; c != nil {
+		c()
+	}
+	delete(pharm3Watcher.cancels, leaderID)
+	pharm3Watcher.running[leaderID] = false
+	pharm3Watcher.status[leaderID] = "Đã tắt tự động canh mở đan Vòng 3"
+	pharm3Watcher.mu.Unlock()
+
+	cfg := t.loadPharm3WatchCfg(leaderID)
+	cfg.Enabled = false
+	t.savePharm3WatchCfg(leaderID, cfg)
+	return "Đã tắt chế độ Tự Động Canh & Đánh Giá Ngầm Vòng 3"
+}
+
+func (t *TeleBot) startPharmacy3AutoWatch(chatID int64, leaderID, rawUIDs string) string {
+	trimmed := strings.TrimSpace(rawUIDs)
+	uids := parsePharm3MultiUIDs(trimmed)
+	if len(uids) == 0 {
+		return "!!Vui lòng nhập ít nhất 1 UID cần canh mở đan Vòng 3"
+	}
+	t.savePharm3WatchCfg(leaderID, pharm3WatchCfg{Enabled: true, RawUIDs: trimmed})
+
+	// Restart cleanly if already running (so updated UID list takes effect immediately)
+	pharm3Watcher.mu.Lock()
+	if prev := pharm3Watcher.cancels[leaderID]; prev != nil {
+		prev()
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	pharm3Watcher.running[leaderID] = true
+	pharm3Watcher.cancels[leaderID] = cancel
+	pharm3Watcher.status[leaderID] = fmt.Sprintf("🤖 Đang canh ngầm %d UID (kiểm tra mỗi 2 giây)…", len(uids))
+	pharm3Watcher.mu.Unlock()
+
+	go func() {
+		defer func() {
+			pharm3Watcher.mu.Lock()
+			if pharm3Watcher.cancels[leaderID] != nil {
+				// Only clear if we're still the active watcher
+				pharm3Watcher.running[leaderID] = false
+			}
+			pharm3Watcher.mu.Unlock()
+		}()
+
+		const maxConc = 64
+		sem := make(chan struct{}, maxConc)
+		lastFullScan := time.Time{}
+		var cachedPlayersBySv map[int][]*Player
+		var matchedServers []int
+
+		probeTick := func() {
+			accs := t.allManagedAccounts(leaderID)
+			needFull := lastFullScan.IsZero() || time.Since(lastFullScan) >= 30*time.Second || len(matchedServers) == 0
+
+			var cookersBySv map[int][]Pharm3Cooker
+			var playersBySv map[int][]*Player
+			if needFull {
+				cookersBySv, playersBySv = t.pharmacy3BuildBracketMapOpt(accs, false)
+				lastFullScan = time.Now()
+				cachedPlayersBySv = playersBySv
+			} else {
+				// Fast 2-second lightweight poll: ONLY 1 scout per matched server!
+				playersBySv = cachedPlayersBySv
+				cookersBySv = map[int][]Pharm3Cooker{}
+				var wg sync.WaitGroup
+				var mu sync.Mutex
+				for _, sv := range matchedServers {
+					list := playersBySv[sv]
+					if len(list) == 0 {
+						continue
+					}
+					wg.Add(1)
+					go func(serverID int, scouts []*Player) {
+						defer wg.Done()
+						maxTry := len(scouts)
+						if maxTry > 2 {
+							maxTry = 2
+						}
+						for i := 0; i < maxTry; i++ {
+							sc := scouts[i]
+							if !sc.Running {
+								continue
+							}
+							aid, _ := sc.activeIDForType(pharmacyActivityType)
+							if aid <= 0 {
+								continue
+							}
+							raw, err := sc.phase2RoundTrip(PHARM3_COOKER_LIST_CMD, SERVER_PHARM3_COOKER_LIST, pharm3ReqCookerList(aid, 0), 2000*time.Millisecond)
+							if err != nil {
+								continue
+							}
+							ret, cookers := parsePharm3Cookers(raw)
+							if ret == 0 && len(cookers) > 0 {
+								mu.Lock()
+								cookersBySv[serverID] = cookers
+								mu.Unlock()
+								return
+							}
+						}
+					}(sv, list)
+				}
+				wg.Wait()
+			}
+
+			if len(playersBySv) == 0 {
+				pharm3Watcher.mu.Lock()
+				pharm3Watcher.status[leaderID] = fmt.Sprintf("🤖 Đang canh %d UID · chờ acc online mở Luyện Đan (%s)", len(uids), time.Now().In(ictZone).Format("15:04:05"))
+				pharm3Watcher.mu.Unlock()
+				return
+			}
+
+			rows, playersByTarget := matchPharm3TargetsToBrackets(uids, cookersBySv, playersBySv)
+			pharm3SetMulti(leaderID, trimmed, rows)
+
+			// Remember which servers actually belong to our target UIDs' brackets
+			svSet := map[int]bool{}
+			totalMatchedAccs := map[*Player]bool{}
+			for _, pls := range playersByTarget {
+				for _, pl := range pls {
+					totalMatchedAccs[pl] = true
+					svSet[pl.ServerID] = true
+				}
+			}
+			if len(svSet) > 0 {
+				matchedServers = matchedServers[:0]
+				for sv := range svSet {
+					matchedServers = append(matchedServers, sv)
+				}
+			}
+
+			openUIDs, targetsByPlayer, labelByUID := pickOpenPharm3Targets(rows, playersByTarget)
+			nowStr := time.Now().In(ictZone).Format("15:04:05")
+			if len(openUIDs) == 0 || len(targetsByPlayer) == 0 {
+				pharm3Watcher.mu.Lock()
+				tot := pharm3Watcher.eaten[leaderID]
+				pharm3Watcher.status[leaderID] = fmt.Sprintf("🤖 Đang canh %d UID (%d acc cùng bảng) · chưa ai mở đan · tổng tự đánh giá +%d lượt · check %s",
+					len(uids), len(totalMatchedAccs), tot, nowStr)
+				pharm3Watcher.mu.Unlock()
+				return
+			}
+
+			// INSTANT PARALLEL TURBO TASTE for every open UID!
+			var wg sync.WaitGroup
+			var mu sync.Mutex
+			waveEaten := 0
+			byUIDTot := map[int64]int{}
+			for pl, tList := range targetsByPlayer {
+				if ctx.Err() != nil {
+					break
+				}
+				sem <- struct{}{}
+				wg.Add(1)
+				go func(p *Player, list []int64) {
+					defer wg.Done()
+					defer func() { <-sem }()
+					e, byUID, _ := p.pharmacy3TurboTasteDetailed(ctx, list)
+					if e > 0 {
+						mu.Lock()
+						waveEaten += e
+						for tid, cnt := range byUID {
+							byUIDTot[tid] += cnt
+						}
+						mu.Unlock()
+					}
+				}(pl, tList)
+			}
+			wg.Wait()
+
+			if waveEaten > 0 {
+				pharm3Watcher.mu.Lock()
+				pharm3Watcher.eaten[leaderID] += waveEaten
+				tot := pharm3Watcher.eaten[leaderID]
+				var parts []string
+				for _, tid := range openUIDs {
+					if n := byUIDTot[tid]; n > 0 {
+						parts = append(parts, fmt.Sprintf("%s:+%d", labelByUID[tid], n))
+					}
+				}
+				detail := strings.Join(parts, " · ")
+				pharm3Watcher.status[leaderID] = fmt.Sprintf("⚡ Auto-V3 vừa đánh giá +%d lượt [%s] · tổng +%d lượt (%s)",
+					waveEaten, detail, tot, nowStr)
+				pharm3Watcher.mu.Unlock()
+
+				t.pushNotify(chatID, fmt.Sprintf("🤖 [Auto-V3] Phát hiện mở đan → đã tự thẩm định +%d lượt [%s]!", waveEaten, detail))
+				log.Printf("[Pharm3-AutoWatch] leader=%s auto-tasted +%d [%s]", leaderID, waveEaten, detail)
+
+				// Claim unlocked milestones asynchronously so we NEVER slow down the 2s watcher!
+				claimMap := make(map[*Player][]int64, len(targetsByPlayer))
+				for pl, list := range targetsByPlayer {
+					claimMap[pl] = append([]int64(nil), list...)
+				}
+				go func() {
+					cCtx, cCancel := context.WithTimeout(context.Background(), 6*time.Second)
+					defer cCancel()
+					var cwg sync.WaitGroup
+					for pl, list := range claimMap {
+						cwg.Add(1)
+						go func(p *Player, l []int64) {
+							defer cwg.Done()
+							_ = p.Pharmacy3ClaimMilestones(cCtx, l)
+						}(pl, list)
+					}
+					cwg.Wait()
+				}()
+			} else {
+				pharm3Watcher.mu.Lock()
+				tot := pharm3Watcher.eaten[leaderID]
+				pharm3Watcher.status[leaderID] = fmt.Sprintf("🤖 Đang canh %d UID (%d acc cùng bảng) · %d bàn mở (đã ăn hết) · tổng +%d lượt · check %s",
+					len(uids), len(totalMatchedAccs), len(openUIDs), tot, nowStr)
+				pharm3Watcher.mu.Unlock()
+			}
+		}
+
+		// Immediate first check & taste right away!
+		probeTick()
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				probeTick()
+			}
+		}
+	}()
+
+	return fmt.Sprintf("🤖 Đã bật Tự Động Canh & Đánh Giá Ngầm %d UID (quét mỗi 2 giây — cứ mở đan là tự xả tốc độ ngay!)", len(uids))
 }

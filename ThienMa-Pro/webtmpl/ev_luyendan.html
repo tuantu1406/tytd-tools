@@ -40,15 +40,30 @@
   </div>
 
   <div class="ph-box" style="margin-top:10px">
-    <div style="font-weight:600;margin-bottom:6px">🎯 Đánh giá nhiều Acc cùng lúc (tự động ghép acc online CÙNG BẢNG)</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <div style="font-weight:600">🎯 Đánh giá nhiều Acc cùng lúc (Tự động canh ngầm + Ghép acc CÙNG BẢNG)</div>
+      {{if .Data.V3WatchOn}}
+      <span class="pill on">🤖 ĐANG CANH NGẦM (2s)</span>
+      {{else}}
+      <span class="pill off">Canh ngầm: TẮT</span>
+      {{end}}
+    </div>
+    {{if .Data.V3WatchStatus}}
+    <p class="small" style="margin:0 0 8px 0;color:var(--jade)"><b>Auto-V3:</b> {{.Data.V3WatchStatus}}</p>
+    {{end}}
     <form method="post" action="/ev/luyendan">
       <input type="hidden" name="csrf" value="{{$c}}">
       <textarea name="v3_multi_uids" rows="3" placeholder="Dán danh sách UID nhân vật cần thẩm định (mỗi dòng 1 UID hoặc cách nhau dấu phẩy/dấu cách)…&#10;VD:&#10;71007037927&#10;71007569813" style="width:100%;padding:7px 9px;font-size:13px;font-family:Consolas,monospace;background:rgba(0,0,0,.28);color:var(--tx);border:1px solid var(--line);border-radius:6px;resize:vertical" required>{{.Data.V3MultiText}}</textarea>
       <div class="ev-bar" style="margin-top:8px">
-        <button class="sec mini" type="submit" name="action" value="v3_preview_multi" title="Chỉ kiểm tra (không đánh giá): dò tên, trạng thái bàn và đếm số acc online cùng bảng cho từng UID">🔍 Kiểm tra &amp; ghép acc cùng bảng</button>
+        <button class="sec mini" type="submit" name="action" value="v3_preview_multi" title="Dò tên, ghép acc cùng bảng và TỰ ĐỘNG bật canh ngầm + đánh giá ngay nếu có bàn mở">🔍 Ghép bảng &amp; Bật Canh Ngầm</button>
+        {{if not .Data.V3WatchOn}}
+        <button class="g mini" type="submit" name="action" value="v3_watch_start" title="Chạy ngầm kiểm tra mỗi 2 giây: cứ UID nào mở đan là toàn bộ acc cùng bảng tự bắn đánh giá tốc độ ngay lập tức!">🤖 Bật Tự Động Canh &amp; Đánh Giá Ngầm</button>
+        {{else}}
+        <button class="danger mini" type="submit" name="action" value="v3_watch_stop">⏹ Tắt Canh Ngầm</button>
+        {{end}}
         {{if not .Data.V3Running}}
-        <button class="g mini" type="submit" name="action" value="v3_taste_multi" title="Bắn song song tối đa 64 acc cùng bảng (0ms delay) để thẩm định nhanh tất cả UID đã nhập">⚡ Thẩm định TURBO (1 đợt)</button>
-        <button class="danger mini" type="submit" name="action" value="v3_race_multi" title="Chế độ ĐUA GIÂY CUỐI: toàn bộ acc cùng bảng bắn 219052 liên tục mỗi 0.35s cho đến khi bấm ⏹ Dừng (tối đa 120s), tự nhận quà mốc sau khi dừng">🔥 ĐUA XẢ LIÊN TỤC (Canh giây cuối)</button>
+        <button class="sec mini" type="submit" name="action" value="v3_taste_multi" title="Bắn song song tối đa 64 acc cùng bảng (1 đợt ngay lập tức)">⚡ Thẩm định 1 đợt ngay</button>
+        <button class="danger mini" type="submit" name="action" value="v3_race_multi" title="Chế độ ĐUA GIÂY CUỐI: toàn bộ acc cùng bảng bắn 219052 liên tục mỗi 0.35s cho đến khi bấm ⏹ Dừng (tối đa 120s)">🔥 ĐUA XẢ LIÊN TỤC</button>
         {{end}}
       </div>
     </form>

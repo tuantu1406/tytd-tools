@@ -274,4 +274,18 @@ func TestPharm3Round3Parsers(t *testing.T) {
 	if !pharm3IsTerminalJoinErr(19068) || !pharm3IsTerminalJoinErr(19053) || pharm3IsTerminalJoinErr(34) || pharm3IsTerminalJoinErr(10) {
 		t.Fatalf("pharm3IsTerminalJoinErr classification mismatch")
 	}
+	// Auto-Watch open target selector
+	wp1, wp2 := &Player{Username: "a1"}, &Player{Username: "a2"}
+	wRows := []Pharm3MultiTargetRow{
+		{UID: 1001, NickName: "ClosedAcc", Found: true, CanEat: false},
+		{UID: 1002, NickName: "OpenAcc", Found: true, CanEat: true},
+		{UID: 1003, NickName: "NotFoundAcc", Found: false, CanEat: true},
+	}
+	openUIDs, byPl, lbls := pickOpenPharm3Targets(wRows, map[int64][]*Player{
+		1001: {wp1, wp2},
+		1002: {wp1, wp2},
+	})
+	if len(openUIDs) != 1 || openUIDs[0] != 1002 || len(byPl) != 2 || lbls[1002] != "OpenAcc" {
+		t.Fatalf("pickOpenPharm3Targets mismatch: open=%v byPl=%d lbls=%v", openUIDs, len(byPl), lbls)
+	}
 }
