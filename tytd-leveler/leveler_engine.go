@@ -1349,6 +1349,16 @@ func (s *lvSession) Run() {
 			}
 			return
 		}
+		// Auto-apply to TargetUnionID for ANY account >= Lv 30 (or past #100073) that still has unionID == 0,
+		// so accounts never miss applying even if they paused/reconnected before TargetLevel (e.g. Lv 60).
+		s.mu.Lock()
+		noUnionYet := s.unionID == 0
+		s.mu.Unlock()
+		if s.cfg.AutoJoinUnion && noUnionYet && (curLv >= 30 || tid > 100073) && s.canAct("joinUnion") {
+			if s.doJoinUnion() {
+				s.syncToAccount("running", "")
+			}
+		}
 		if needFarmPulse {
 			if s.cfg.AutoMailGift {
 				_, _ = s.call(lvCmdMailGetAll, "022b", nil, 3*time.Second)
