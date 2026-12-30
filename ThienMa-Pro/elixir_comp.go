@@ -954,6 +954,21 @@ func (h *ecHub) incOrder506Count(uid string, now time.Time) {
 	h.order506Done[uid]++
 }
 
+// ecGetBoxCooldown tracks per-UID cooldowns when S_ELIXIR_BATTLE_GET_BOX (235810)
+// returns Game_Error-35818 ("Hiện không có quà có thể nhận") despite RewardCount > 0,
+// preventing accounts from getting stuck in an infinite getbox loop instead of accepting/rolling tasks.
+var ecGetBoxCooldown sync.Map // uint64(UID) -> time.Time
+
+func ecIsGetBoxBlocked(uid uint64) bool {
+	if v, ok := ecGetBoxCooldown.Load(uid); ok {
+		if until, ok := v.(time.Time); ok && time.Now().Before(until) {
+			return true
+		}
+		ecGetBoxCooldown.Delete(uid)
+	}
+	return false
+}
+
 // ecCanAcceptForRoll allows EVERY account (regardless of unlocked plants) to accept
 // any available task on the guild board for rolling (235809) and yielding (235808).
 // Note: Game_Error-35804 is "Nhiệm vụ này đã hết hiệu lực" (deleted slot), NOT locked plant.
@@ -1466,8 +1481,10 @@ func ecDecideAction(
 				}
 			}
 		}
-		// Clone priority 4: if no <35pt and no doable 35pt left, accept ANY remaining acceptable task
-		// (e.g. 501/514 or un-doable >=35pt, never touching a 50pt task owned by a Thành viên) to keep rolling!
+		// Clone priority 4: if no <35pt and no doable 35pt left, accept ANY remaining dead/unplayable task
+		// (501 nâng cấp cây, 506 15 đơn Dược Tiên, 514 hái Đan Hữu, dead 35pt no Clone can plant,
+		// or dead 50pt no TV/Clone can plant) to roll into a playable task!
+		// Never roll away a playable 50pt for TV, 512 Chợ Tiên Tài, or a playable 35pt for another Clone.
 		if hasQuota && canRefresh {
 			rollLabel := fmt.Sprintf("roll miễn phí (%d/%d)", pi.RefreshTimes+1, ecFreeRefreshLimit)
 			if refType == ecRefreshType35Up {
@@ -1482,8 +1499,10 @@ func ecDecideAction(
 				if t.Score >= ecScoreMemberMin && (tvCanPlant == nil || tvCanPlant[t.PlantID]) {
 					continue
 				}
-				if onLastSlot && t.Score >= ecScoreCloneMin && (t.CompleteType == 512 || ecCanDoForRole(true, *t, canPlant, canMake)) {
-					continue
+				if t.Score >= ecScoreCloneMin && t.Score < ecScoreMemberMin && t.CompleteType != 501 && t.CompleteType != 506 && t.CompleteType != 514 {
+					if t.CompleteType == 512 || (cloneCanPlant != nil && cloneCanPlant[t.PlantID]) || ecCanDoForRole(true, *t, canPlant, canMake) {
+						continue
+					}
 				}
 				if !ecCanAcceptForRoll(*t, canPlant, canMake) {
 					continue
@@ -2931,14 +2950,10 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 	canMake := ecSetFromSlice(tl.CanMake)
 	sprint := ecIsWeekendSprint(time.Now())
 	boardForDecide := tl.Tasks
-	skip506 := u.PDClone && h.getOrder506Count(u.ID, time.Now()) >= ecOrder506CapClone
 	skip512 := u.PDClone && ecIsShop163Blocked(ep.UID)
-	if skip506 || skip512 {
+	if skip512 {
 		filtered := make([]ecTaskInfo, 0, len(tl.Tasks))
 		for _, tk := range tl.Tasks {
-			if skip506 && tk.CompleteType == 506 && tk.Score >= ecScoreCloneMin {
-				continue
-			}
 			if skip512 && tk.CompleteType == 512 {
 				continue
 			}
@@ -2951,7 +2966,11 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 		tvPlantsArg = tvCanPlant
 		clonePlantsArg = cloneCanPlant
 	}
-	dec := ecDecideAction(u.PDClone, curTask, tl.PlayerInfo, enterInfo.RewardCount, boardForDecide, canPlant, canMake, reserved, plantFreq, policy, sprint, canDelete, nowMs, tvPlantsArg, clonePlantsArg)
+	effRewardCount := enterInfo.RewardCount
+	if ecIsGetBoxBlocked(ep.UID) {
+		effRewardCount = 0
+	}
+	dec := ecDecideAction(u.PDClone, curTask, tl.PlayerInfo, effRewardCount, boardForDecide, canPlant, canMake, reserved, plantFreq, policy, sprint, canDelete, nowMs, tvPlantsArg, clonePlantsArg)
 
 	var actionMsg string
 	var actionErr error
@@ -3157,8 +3176,15 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 		}
 	case "getbox":
 		if _, cnt, err := ecGetBox(ep, unionID); err != nil {
-			actionErr = err
+			if strings.Contains(err.Error(), "Mã 35818") {
+				ecGetBoxCooldown.Store(ep.UID, time.Now().Add(30*time.Minute))
+				actionMsg = "Rương báo Mã 35818 (không có quà) → bỏ qua getbox 30p để nhận NV/roll"
+				shouldLog = true
+			} else {
+				actionErr = err
+			}
 		} else {
+			ecGetBoxCooldown.Delete(ep.UID)
 			actionMsg = fmt.Sprintf("Đã nhận rương Thi Đấu Bang (còn %d)", cnt)
 			shouldLog = true
 			h.mu.Lock()
