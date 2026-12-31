@@ -73,6 +73,7 @@ var coreEventCatalog = []eventSpec{
 	{Slug: "chatcay", ActType: 0, Name: "Chặt Cây (Tiên Thụ)", Category: "daily", Desc: "Điều khiển chặt cây tự động (tự nhận diện cấp cây) cho toàn bộ tài khoản.", Mode: "live", Ready: true, ItemLabel: "Chặt cây (dùng đào)"},
 	{Slug: "doiten", ActType: 0, Name: "Đổi Tên Nhân Vật", Category: "daily", Desc: "Đổi tên nhân vật thật trong game (20008) hàng loạt theo mẫu / tiền tố-hậu tố / danh sách, khóa 0 Ngọc mặc định & tự nối số khi trùng tên.", Mode: "live", Ready: true, ItemLabel: "Thẻ Đổi Tên (100012)"},
 	{Slug: "phapbao", ActType: 0, Name: "Mở Rương Pháp Bảo / Chí Bảo", Category: "daily", Desc: "Quét rương tự chọn Pháp Bảo & Tạo Hóa Chí Bảo từ cũ → mới, tổng hợp với mảnh trong túi và mở đúng số rương tối thiểu rồi kích hoạt 1 chạm.", Mode: "live", Ready: true, ItemLabel: "Rương Pháp Bảo / Chí Bảo"},
+	{Slug: "daily", ActType: 0, Name: "Daily Hàng Ngày (Đào · Dị Thú · Thư · Yêu Vương)", Category: "daily", Desc: "Mua Đào Tiên Cửa Hàng Bang (0 Ngọc), đánh đủ 5 lượt Dị Thú Xâm Lược, nhận nhanh tất cả Thư và quét Yêu Vương (Miễn phí + Ngọc) lấy Đào Tiên.", Mode: "live", Ready: true, ItemLabel: "Chạy Daily 4 mục"},
 }
 
 func allEventSpecs() []eventSpec {
@@ -326,6 +327,9 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 		return
 	case "phapbao":
 		t.webTreasurePage(w, r, chatID, u, leaderID)
+		return
+	case "daily":
+		t.webDailySuitePage(w, r, chatID, u, leaderID)
 		return
 	}
 	spec, ok := findEventSpec(slug)

@@ -1,0 +1,137 @@
+{{define "content"}}
+{{$c := .CSRF}}
+{{$d := .Data}}
+<style>
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0}
+.dl-opt{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dl-opt label{margin:0;color:var(--tx);font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer}
+.dl-opt small{display:block;color:var(--dim);font-size:12px;margin-top:4px;line-height:1.4}
+.dl-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.dl-tbl th,.dl-tbl td{padding:7px 9px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;vertical-align:middle}
+.dl-tbl th{color:var(--gold-deep);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em}
+.dl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.dl-badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600}
+.dl-badge.clone{background:rgba(124,196,255,.14);color:var(--azure);border:1px solid rgba(124,196,255,.35)}
+.dl-badge.tv{background:rgba(246,202,131,.14);color:var(--gold);border:1px solid rgba(246,202,131,.35)}
+</style>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <div>
+      <h1 style="margin-bottom:4px">☀️ Daily Hàng Ngày (Đào Tiên · Dị Thú · Thư · Yêu Vương)</h1>
+      <div style="color:var(--dim);font-size:12.5px">Tự động quét 4 tính năng Daily cốt lõi hàng ngày cho từng tài khoản hoặc chạy hàng loạt 20 acc song song.</div>
+    </div>
+    <span class="pill {{if gt $d.OnlineN 0}}on{{else}}off{{end}}">{{$d.OnlineN}} / {{$d.TotalN}} online</span>
+  </div>
+
+  {{if $d.BatchStat}}
+    <div class="flash ok" style="margin-top:10px;margin-bottom:0">{{$d.BatchStat}}</div>
+  {{end}}
+
+  <form method="post" action="/ev/daily" id="dailyMainForm" style="margin-top:12px">
+    <input type="hidden" name="csrf" value="{{$c}}">
+    <input type="hidden" name="action" id="dlAction" value="run_batch">
+
+    <div class="dl-grid">
+      <div class="dl-opt">
+        <label><input type="checkbox" name="union_shop_peach" value="1"{{if $d.Cfg.UnionShopPeach}} checked{{end}}> 🍑 Cửa Hàng Bang (chỉ mua Đào Tiên)</label>
+        <small>Mua gói 0đ + 3 gói Cống Hiến Bang (tối đa 260 Đào/ngày, <b>0 Tiên Ngọc</b>).</small>
+      </div>
+      <div class="dl-opt">
+        <label><input type="checkbox" name="invade_5" value="1"{{if $d.Cfg.Invade5}} checked{{end}}> 🐉 Dị Thú Xâm Lược (5 lượt)</label>
+        <small>Tự đánh đủ <b>5/5 lượt</b> Dị Thú Xâm Lược mỗi ngày (<code>21401</code>).</small>
+      </div>
+      <div class="dl-opt">
+        <label><input type="checkbox" name="mail_claim_all" value="1"{{if $d.Cfg.MailClaimAll}} checked{{end}}> 📬 Thư — Nhận nhanh tất cả</label>
+        <small>Nhận sạch toàn bộ quà đính kèm trong hòm thư (<code>20555</code>).</small>
+      </div>
+      <div class="dl-opt">
+        <label><input type="checkbox" name="wildboss_enabled" value="1"{{if $d.Cfg.WildBossEnabled}} checked{{end}}> 👹 Khiêu Chiến Yêu Vương (lấy Đào)</label>
+        <small>Quét lượt miễn phí (<code>20733</code>) để lấy Đào Tiên.</small>
+        <label style="margin-top:6px;font-weight:500;color:var(--gold)"><input type="checkbox" name="wildboss_use_jade" value="1"{{if $d.Cfg.WildBossUseJade}} checked{{end}}> Dùng thêm Tiên Ngọc quét hết lượt</label>
+      </div>
+    </div>
+
+    <div class="dl-bar" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px">
+      <label style="margin:0;color:var(--jade);font-weight:600;cursor:pointer">
+        <input type="checkbox" name="auto_enabled" value="1"{{if $d.Cfg.AutoEnabled}} checked{{end}}>
+        🔄 Tự động chạy Daily 1 lần/ngày cho toàn bộ acc online (khi đăng nhập & qua 00:00)
+      </label>
+      <div class="btns" style="margin:0">
+        <button type="button" class="sec mini" onclick="dlSubmit('save_cfg')">💾 Lưu cấu hình Auto</button>
+        {{if $d.BatchRun}}
+          <button type="button" class="danger mini" onclick="dlSubmit('stop_batch')">⏹ Dừng batch</button>
+        {{else}}
+          <button type="button" onclick="dlSubmit('run_batch')">⚡ Chạy Daily ngay (acc đã tick)</button>
+        {{end}}
+        <a href="/ev/daily" style="text-decoration:none"><button type="button" class="sec mini">↻ Làm mới</button></a>
+      </div>
+    </div>
+
+    <div class="dl-bar" style="margin-top:12px">
+      <button type="button" class="sec mini" onclick="dlPick('all')">Tick tất cả online</button>
+      <button type="button" class="sec mini" onclick="dlPick('clone')">Chỉ tick Clone</button>
+      <button type="button" class="sec mini" onclick="dlPick('tv')">Chỉ tick Thành viên</button>
+      <button type="button" class="sec mini" onclick="dlPick('none')">Bỏ tick hết</button>
+      <input type="text" id="dlFilter" placeholder="Lọc tên / bang…" style="max-width:210px;padding:6px 10px;font-size:13px" oninput="dlFilterRows()">
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="dl-tbl" id="dlTbl">
+        <thead>
+          <tr>
+            <th style="width:30px"></th>
+            <th>Nhân vật</th>
+            <th>Bang / Vai trò</th>
+            <th>Dị Thú</th>
+            <th>Yêu Vương</th>
+            <th>Kết quả gần nhất</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range $d.Rows}}
+          {{if .Online}}
+          <tr data-role="{{.Role}}" data-text="{{.Ingame}} {{.Clan}} {{.Username}}">
+            <td><input type="checkbox" class="dl-chk" name="acc_ids" value="{{.ID}}" checked></td>
+            <td><b>{{.Ingame}}</b> <span style="color:var(--faint);font-size:11.5px">(sv{{.Server}})</span></td>
+            <td>
+              <span class="dl-badge {{.Role}}">{{.Role}}</span>
+              <span style="color:var(--dim);font-size:12px;margin-left:4px">{{if .Clan}}{{.Clan}}{{else}}—{{end}}</span>
+            </td>
+            <td>{{if .InvadeLoaded}}{{.InvadeCount}}/5{{else}}—{{end}}</td>
+            <td>{{if .WBLoaded}}Ải {{.WBPass}} · quét {{.WBUsed}}{{else}}—{{end}}</td>
+            <td style="font-size:12px;color:var(--dim)">{{if .LastSummary}}{{.LastSummary}} <span style="color:var(--faint)">({{.LastRunStr}})</span>{{else}}—{{end}}</td>
+          </tr>
+          {{end}}
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </form>
+</div>
+
+<script>
+function dlSubmit(act){
+  document.getElementById('dlAction').value = act;
+  document.getElementById('dailyMainForm').submit();
+}
+function dlPick(mode){
+  document.querySelectorAll('#dlTbl tbody tr').forEach(function(tr){
+    var chk = tr.querySelector('.dl-chk');
+    if (!chk) return;
+    if (tr.style.display === 'none') { chk.checked = false; return; }
+    var role = tr.getAttribute('data-role') || '';
+    if (mode === 'all') chk.checked = true;
+    else if (mode === 'none') chk.checked = false;
+    else chk.checked = (role === mode);
+  });
+}
+function dlFilterRows(){
+  var q = (document.getElementById('dlFilter').value || '').trim().toLowerCase();
+  document.querySelectorAll('#dlTbl tbody tr').forEach(function(tr){
+    var ok = !q || (tr.getAttribute('data-text') || '').toLowerCase().indexOf(q) >= 0;
+    tr.style.display = ok ? '' : 'none';
+  });
+}
+</script>
+{{end}}

@@ -891,6 +891,7 @@ func (p *Player) Run() bool {
 	go p.autoFreeSpin()
 	go p.autoGatherEnergy()
 	go p.autoUnionDaily()
+	go p.autoDailySuite()
 	go p.autoUnionTreasure()
 	go p.autoElixirWater()
 	go p.activityRefresh()
@@ -1044,6 +1045,12 @@ func (p *Player) wsHandler() {
 			case SERVER_ARTIFACT_SYNC:
 				p.treasureMergeArtifactSync(realData)
 
+			case SERVER_INVADE_DATA_SYNC:
+				p.dailySuiteMergeInvadeSync(realData)
+
+			case SERVER_WILDBOSS_SYNC:
+				p.dailySuiteMergeWildBossSync(realData)
+
 			case SERVER_ACTIVITY_DETAIL:
 				// Hourly 21003 pull answers (and any unsolicited detail
 				// sync) refresh the stored entry's window fields.
@@ -1196,6 +1203,7 @@ func (p *Player) wsHandler() {
 				SERVER_PEAKDUEL_WORSHIP, SERVER_TOPFEAST_ENTER, SERVER_TOPFEAST_CLAIM,
 				SERVER_BACKEND_GAME_TASK_CFG, SERVER_TOPFEAST_APPLY, SERVER_TOPFEAST_LOTTERY_DRAW,
 				SERVER_DAILY_WILDBOSS_SWEEP,
+				SERVER_MAIL_GET_ALL, SERVER_WILDBOSS_CHALLENGE,
 				SERVER_WE_YOUND_USE_ITEM, SERVER_WE_YOUND_CHALLENGE_LIST, SERVER_WE_YOUND_CHALLENGE,
 				SERVER_PETS_ENTER, SERVER_PETS_DRAW, SERVER_PETS_HILL_UP, SERVER_PETS_FUSION,
 				SERVER_PETS_LIST, SERVER_PETS_STAGE_BATTLE, SERVER_PETS_BOSS_BATTLE,
