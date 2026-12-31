@@ -707,6 +707,9 @@ func parseForbiddenEndTimeMs(msg string) int64 {
 }
 
 func waitPacedLoginSlot(ctx context.Context, accountKey string) bool {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	// 1. Respect per-account ret=34 / ret=505 backoff first (cancellable via ctx).
 	playerRet34BackoffMu.Lock()
 	until := playerRet34Until[accountKey]
