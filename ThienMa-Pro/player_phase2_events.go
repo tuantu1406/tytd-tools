@@ -356,31 +356,13 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 		}
 		// Step 2: Drain all regenerated stamina (fixes ret=f1, handles Yển Giới monster askHelp=1, 3-turn Forge, Wear+3x3 Optimize, Resolve+OpenBox)
 		d1 := p.PuppetDrainStamina("appearance_quality_level")
-		// Step 3: Post-drain second pass — claim newly unlocked stamina/forge/resolve milestones & send/claim any newly earned Khóa Linh Lung / Tinh Bàn
+		// Step 3: Post-drain second pass — only if milestones or stamina changed, gently claim newly unlocked milestones
 		b2, c2 := p.phase2RunGeneric21003(puppetActivityType, aid)
-		for _, lockID := range []int32{105324, 105325, 105326} {
-			for tries := 0; tries < 10; tries++ {
-				raw, err := p.phase2RoundTrip(PUPPET_SEND_WELFARE_CMD, SERVER_PUPPET_SEND_WELFARE,
-					puppetReqSendWelfare(aid, lockID, 1), 3*time.Second)
-				if err != nil {
-					break
-				}
-				if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
-					break
-				}
-				time.Sleep(100 * time.Millisecond)
-			}
-		}
-		_, _ = p.phase2RoundTrip(PUPPET_GET_WELFARE_CMD, SERVER_PUPPET_GET_WELFARE, tylooReqGetWelfareAll(aid), 3*time.Second)
-		for i := 0; i < 6; i++ {
-			raw, err := p.phase2RoundTrip(PUPPET_WELFARE_RWD_CMD, SERVER_PUPPET_WELFARE_RWD, reqAct, 3*time.Second)
-			if err != nil {
-				break
-			}
-			if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
-				break
-			}
-			time.Sleep(120 * time.Millisecond)
+		if b2 > 0 || c2 > 0 {
+			time.Sleep(350 * time.Millisecond)
+			_, _ = p.phase2RoundTrip(PUPPET_GET_WELFARE_CMD, SERVER_PUPPET_GET_WELFARE, tylooReqGetWelfareAll(aid), 3*time.Second)
+			time.Sleep(350 * time.Millisecond)
+			_, _ = p.phase2RoundTrip(PUPPET_WELFARE_RWD_CMD, SERVER_PUPPET_WELFARE_RWD, reqAct, 3*time.Second)
 		}
 		msg := fmt.Sprintf("Ngự Khôi Auto: [%s] → [%s] → Quét mốc đợt 2 (shop +%d, mốc +%d)", w1, d1, b2, c2)
 		p.phase2SetStatus(actType, msg)
@@ -395,8 +377,9 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 }
 
 func (p *Player) phase2AutoLoop() {
+	jitter := time.Duration(p.UID%25) * time.Second
 	select {
-	case <-time.After(25 * time.Second):
+	case <-time.After(30*time.Second + jitter):
 	case <-p.ctx.Done():
 		return
 	}

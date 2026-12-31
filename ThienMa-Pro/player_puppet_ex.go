@@ -206,7 +206,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			break
 		}
 		rolls++
-		time.Sleep(140 * time.Millisecond)
+		time.Sleep(350 * time.Millisecond)
 		_ = p.PuppetSync()
 	}
 	// Post-roll: wear stronger equips (incl. empty 3x3 slots), optimize grid slots, resolve surplus & claim boxes.
@@ -317,7 +317,7 @@ func (p *Player) PuppetDailyWelfare() string {
 				break
 			}
 			sentLocks++
-			time.Sleep(100 * time.Millisecond)
+			time.Sleep(300 * time.Millisecond)
 		}
 	}
 
@@ -333,7 +333,7 @@ func (p *Player) PuppetDailyWelfare() string {
 			break
 		}
 		sparN++
-		time.Sleep(120 * time.Millisecond)
+		time.Sleep(300 * time.Millisecond)
 	}
 	return fmt.Sprintf("Tế lễ + %d Phúc Duyên + Hỗ trợ bang + %d mốc/thành tựu + %d gói Free/Ngọc + gửi %d Khóa Linh Lung + nhận %d mốc Tinh Bàn",
 		blessN, condC, shopB, sentLocks, sparN)

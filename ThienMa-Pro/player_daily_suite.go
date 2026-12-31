@@ -480,7 +480,7 @@ func (p *Player) DailyUnionShopPeach(ctx context.Context) (bought int, peachTota
 			select {
 			case <-ctx.Done():
 				break
-			case <-time.After(150 * time.Millisecond):
+			case <-time.After(450 * time.Millisecond):
 			}
 		}
 		raw, err := p.phase2RoundTrip(MALL_BUY_GOODS_CMD, SERVER_MALL_BUY_GOODS, wsReqMallBuyGoods(g.GoodsID, 1), 3500*time.Millisecond)
@@ -524,7 +524,7 @@ func (p *Player) DailyInvade5(ctx context.Context) (done int, detail string) {
 			select {
 			case <-ctx.Done():
 				break
-			case <-time.After(220 * time.Millisecond):
+			case <-time.After(650 * time.Millisecond):
 			}
 		}
 		raw, err := p.dailyRoundTrip(DAILY_INVADE_CHALLENGE_CMD, SERVER_INVADE_CHALLENGE, []byte{}, 4500*time.Millisecond)
@@ -634,7 +634,7 @@ func (p *Player) DailyWildBoss(ctx context.Context, useJade bool, maxTurns int) 
 			select {
 			case <-ctx.Done():
 				break
-			case <-time.After(200 * time.Millisecond):
+			case <-time.After(600 * time.Millisecond):
 			}
 		}
 		raw, err := p.dailyRoundTrip(WILDBOSS_REPEAT_CMD, SERVER_DAILY_WILDBOSS_SWEEP, []byte{}, 4000*time.Millisecond)
@@ -705,13 +705,22 @@ func (p *Player) pdDailyEnabled(bit int64) bool {
 }
 
 // autoDailySuite runs each of the 4 Daily toggles enabled in the "📋 Hàng ngày" tab (pdBits)
-// automatically per account: Shop Bang (Đào Tiên), Dị Thú 5 lượt, Yêu Vương (Free+Ngọc) once/ICT-day,
-// and Nhận Thư tất cả every 2 hours.
+// automatically per account, staggered 75-105s after login with gentle inter-step pauses
+// so it never collides with login/phase2 traffic and never triggers WS anti-flood disconnects.
 func (p *Player) autoDailySuite() {
+	jitter := time.Duration(p.UID%30) * time.Second
 	select {
 	case <-p.ctx.Done():
 		return
-	case <-time.After(35 * time.Second):
+	case <-time.After(75*time.Second + jitter):
+	}
+	paceGap := func() bool {
+		select {
+		case <-p.ctx.Done():
+			return false
+		case <-time.After(1500 * time.Millisecond):
+			return true
+		}
 	}
 	for {
 		if p.Running && !p.pdPaused.Load() {
@@ -726,7 +735,7 @@ func (p *Player) autoDailySuite() {
 			st.mu.Unlock()
 
 			if needMail || needShop || needInvade || needWB {
-				ctx, cancel := context.WithTimeout(p.ctx, 45*time.Second)
+				ctx, cancel := context.WithTimeout(p.ctx, 90*time.Second)
 				var parts []string
 				if needMail {
 					_, _, d := p.DailyMailClaimAll(ctx)
@@ -734,6 +743,10 @@ func (p *Player) autoDailySuite() {
 					st.mu.Lock()
 					st.lastMailAt = time.Now()
 					st.mu.Unlock()
+					if !paceGap() {
+						cancel()
+						return
+					}
 				}
 				if needShop {
 					_, _, d := p.DailyUnionShopPeach(ctx)
@@ -741,6 +754,10 @@ func (p *Player) autoDailySuite() {
 					st.mu.Lock()
 					st.lastShopDay = today
 					st.mu.Unlock()
+					if !paceGap() {
+						cancel()
+						return
+					}
 				}
 				if needInvade {
 					_, d := p.DailyInvade5(ctx)
@@ -748,6 +765,10 @@ func (p *Player) autoDailySuite() {
 					st.mu.Lock()
 					st.lastInvadeDay = today
 					st.mu.Unlock()
+					if !paceGap() {
+						cancel()
+						return
+					}
 				}
 				if needWB {
 					_, _, d := p.DailyWildBoss(ctx, true, 12)

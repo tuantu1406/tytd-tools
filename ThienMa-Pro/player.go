@@ -656,6 +656,7 @@ func (p *Player) doLogin() (string, string, error) {
 // - On ret=34 (server peak / IP rate-limit): backs off that account 3 min and
 //   progressively cools down the global queue (8s -> 30s -> 3 min after >=5 in a row).
 var (
+	playerLoginSerialMu  sync.Mutex // strictly serializes slot acquisition so ret=34 cooldown pauses ALL queued goroutines
 	playerLoginMu        sync.Mutex
 	playerLoginNext      time.Time
 	playerConsecRet34    int
@@ -725,24 +726,30 @@ func waitPacedLoginSlot(ctx context.Context, accountKey string) bool {
 		}
 	}
 
-	// 2. Reserve the next global 3.2 s login slot.
-	playerLoginMu.Lock()
-	now := time.Now()
-	slot := playerLoginNext
-	if slot.Before(now) {
-		slot = now
-	}
-	playerLoginNext = slot.Add(loginGlobalGapBase)
-	playerLoginMu.Unlock()
+	// 2. Strictly serialize global login slot acquisition so any ret=34 cooldown
+	// pushed to playerLoginNext immediately pauses EVERY queued goroutine.
+	playerLoginSerialMu.Lock()
+	defer playerLoginSerialMu.Unlock()
 
-	if wait := time.Until(slot); wait > 0 {
+	for {
+		playerLoginMu.Lock()
+		wait := time.Until(playerLoginNext)
+		if wait <= 0 {
+			playerLoginNext = time.Now().Add(loginGlobalGapBase)
+			playerLoginMu.Unlock()
+			return true
+		}
+		playerLoginMu.Unlock()
+
+		if wait > loginMaxSleepCap {
+			wait = loginMaxSleepCap
+		}
 		select {
 		case <-ctx.Done():
 			return false
 		case <-time.After(wait):
 		}
 	}
-	return true
 }
 
 func recordLoginOutcome(accountKey string, err error) {
