@@ -649,17 +649,25 @@ func (p *Player) doLogin() (string, string, error) {
 	return token, wsURL, nil
 }
 
-// Paced login gate: serializes /player/login handshakes with a 2.0 s gap so
-// launching 80-100 accounts at once never bursts gPassport / player/login (ret=34).
-// On ret=34 or ret=505, extends the global gap to 4 s and applies a 75 s
-// per-account backoff so retries never cascade into an IP flood.
+// Paced login gate: serializes /player/login handshakes with a 3.2 s gap so
+// launching 60-140 accounts at once never bursts gPassport / player/login (ret=34).
+// - On ret=505 (temporary lock): parses forbiddenEndTime and sleeps strictly past
+//   forbiddenEndTime + 2 min so early retries never extend the ban.
+// - On ret=34 (server peak / IP rate-limit): backs off that account 3 min and
+//   progressively cools down the global queue (8s -> 30s -> 3 min after >=5 in a row).
 var (
 	playerLoginMu        sync.Mutex
 	playerLoginNext      time.Time
+	playerConsecRet34    int
 	playerRet34BackoffMu sync.Mutex
 	playerRet34Until     = map[string]time.Time{}
 	autoLoginSentMu      sync.Mutex
 	autoLoginSentAt      = map[uint64]time.Time{}
+)
+
+const (
+	loginGlobalGapBase = 3200 * time.Millisecond
+	loginMaxSleepCap   = 20 * time.Minute
 )
 
 func shouldEmitAutoLogin(gameUID uint64) bool {
@@ -669,38 +677,69 @@ func shouldEmitAutoLogin(gameUID uint64) bool {
 	now := time.Now()
 	autoLoginSentMu.Lock()
 	defer autoLoginSentMu.Unlock()
-	if prev, ok := autoLoginSentAt[gameUID]; ok && now.Sub(prev) < 60*time.Second {
+	if prev, ok := autoLoginSentAt[gameUID]; ok && now.Sub(prev) < 90*time.Second {
 		return false
 	}
 	autoLoginSentAt[gameUID] = now
 	return true
 }
 
-func waitPacedLoginSlot(accountKey string) {
-	// Respect per-account ret=34 backoff first
+// parseForbiddenEndTimeMs extracts `"forbiddenEndTime":1798...` (Unix ms) from an error string.
+func parseForbiddenEndTimeMs(msg string) int64 {
+	const key = `"forbiddenEndTime":`
+	idx := strings.Index(msg, key)
+	if idx < 0 {
+		return 0
+	}
+	s := msg[idx+len(key):]
+	end := 0
+	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
+		end++
+	}
+	if end == 0 {
+		return 0
+	}
+	v, err := strconv.ParseInt(s[:end], 10, 64)
+	if err != nil || v <= 0 {
+		return 0
+	}
+	return v
+}
+
+func waitPacedLoginSlot(ctx context.Context, accountKey string) bool {
+	// 1. Respect per-account ret=34 / ret=505 backoff first (cancellable via ctx).
 	playerRet34BackoffMu.Lock()
 	until := playerRet34Until[accountKey]
 	playerRet34BackoffMu.Unlock()
 	if wait := time.Until(until); wait > 0 {
-		if wait > 90*time.Second {
-			wait = 90 * time.Second
+		if wait > loginMaxSleepCap {
+			wait = loginMaxSleepCap
 		}
-		time.Sleep(wait)
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(wait):
+		}
 	}
 
-	// Reserve the next global 700 ms login slot (keeps 75s per-acc ret=34 backoff + 4s global breather)
+	// 2. Reserve the next global 3.2 s login slot.
 	playerLoginMu.Lock()
 	now := time.Now()
 	slot := playerLoginNext
 	if slot.Before(now) {
 		slot = now
 	}
-	playerLoginNext = slot.Add(700 * time.Millisecond)
+	playerLoginNext = slot.Add(loginGlobalGapBase)
 	playerLoginMu.Unlock()
 
 	if wait := time.Until(slot); wait > 0 {
-		time.Sleep(wait)
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(wait):
+		}
 	}
+	return true
 }
 
 func recordLoginOutcome(accountKey string, err error) {
@@ -708,18 +747,54 @@ func recordLoginOutcome(accountKey string, err error) {
 		playerRet34BackoffMu.Lock()
 		delete(playerRet34Until, accountKey)
 		playerRet34BackoffMu.Unlock()
+		playerLoginMu.Lock()
+		playerConsecRet34 = 0
+		playerLoginMu.Unlock()
 		return
 	}
 	msg := err.Error()
-	if strings.Contains(msg, "ret=34") || strings.Contains(msg, "ret=505") {
+	now := time.Now()
+
+	if strings.Contains(msg, "ret=505") || strings.Contains(msg, "KHÓA TẠM") || strings.Contains(msg, "khóa tạm") {
+		until := now.Add(6 * time.Minute)
+		if endMs := parseForbiddenEndTimeMs(msg); endMs > 0 {
+			if t := time.UnixMilli(endMs).Add(2 * time.Minute); t.After(until) {
+				until = t
+			}
+		}
+		if until.Sub(now) > loginMaxSleepCap {
+			until = now.Add(loginMaxSleepCap)
+		}
 		playerRet34BackoffMu.Lock()
-		playerRet34Until[accountKey] = time.Now().Add(75 * time.Second)
+		playerRet34Until[accountKey] = until
 		playerRet34BackoffMu.Unlock()
-		// Add a brief 4 s global breather so the next queued account doesn't immediately collide
 		playerLoginMu.Lock()
-		breather := time.Now().Add(4 * time.Second)
-		if breather.After(playerLoginNext) {
-			playerLoginNext = breather
+		if b := now.Add(8 * time.Second); b.After(playerLoginNext) {
+			playerLoginNext = b
+		}
+		playerLoginMu.Unlock()
+		return
+	}
+
+	if strings.Contains(msg, "ret=34") {
+		playerRet34BackoffMu.Lock()
+		playerRet34Until[accountKey] = now.Add(3 * time.Minute)
+		playerRet34BackoffMu.Unlock()
+
+		playerLoginMu.Lock()
+		playerConsecRet34++
+		var breather time.Duration
+		switch {
+		case playerConsecRet34 >= 5:
+			breather = 3 * time.Minute
+			playerConsecRet34 = 0
+		case playerConsecRet34 >= 3:
+			breather = 30 * time.Second
+		default:
+			breather = 8 * time.Second
+		}
+		if b := now.Add(breather); b.After(playerLoginNext) {
+			playerLoginNext = b
 		}
 		playerLoginMu.Unlock()
 	}
@@ -727,7 +802,9 @@ func recordLoginOutcome(accountKey string, err error) {
 
 func (p *Player) login() (string, string, error) {
 	accKey := fmt.Sprintf("%s@%d", strings.ToLower(strings.TrimSpace(p.Username)), p.ServerID)
-	waitPacedLoginSlot(accKey)
+	if !waitPacedLoginSlot(p.ctx, accKey) {
+		return "", "", fmt.Errorf("đã hủy đăng nhập")
+	}
 	type result struct {
 		token string
 		wsURL string
