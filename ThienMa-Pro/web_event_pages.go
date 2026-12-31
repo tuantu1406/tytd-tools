@@ -72,6 +72,7 @@ var coreEventCatalog = []eventSpec{
 	{Slug: "maohiem", ActType: 0, Name: "Mạo Hiểm / Lục Đạo / Yêu Tháp", Category: "daily", Desc: "Bật/tắt nhanh vòng lặp Mạo Hiểm cho nhiều tài khoản cùng lúc.", Mode: "live", Ready: true, ItemLabel: "Chạy Mạo Hiểm"},
 	{Slug: "chatcay", ActType: 0, Name: "Chặt Cây (Tiên Thụ)", Category: "daily", Desc: "Điều khiển chặt cây tự động (tự nhận diện cấp cây) cho toàn bộ tài khoản.", Mode: "live", Ready: true, ItemLabel: "Chặt cây (dùng đào)"},
 	{Slug: "doiten", ActType: 0, Name: "Đổi Tên Nhân Vật", Category: "daily", Desc: "Đổi tên nhân vật thật trong game (20008) hàng loạt theo mẫu / tiền tố-hậu tố / danh sách, khóa 0 Ngọc mặc định & tự nối số khi trùng tên.", Mode: "live", Ready: true, ItemLabel: "Thẻ Đổi Tên (100012)"},
+	{Slug: "phapbao", ActType: 0, Name: "Mở Rương Pháp Bảo / Chí Bảo", Category: "daily", Desc: "Quét rương tự chọn Pháp Bảo & Tạo Hóa Chí Bảo từ cũ → mới, tổng hợp với mảnh trong túi và mở đúng số rương tối thiểu rồi kích hoạt 1 chạm.", Mode: "live", Ready: true, ItemLabel: "Rương Pháp Bảo / Chí Bảo"},
 }
 
 func allEventSpecs() []eventSpec {
@@ -322,6 +323,9 @@ func (t *TeleBot) webEventCatalogOrPage(w http.ResponseWriter, r *http.Request, 
 		return
 	case "thiluyendetu":
 		t.webPupilRoguePage(w, r, chatID, u, leaderID)
+		return
+	case "phapbao":
+		t.webTreasurePage(w, r, chatID, u, leaderID)
 		return
 	}
 	spec, ok := findEventSpec(slug)

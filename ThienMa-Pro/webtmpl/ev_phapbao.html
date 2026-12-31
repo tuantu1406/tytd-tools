@@ -1,0 +1,198 @@
+{{define "content"}}
+<style>
+.pb-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pb-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pb-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;background:var(--sunk);border:1px solid var(--line);color:var(--dim)}
+.pb-chip b{color:var(--tx)}
+.pb-chip.jade{border-color:rgba(120,226,192,.4);color:var(--jade)}
+.pb-chip.gold{border-color:rgba(246,202,131,.4);color:var(--gold)}
+.pb-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.pb-tbl th,.pb-tbl td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;vertical-align:middle}
+.pb-tbl th{color:var(--gold-deep);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}
+.pb-tbl tr:hover{background:rgba(255,255,255,.025)}
+.pb-tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600}
+.pb-tag.cb{background:rgba(246,202,131,.16);color:var(--gold);border:1px solid rgba(246,202,131,.38)}
+.pb-tag.pb{background:rgba(120,226,192,.14);color:var(--jade);border:1px solid rgba(120,226,192,.35)}
+.pb-plan{font-size:12px;color:var(--dim);line-height:1.45}
+.pb-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pb-filter input{max-width:240px;padding:7px 10px;font-size:13px}
+.pb-filter select{max-width:190px;padding:7px 28px 7px 10px;font-size:13px}
+</style>
+
+<div class="card">
+  <div class="pb-bar">
+    <div>
+      <h1 style="margin-bottom:4px">✨ Mở Rương Pháp Bảo / Chí Bảo & Kích Hoạt</h1>
+      <div style="color:var(--dim);font-size:12.5px">Cộng dồn mảnh trong túi + toàn bộ rương tự chọn từ <b>rương cũ → rương mới</b>. Đủ mảnh là hiện nút mở đúng số rương tối thiểu và kích hoạt ngay.</div>
+    </div>
+    <a href="/ev/phapbao{{if .SelectedID}}?acc={{.SelectedID}}{{end}}" class="iconbtn" title="Tải lại" style="width:auto;padding:0 12px;gap:6px;font-size:12.5px;color:var(--jade)">↻ Làm mới</a>
+  </div>
+
+  {{if not .OnlineAccs}}
+    <p style="color:var(--cinnabar);margin-top:12px">Chưa có tài khoản nào đang online. Hãy bật đăng nhập tài khoản trước ở <a href="/members#accounts" style="color:var(--jade)">Bảng acc</a>.</p>
+  {{else}}
+    <form method="get" action="/ev/phapbao" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <label style="margin:0">Chọn tài khoản online:</label>
+      <select name="acc" onchange="this.form.submit()" style="max-width:340px;padding:8px 32px 8px 10px;font-size:13.5px">
+        {{$sel := .SelectedID}}
+        {{range .OnlineAccs}}
+          <option value="{{.ID}}"{{if eq .ID $sel}} selected{{end}}>{{.Ingame}} (sv{{.Server}}) — {{.ReadyN}} đủ ghép · {{.BoxTotalN}} rương</option>
+        {{end}}
+      </select>
+    </form>
+
+    {{if .Selected}}
+    <div class="pb-stats">
+      <span class="pb-chip jade">Đủ ghép ngay: <b>{{len .ReadyPlans}}</b></span>
+      <span class="pb-chip gold">Rương trong túi: <b>{{len .BoxesInBag}} loại ({{.Selected.BoxTotalN}} rương)</b></span>
+      <span class="pb-chip">Pháp Bảo đã kích: <b>{{.ActivePBCount}}</b></span>
+      <span class="pb-chip">Chí Bảo đã kích: <b>{{.ActiveCBCount}}</b></span>
+    </div>
+    {{if not .BagLoaded}}
+      <div class="flash err" style="margin-top:10px;margin-bottom:0">Tài khoản này chưa nhận gói đồng bộ túi đồ (012d). Hãy bấm đăng xuất rồi đăng nhập lại acc để server gửi lại toàn bộ túi đồ & danh sách Pháp Bảo/Chí Bảo.</div>
+    {{end}}
+    {{end}}
+  {{end}}
+</div>
+
+{{if .Selected}}
+<div class="card">
+  <h1>🎯 Đủ mảnh để Mở rương & Kích hoạt ({{len .ReadyPlans}})</h1>
+  {{if not .ReadyPlans}}
+    <p style="color:var(--dim)">Hiện chưa có Pháp Bảo hoặc Tạo Hóa Chí Bảo chưa kích hoạt nào đủ mảnh (tính cả túi + toàn bộ rương cũ → mới).</p>
+  {{else}}
+    <div class="pb-filter">
+      <input type="text" id="pb-q" placeholder="Tìm theo tên Pháp Bảo / Chí Bảo…">
+      <select id="pb-kind">
+        <option value="">Tất cả loại</option>
+        <option value="cb">Tạo Hóa Chí Bảo</option>
+        <option value="pb">Pháp Bảo</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="pb-tbl" id="pb-ready-tbl">
+        <thead>
+          <tr>
+            <th>Loại</th>
+            <th>Tên Pháp Bảo / Chí Bảo</th>
+            <th>Mảnh (Túi + Rương / Cần)</th>
+            <th>Thứ tự mở rương (Cũ → Mới)</th>
+            <th style="text-align:right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .ReadyPlans}}
+          <tr data-kind="{{.Kind}}" data-name="{{.Name}}">
+            <td><span class="pb-tag {{.Kind}}">{{.KindLabel}}</span></td>
+            <td>
+              <b>{{.Name}}</b>
+              <div style="font-size:11.5px;color:var(--faint)">{{.QualLabel}} · ID {{.ID}}</div>
+            </td>
+            <td>
+              <b style="color:var(--jade)">{{.Total}} / {{.Need}}</b>
+              <div style="font-size:11.5px;color:var(--dim)">Túi: {{.InBag}} · Rương: +{{.FromBoxes}}</div>
+            </td>
+            <td class="pb-plan">{{.PlanSummary}}</td>
+            <td style="text-align:right;white-space:nowrap">
+              <form method="post" action="/ev/phapbao" style="margin:0" onsubmit="return confirm('Xác nhận mở rương theo thứ tự cũ → mới và kích hoạt {{.Name}}?')">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="action" value="activate">
+                <input type="hidden" name="acc" value="{{$.SelectedID}}">
+                <input type="hidden" name="kind" value="{{.Kind}}">
+                <input type="hidden" name="id" value="{{.ID}}">
+                <button type="submit" class="mini">✨ Mở rương & Kích hoạt</button>
+              </form>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{end}}
+</div>
+
+<div class="card">
+  <h1>📦 Rương Pháp Bảo / Chí Bảo đang có (thứ tự ưu tiên Cũ → Mới: {{len .BoxesInBag}} loại)</h1>
+  {{if not .BoxesInBag}}
+    <p style="color:var(--dim)">Không có rương tự chọn Pháp Bảo / Chí Bảo nào trong túi.</p>
+  {{else}}
+    <div style="overflow-x:auto">
+      <table class="pb-tbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Tên rương</th>
+            <th>Loại</th>
+            <th>Số rương</th>
+            <th>Độ cũ (số lựa chọn)</th>
+            <th>Mảnh/rương</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range $i, $b := .BoxesInBag}}
+          <tr>
+            <td style="color:var(--faint)">{{$b.BoxID}}</td>
+            <td><b>{{$b.Name}}</b></td>
+            <td>{{$b.KindLabel}}</td>
+            <td><b style="color:var(--gold)">{{$b.Count}}</b></td>
+            <td>{{$b.OptionCount}} lựa chọn</td>
+            <td>{{if eq $b.PerBoxMin $b.PerBoxMax}}{{$b.PerBoxMin}}{{else}}{{$b.PerBoxMin}}–{{$b.PerBoxMax}}{{end}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{end}}
+</div>
+
+{{if .PartialPlans}}
+<div class="card">
+  <details>
+    <summary style="cursor:pointer;font-weight:600;color:var(--gold)">📊 Đang tích mảnh — chưa đủ kích hoạt ({{len .PartialPlans}} mục, bấm để xem)</summary>
+    <div style="overflow-x:auto;margin-top:10px">
+      <table class="pb-tbl">
+        <thead>
+          <tr>
+            <th>Loại</th>
+            <th>Tên</th>
+            <th>Hiện có (Túi + Rương)</th>
+            <th>Còn thiếu</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .PartialPlans}}
+          <tr>
+            <td><span class="pb-tag {{.Kind}}">{{.KindLabel}}</span></td>
+            <td><b>{{.Name}}</b></td>
+            <td>{{.Total}} / {{.Need}} <span style="color:var(--faint);font-size:11.5px">(Túi {{.InBag}} + Rương {{.FromBoxes}})</span></td>
+            <td style="color:var(--cinnabar)">Thiếu {{.Missing}} mảnh</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+{{end}}
+{{end}}
+
+<script>
+(function(){
+  var q = document.getElementById('pb-q');
+  var k = document.getElementById('pb-kind');
+  var tbl = document.getElementById('pb-ready-tbl');
+  if (!tbl) return;
+  function filter(){
+    var qv = (q && q.value || '').trim().toLowerCase();
+    var kv = (k && k.value || '').trim();
+    tbl.querySelectorAll('tbody tr').forEach(function(tr){
+      var okQ = !qv || (tr.getAttribute('data-name') || '').toLowerCase().indexOf(qv) >= 0;
+      var okK = !kv || tr.getAttribute('data-kind') === kv;
+      tr.style.display = (okQ && okK) ? '' : 'none';
+    });
+  }
+  if (q) q.addEventListener('input', filter);
+  if (k) k.addEventListener('change', filter);
+})();
+</script>
+{{end}}
