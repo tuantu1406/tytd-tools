@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 	"tytd_go/internal/model"
+	"tytd_go/internal/pack"
 )
 
 //go:embed phucdia/*
@@ -351,6 +352,10 @@ func pdApply(p *Player, u *model.User) {
 	p.pdPaused.Store(u.PDPause)
 	p.pdBlocked.Store(u.PDDisabled)
 	p.pdTask.Store(u.PDTaskChop)
+	if u.PDResolve && !u.PDPause && p.pdHeld.Swap(false) {
+		p.setChopStop(false)
+		go p.write(pack.Pack(S_GET_UNDEAL_EQUIP, []byte{}, p.UID))
+	}
 	limit := u.PDLimit
 	if limit == 0 {
 		limit = 3000
