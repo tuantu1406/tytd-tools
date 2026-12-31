@@ -930,3 +930,33 @@ func TestElixirCompDoAllDoableMode(t *testing.T) {
 		t.Fatal("DoAll: 506 must remain deleteable")
 	}
 }
+
+func TestElixirCompLeaderDeleteDead20_28_35(t *testing.T) {
+	guildPlants := map[int32]bool{861001: true}
+	guildMake := map[int32]bool{}
+
+	cases := []struct {
+		name   string
+		task   ecTaskInfo
+		synced bool
+		want   bool
+	}{
+		{"20pt 5 đơn Dược Tiên (506)", ecTaskInfo{TaskID: 1, State: "available", Score: 20, CompleteType: 506}, false, true},
+		{"28pt 10 đơn Dược Tiên (506)", ecTaskInfo{TaskID: 2, State: "available", Score: 28, CompleteType: 506}, false, true},
+		{"35pt 15 đơn Dược Tiên (506)", ecTaskInfo{TaskID: 3, State: "available", Score: 35, CompleteType: 506}, false, true},
+		{"20pt Thu hoạch Đan Hữu (514)", ecTaskInfo{TaskID: 4, State: "available", Score: 20, CompleteType: 514}, false, true},
+		{"28pt Nâng cấp Linh Thực (501)", ecTaskInfo{TaskID: 5, State: "available", Score: 28, CompleteType: 501}, false, true},
+		{"35pt Nâng cấp Linh Thực (501)", ecTaskInfo{TaskID: 6, State: "available", Score: 35, CompleteType: 501}, false, true},
+		{"20pt cây không ai trồng được (synced)", ecTaskInfo{TaskID: 7, State: "available", Score: 20, IsPlant: true, PlantID: 869999}, true, true},
+		{"28pt cây không ai trồng được (synced)", ecTaskInfo{TaskID: 8, State: "available", Score: 28, IsPlant: true, PlantID: 869999}, true, true},
+		{"35pt cây không ai trồng được (synced)", ecTaskInfo{TaskID: 9, State: "available", Score: 35, IsPlant: true, PlantID: 869999}, true, true},
+		{"20pt cây có người trồng được (giữ cho clone roll)", ecTaskInfo{TaskID: 10, State: "available", Score: 20, IsPlant: true, PlantID: 861001}, true, false},
+		{"35pt Chợ Tiên Tài (512 - giữ lại)", ecTaskInfo{TaskID: 11, State: "available", Score: 35, CompleteType: 512}, true, false},
+		{"50pt (không thuộc phạm vi xóa ngay 20/28/35)", ecTaskInfo{TaskID: 12, State: "available", Score: 50, CompleteType: 506}, true, false},
+	}
+	for _, tc := range cases {
+		if got := ecShouldDeleteDead20to35(tc.task, guildPlants, guildMake, tc.synced); got != tc.want {
+			t.Fatalf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

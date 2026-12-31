@@ -2686,6 +2686,17 @@ func ecIsUnplayableByGuild(t ecTaskInfo, guildCanPlant, guildCanMake map[int32]b
 	return false
 }
 
+// ecShouldDeleteDead20to35 returns true for 20đ / 28đ / 35đ tasks that clones & members always skip:
+//   - 506 (5/10/15 đơn Dược Tiên), 514 (Thu hoạch Đan Hữu), 501 (Nâng cấp Linh Thực)
+//   - Any 20/28/35pt plant/herb task that nobody in the guild can grow/make (after guildSynced).
+// Leader / Deputy can sweep-delete these IMMEDIATELY without waiting for clones to exhaust rolls.
+func ecShouldDeleteDead20to35(t ecTaskInfo, guildCanPlant, guildCanMake map[int32]bool, guildSynced bool) bool {
+	if t.TaskID <= 0 || t.State != "available" || t.Score <= 0 || t.Score >= ecScoreMemberMin {
+		return false
+	}
+	return ecIsUnplayableByGuild(t, guildCanPlant, guildCanMake, guildSynced)
+}
+
 // ecShouldDeleteSlot returns true if an available board slot should be deleted via 235807:
 //   - Any task with score < 35 (20đ / 28đ) when NOT in DoAllDoable mode
 //   - Any task (including <35đ in DoAllDoable mode, 35đ, and optionally 50đ) that nobody in the guild can do (501/506/514 or unplanted after full guild sync).
@@ -2703,13 +2714,21 @@ func ecShouldDeleteSlot(t ecTaskInfo, guildCanPlant, guildCanMake map[int32]bool
 	return ecIsUnplayableByGuild(t, guildCanPlant, guildCanMake, guildSynced)
 }
 
-// ecSweepLowTasks deletes all unclaimed <35pt slots (unless doAllDoable) and unplayable 35pt (and optionally 50pt) slots.
-func ecSweepLowTasks(h *ecHub, ep *EventPlayer, unionID int64, uid string, gc *ecGuildCache, board []ecTaskInfo, guildCanPlant, guildCanMake map[int32]bool, guildSynced, deleteDead50, doAllDoable bool) (int, []ecTaskInfo, bool) {
+// ecSweepLowTasks deletes unclaimed slots via 235807 (Bang Chủ / Bang Phó):
+//   - When allClonesOutOfRolls==false: deletes ONLY dead 20/28/35pt tasks (501/506/514 + unplantable plants).
+//   - When allClonesOutOfRolls==true: also deletes remaining <35pt (unless doAllDoable) and dead 50pt (if deleteDead50).
+func ecSweepLowTasks(h *ecHub, ep *EventPlayer, unionID int64, uid string, gc *ecGuildCache, board []ecTaskInfo, guildCanPlant, guildCanMake map[int32]bool, guildSynced, deleteDead50, doAllDoable, allClonesOutOfRolls bool) (int, []ecTaskInfo, bool) {
 	deleted := 0
 	latest := board
 	for i := range board {
 		t := board[i]
-		if !ecShouldDeleteSlot(t, guildCanPlant, guildCanMake, guildSynced, deleteDead50, doAllDoable) {
+		shouldDel := false
+		if allClonesOutOfRolls {
+			shouldDel = ecShouldDeleteSlot(t, guildCanPlant, guildCanMake, guildSynced, deleteDead50, doAllDoable)
+		} else {
+			shouldDel = ecShouldDeleteDead20to35(t, guildCanPlant, guildCanMake, guildSynced)
+		}
+		if !shouldDel {
 			continue
 		}
 		h.mu.Lock()
@@ -2722,15 +2741,15 @@ func ecSweepLowTasks(h *ecHub, ep *EventPlayer, unionID int64, uid string, gc *e
 
 		newBoard, _, err := ecDeleteTask(ep, unionID, t.TaskID)
 		if err != nil {
-			// Only mark noDeletePerm if the very first delete failed (guild permission denied).
-			// If this account already deleted >=1 slot, keep permission true for the next cycle.
-			if deleted == 0 && strings.Contains(err.Error(), "Mã ") {
+			// Only mark noDeletePerm on exact Game_Error-35816 ("Chỉ Bang Chủ/Bang Phó được từ bỏ...").
+			// Transient race errors (35804 expired, 35805 already taken, 35819 already deleted) must NOT lock out leader/deputy!
+			if strings.Contains(err.Error(), "35816") {
 				h.mu.Lock()
 				h.noDeletePerm[uid] = true
 				h.mu.Unlock()
 				return deleted, latest, false
 			}
-			break
+			continue
 		}
 		deleted++
 		if len(newBoard) > 0 {
@@ -2927,24 +2946,23 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 		return msg
 	}
 
-	// Only allow leader/deputy to delete <35pt / dead 35-50pt slots AFTER all online enabled clones
-	// in this guild have exhausted their roll attempts!
-	canDelete = canDelete && allClonesOutOfRolls
-
-	// Rule 2: Sweep <35pt slots AND unplayable 35/50pt slots (when guild board is synced & all clones finished rolling).
+	// Rule 2: Leader/Deputy ALWAYS sweeps dead 20/28/35pt slots (501/506/514 + unplantable plants) immediately.
+	// Once all clones finish rolling (allClonesOutOfRolls), also sweeps remaining <35pt and dead 50pt slots.
 	swept := 0
 	if canDelete {
 		var okPerm bool
-		swept, tl.Tasks, okPerm = ecSweepLowTasks(h, ep, unionID, u.ID, gc, tl.Tasks, guildCanPlant, guildCanMake, guildSynced, policy.DeleteDead50, policy.DoAllClone || policy.DoAllTV)
+		swept, tl.Tasks, okPerm = ecSweepLowTasks(h, ep, unionID, u.ID, gc, tl.Tasks, guildCanPlant, guildCanMake, guildSynced, policy.DeleteDead50, policy.DoAllClone || policy.DoAllTV, allClonesOutOfRolls)
 		canDelete = okPerm
 		if swept > 0 {
 			h.mu.Lock()
 			gc.Tasks = tl.Tasks
 			gc.UpdatedAt = time.Now().UnixMilli()
 			h.mu.Unlock()
-			h.addLog(name, role, clanName, fmt.Sprintf("Quét xóa %d ô (<35đ / 35-50đ không ai làm được)", swept), false)
+			h.addLog(name, role, clanName, fmt.Sprintf("Bang Chủ/Phó xóa %d ô NV rác (20/28/35đ: Dược Tiên/Đan Hữu/Linh Thực/cây không trồng được)", swept), false)
 		}
 	}
+	// Restrict decision-level "delete" fallback to full sweep after clones finish rolling.
+	canDelete = canDelete && allClonesOutOfRolls
 
 	canPlant := ecSetFromSlice(tl.CanPlant)
 	canMake := ecSetFromSlice(tl.CanMake)
@@ -3218,7 +3236,7 @@ func (t *TeleBot) ecSyncAccount(h *ecHub, u ecAccountInfo, ep *EventPlayer, doAc
 		shouldLog = true
 		runRollChain(curTask, dec.RefreshType)
 	case "delete":
-		delCnt, updated, _ := ecSweepLowTasks(h, ep, unionID, u.ID, gc, tl.Tasks, guildCanPlant, guildCanMake, guildSynced, policy.DeleteDead50, policy.DoAllClone || policy.DoAllTV)
+		delCnt, updated, _ := ecSweepLowTasks(h, ep, unionID, u.ID, gc, tl.Tasks, guildCanPlant, guildCanMake, guildSynced, policy.DeleteDead50, policy.DoAllClone || policy.DoAllTV, allClonesOutOfRolls)
 		if delCnt > 0 {
 			actionMsg = fmt.Sprintf("Quét xóa %d ô (<35đ / 35-50đ không ai làm được)", delCnt)
 			shouldLog = true
