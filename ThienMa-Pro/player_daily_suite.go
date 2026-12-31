@@ -39,6 +39,11 @@ const (
 	WILDBOSS_REPEAT_CMD       = "000050fd" // 20733 -> 02dd (SERVER_DAILY_WILDBOSS_SWEEP)
 
 	dailySuiteConfigFile = "daily_suite_config.json"
+
+	pdBitUnionShopPeach int64 = 134217728  // 1 << 27
+	pdBitInvade5        int64 = 268435456  // 1 << 28
+	pdBitMailClaimAll   int64 = 536870912  // 1 << 29
+	pdBitWildBossPeach  int64 = 1073741824 // 1 << 30
 )
 
 type unionShopPeachItem struct {
@@ -117,6 +122,10 @@ type playerDailySuiteState struct {
 	wildBossRepeatUsed int32
 	wildBossLoaded     bool
 	lastDayRun         string // YYYY-MM-DD in ICT
+	lastShopDay        string
+	lastInvadeDay      string
+	lastWildBossDay    string
+	lastMailAt         time.Time
 	lastSummary        string
 	lastRunAt          time.Time
 }
@@ -515,7 +524,16 @@ func (p *Player) RunDailySuite(ctx context.Context, opts DailySuiteOpts) string 
 	return summary
 }
 
-// autoDailySuite runs automatically once per ICT day when global AutoEnabled is on.
+func (p *Player) pdDailyEnabled(bit int64) bool {
+	if p == nil || !p.Running || p.pdPaused.Load() {
+		return false
+	}
+	return p.pdBlocked.Load()&bit == 0
+}
+
+// autoDailySuite runs each of the 4 Daily toggles enabled in the "📋 Hàng ngày" tab (pdBits)
+// automatically per account: Shop Bang (Đào Tiên), Dị Thú 5 lượt, Yêu Vương (Free+Ngọc) once/ICT-day,
+// and Nhận Thư tất cả every 2 hours.
 func (p *Player) autoDailySuite() {
 	select {
 	case <-p.ctx.Done():
@@ -523,23 +541,64 @@ func (p *Player) autoDailySuite() {
 	case <-time.After(35 * time.Second):
 	}
 	for {
-		cfg := getDailySuiteConfig()
-		if cfg.AutoEnabled && p.Running {
-			today := time.Now().In(ictZone).Format("2006-01-02")
+		if p.Running && !p.pdPaused.Load() {
+			now := time.Now()
+			today := now.In(ictZone).Format("2006-01-02")
 			st := p.dailySuiteState()
 			st.mu.Lock()
-			ran := st.lastDayRun == today
+			needShop := p.pdDailyEnabled(pdBitUnionShopPeach) && st.lastShopDay != today
+			needInvade := p.pdDailyEnabled(pdBitInvade5) && st.lastInvadeDay != today
+			needWB := p.pdDailyEnabled(pdBitWildBossPeach) && st.lastWildBossDay != today
+			needMail := p.pdDailyEnabled(pdBitMailClaimAll) && (st.lastMailAt.IsZero() || now.Sub(st.lastMailAt) >= 2*time.Hour)
 			st.mu.Unlock()
-			if !ran {
+
+			if needMail || needShop || needInvade || needWB {
 				ctx, cancel := context.WithTimeout(p.ctx, 45*time.Second)
-				_ = p.RunDailySuite(ctx, cfg)
+				var parts []string
+				if needMail {
+					_, _, d := p.DailyMailClaimAll(ctx)
+					parts = append(parts, d)
+					st.mu.Lock()
+					st.lastMailAt = time.Now()
+					st.mu.Unlock()
+				}
+				if needShop {
+					_, _, d := p.DailyUnionShopPeach(ctx)
+					parts = append(parts, d)
+					st.mu.Lock()
+					st.lastShopDay = today
+					st.mu.Unlock()
+				}
+				if needInvade {
+					_, d := p.DailyInvade5(ctx)
+					parts = append(parts, d)
+					st.mu.Lock()
+					st.lastInvadeDay = today
+					st.mu.Unlock()
+				}
+				if needWB {
+					_, _, d := p.DailyWildBoss(ctx, true, 12)
+					parts = append(parts, d)
+					st.mu.Lock()
+					st.lastWildBossDay = today
+					st.mu.Unlock()
+				}
 				cancel()
+				if len(parts) > 0 {
+					summary := strings.Join(parts, " · ")
+					st.mu.Lock()
+					st.lastDayRun = today
+					st.lastSummary = summary
+					st.lastRunAt = time.Now()
+					st.mu.Unlock()
+					log.Printf("[DailyHangNgay] %s: %s", p.Username, summary)
+				}
 			}
 		}
 		select {
 		case <-p.ctx.Done():
 			return
-		case <-time.After(5 * time.Minute):
+		case <-time.After(2 * time.Minute):
 		}
 	}
 }

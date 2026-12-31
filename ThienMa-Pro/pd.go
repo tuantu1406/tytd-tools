@@ -171,7 +171,7 @@ type pdInput struct {
 	}
 }
 
-var pdBits = map[string]int64{"autoDoKiep": 1, "autoNhanQuaCay": 2, "autoGiamCay": 4, "autoCuuuSchedule": 8, "autoUnionTask": 16, "autoUnionBounty": 32, "autoUnionDaily": 64, "autoUnionTreasure": 128, "autoFreeSpin": 256, "autoElixirWater": 512, "autoYard": 1024, "autoPupilTrain": 2048, "autoPhapTacThaiSo": 4096, "danGioiAutoLoop": 8192, "rbt_tree": 16384, "rbt_shop": 32768, "rbt_reward": 65536, "rbt_rank": 131072, "wy_tree": 262144, "wy_shop": 524288, "wy_gift": 1048576, "wy_reward": 2097152, "wy_help": 4194304, "tm_ll": 8388608, "sw_shop": 16777216, "ty_welfare": 33554432, "ty_explore": 67108864}
+var pdBits = map[string]int64{"autoDoKiep": 1, "autoNhanQuaCay": 2, "autoGiamCay": 4, "autoCuuuSchedule": 8, "autoUnionTask": 16, "autoUnionBounty": 32, "autoUnionDaily": 64, "autoUnionTreasure": 128, "autoFreeSpin": 256, "autoElixirWater": 512, "autoYard": 1024, "autoPupilTrain": 2048, "autoPhapTacThaiSo": 4096, "danGioiAutoLoop": 8192, "rbt_tree": 16384, "rbt_shop": 32768, "rbt_reward": 65536, "rbt_rank": 131072, "wy_tree": 262144, "wy_shop": 524288, "wy_gift": 1048576, "wy_reward": 2097152, "wy_help": 4194304, "tm_ll": 8388608, "sw_shop": 16777216, "ty_welfare": 33554432, "ty_explore": 67108864, "autoUnionShopPeach": 134217728, "autoInvade5": 268435456, "autoMailClaimAll": 536870912, "autoWildBossPeach": 1073741824}
 
 func (p *Player) pdWait(bit int64) bool {
 	for p.pdPaused.Load() || p.pdBlocked.Load()&bit != 0 {
