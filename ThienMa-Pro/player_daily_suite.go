@@ -128,6 +128,179 @@ type playerDailySuiteState struct {
 	lastMailAt         time.Time
 	lastSummary        string
 	lastRunAt          time.Time
+	jade               int64
+	peach              int64
+	bagSeen            bool
+	level              int32
+	fightValue         string
+}
+
+// dailyStatsMergeBag captures Tiên Ngọc (100000) and Đào Tiên (100004) from 012d bag sync frames.
+func (p *Player) dailyStatsMergeBag(data []byte) {
+	if p == nil || len(data) == 0 {
+		return
+	}
+	var gotJade, gotPeach bool
+	var jadeVal, peachVal int64
+	b := data
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 1 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+			var propID int32
+			var numStr string
+			for len(sub) > 0 {
+				sn, styp, snn := protowire.ConsumeTag(sub)
+				if snn < 0 {
+					break
+				}
+				sub = sub[snn:]
+				if sn == 1 && styp == protowire.VarintType {
+					v, k := protowire.ConsumeVarint(sub)
+					if k < 0 {
+						break
+					}
+					propID = int32(v)
+					sub = sub[k:]
+				} else if sn == 2 && styp == protowire.BytesType {
+					s, k := protowire.ConsumeString(sub)
+					if k < 0 {
+						break
+					}
+					numStr = s
+					sub = sub[k:]
+				} else {
+					k := protowire.ConsumeFieldValue(sn, styp, sub)
+					if k < 0 {
+						break
+					}
+					sub = sub[k:]
+				}
+			}
+			if propID == 100000 {
+				v, _ := strconv.ParseInt(strings.TrimSpace(numStr), 10, 64)
+				jadeVal = v
+				gotJade = true
+			} else if propID == 100004 {
+				v, _ := strconv.ParseInt(strings.TrimSpace(numStr), 10, 64)
+				peachVal = v
+				gotPeach = true
+			}
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	st := p.dailySuiteState()
+	st.mu.Lock()
+	st.bagSeen = true
+	if gotJade {
+		st.jade = jadeVal
+	}
+	if gotPeach {
+		st.peach = peachVal
+	}
+	st.mu.Unlock()
+}
+
+// dailyStatsMergeAttr parses PlayerAttributeDataMsg (00c9): f1=realmsId (level), f3=fightValue.
+func (p *Player) dailyStatsMergeAttr(data []byte) {
+	if p == nil || len(data) == 0 {
+		return
+	}
+	var lv int32
+	var fv string
+	b := data
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 1 && typ == protowire.VarintType {
+			v, k := protowire.ConsumeVarint(b)
+			if k < 0 {
+				break
+			}
+			if v > 0 && v < 100000 {
+				lv = int32(v)
+			}
+			b = b[k:]
+		} else if num == 3 && typ == protowire.BytesType {
+			s, k := protowire.ConsumeString(b)
+			if k < 0 {
+				break
+			}
+			fv = s
+			b = b[k:]
+		} else {
+			m := protowire.ConsumeFieldValue(num, typ, b)
+			if m < 0 {
+				break
+			}
+			b = b[m:]
+		}
+	}
+	if lv <= 0 && fv == "" {
+		return
+	}
+	st := p.dailySuiteState()
+	st.mu.Lock()
+	if lv > 0 {
+		st.level = lv
+	}
+	if fv != "" {
+		st.fightValue = fv
+	}
+	st.mu.Unlock()
+}
+
+// dailyStatsMergeWrappedAttr extracts f3=PlayerAttributeDataMsg from 00ca / 00cc responses.
+func (p *Player) dailyStatsMergeWrappedAttr(data []byte) {
+	if p == nil || len(data) == 0 {
+		return
+	}
+	b := data
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		if num == 3 && typ == protowire.BytesType {
+			sub, m := protowire.ConsumeBytes(b)
+			if m >= 0 {
+				p.dailyStatsMergeAttr(sub)
+			}
+			return
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b)
+		if m < 0 {
+			break
+		}
+		b = b[m:]
+	}
+}
+
+func (p *Player) pdLiveStats() (level int32, jade int64, peach int64, fightValue string, hasBag bool) {
+	if p == nil {
+		return 0, 0, 0, "", false
+	}
+	st := p.dailySuiteState()
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	return st.level, st.jade, st.peach, st.fightValue, st.bagSeen
 }
 
 var playerDailySuiteStore = struct {

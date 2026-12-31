@@ -1117,8 +1117,8 @@ async function ve_ngoai() {
 // Chọn ô / kéo chọn vùng / Shift+mũi tên · gõ là sửa (F2 / Enter / bấm đúp giữ chữ cũ) · Enter ↓ Tab → Esc thôi · Delete xoá vùng
 // Ctrl+A / C / X / V (dán từ Excel nhiều ô) · kéo ô vuông góc vùng để điền xuống (số cuối tự tăng như bot) · cột # bấm = tích acc
 // (Shift = tích liền dải), # tiêu đề = tích hết / bỏ hết. Dòng trống cuối nhóm: gõ TK + MK là thêm acc.
-const COT_TV = [["tk", "Tài khoản", 1], ["mk", "Mật khẩu", 1], ["sv", "SV", 1], ["uid", "UID"], ["ten_nv", "Nhân vật"], ["ten_bang","Bang hội"]];
-const COT_CL = [["ten_moi", "Tên mới", 1], ["ngoc", "Tiên Ngọc"], ["cap", "Cấp"], ["canh_gioi", "Cảnh giới"], ["yeu_luc", "Yêu Lực"]];
+const COT_TV = [["tk", "Tài khoản", 1], ["mk", "Mật khẩu", 1], ["sv", "SV", 1], ["uid", "UID"], ["ten_nv", "Nhân vật"], ["ten_bang","Bang hội"], ["cap", "Lv"], ["ngoc", "Tiên Ngọc"], ["dao", "Đào"]];
+const COT_CL = [["ten_moi", "Tên mới", 1], ["canh_gioi", "Cảnh giới"], ["yeu_luc", "Yêu Lực"]];
 S.ba = { hoan: [], lai: [], nhom: "", loai: "all", tim: "", chi_loi: false, phan: [], moc: null, nhap: {}, vung: null, dang: [0, 0], neo: [0, 0], sua: null, keo: null, fill: null, cot: [], dong: [], khoa: "" };
 
 // thẻ = 1 nhóm (chứa trực tiếp cả người chơi + clone, tối đa 65 acc) · "" = Tất cả
@@ -1186,7 +1186,10 @@ function o_gt(a, ma) {
   if (ma === "sv") return a.sv ?? "";
   if (ma === "tt") return chu_tt(a);
   if (ma === "web") return a.ghep ? "🔗 Bot Gói" : a.loai !== "tv" ? "—" : a.web_on ? "🟢 đang vào" : a.web_luc ? `⚪ rời ${gio_ngan(a.web_luc)}` : "⚪ chưa vào";
-  if(ma==="ten_bang")return a.ten_bang||(a.id_bang?"#"+a.id_bang:a.online?"Đang đồng bộ":"—");if (ma === "ngoc") return so_dep(a.ngoc);
+  if(ma==="ten_bang")return a.ten_bang||(a.id_bang?"#"+a.id_bang:a.online?"Đang đồng bộ":"—");
+  if (ma === "cap") return a.cap ? "Lv." + a.cap : (a.online ? "…" : "—");
+  if (ma === "ngoc") return a.ngoc === "" || a.ngoc == null ? (a.online ? "…" : "—") : so_dep(a.ngoc);
+  if (ma === "dao") return a.dao === "" || a.dao == null ? (a.online ? "…" : "—") : so_dep(a.dao);
   return a[ma] ?? "";
 }
 function o_chu(d, ma) {                                    // chữ hiển thị của ô

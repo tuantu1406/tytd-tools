@@ -1035,6 +1035,7 @@ func (p *Player) wsHandler() {
 				p.pharmMergeBagSync(realData)
 				p.renameMergeBagSync(realData)
 				p.treasureMergeBagSync(realData)
+				p.dailyStatsMergeBag(realData)
 
 			case SERVER_MAGIC_TREASURE_PLAYER_DATA:
 				p.treasureMergeMagicTreasureSync(realData, true)
@@ -1583,9 +1584,11 @@ func (p *Player) wsHandler() {
 				}
 			case SERVER_ATTR_DATA_SYNC:
 				p.handleAttrDataSync(realData)
+				p.dailyStatsMergeAttr(realData)
 
 			case SERVER_EQUIP_DEAL_RESP:
 				p.handleEquipDealResp(realData)
+				p.dailyStatsMergeWrappedAttr(realData)
 
 			case SERVER_CHAT_CAY:
 				go p.handleChatCay(realData)

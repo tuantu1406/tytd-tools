@@ -89,7 +89,20 @@ func (b *pdBridge) status(rows []model.User) obj {
 		}
 		ep := tmPlayer(v)
 		clan, clanID := ep.pdClan()
-		a = append(a, obj{"ten_bang": clan, "id_bang": clanID, "resourcesOn": ep.resourceState()["on"] == true, "resourcesReady": ep != nil, "tk": pdAccountKey(u.Username, u.ServerID), "user": u.Username, "sv": u.ServerID, "uid": uid, "ten_nv": u.IngameName, "ten_moi": u.PDName, "nhom_id": pdGroup(u), "loai": pdRole(u), "online": online, "dang_chay": online, "tam_dung": u.PDPause, "trang_thai": state, "loi": !online && !ok && !u.LastLoginFail.IsZero()})
+		var capVal, ngocVal, daoVal any = "", "", ""
+		yeuLuc := ""
+		if pl, okP := v.(*Player); okP && online {
+			lv, jd, pc, fv, hasBag := pl.pdLiveStats()
+			if lv > 0 {
+				capVal = lv
+			}
+			if hasBag {
+				ngocVal = jd
+				daoVal = pc
+			}
+			yeuLuc = fv
+		}
+		a = append(a, obj{"ten_bang": clan, "id_bang": clanID, "cap": capVal, "ngoc": ngocVal, "dao": daoVal, "yeu_luc": yeuLuc, "resourcesOn": ep.resourceState()["on"] == true, "resourcesReady": ep != nil, "tk": pdAccountKey(u.Username, u.ServerID), "user": u.Username, "sv": u.ServerID, "uid": uid, "ten_nv": u.IngameName, "ten_moi": u.PDName, "nhom_id": pdGroup(u), "loai": pdRole(u), "online": online, "dang_chay": online, "tam_dung": u.PDPause, "trang_thai": state, "loi": !online && !ok && !u.LastLoginFail.IsZero()})
 	}
 	return obj{"acc": a}
 }
