@@ -346,40 +346,43 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 	case hbActivityType: // 305 Đại Náo Thiên Cung
 		return p.HeavenBattleDailyWelfare()
 
-	case puppetActivityType: // 321 Ngự Khôi Tranh Phong
+	case puppetActivityType: // 321 Ngự Khôi Tranh Phong — full background auto (strictly excludes union challenge 232119/232127)
 		_, _ = p.phase2RoundTrip(PUPPET_ENTER_CMD, SERVER_PUPPET_ENTER, reqAct, 4*time.Second)
-		_, _ = p.phase2RoundTrip(PUPPET_WORSHIP_CMD, SERVER_PUPPET_WORSHIP, reqAct, 3*time.Second)
 		_, _ = p.phase2RoundTrip(PUPPET_ASSIST_RWD_CMD, SERVER_PUPPET_ASSIST_RWD, reqAct, 3*time.Second)
-		_, _ = p.phase2RoundTrip(PUPPET_GET_WELFARE_CMD, SERVER_PUPPET_GET_WELFARE, tylooReqGetWelfareAll(aid), 3*time.Second)
-		_, _ = p.phase2RoundTrip(PUPPET_WELFARE_RWD_CMD, SERVER_PUPPET_WELFARE_RWD, reqAct, 3*time.Second)
+		// Step 1: Full welfare parity (Worship + Blessings + Rescue/Assist + 21003/Mall#127 + Send 3 Khóa Linh Lung + Claim Union Locks & Tinh Bàn)
+		w1 := p.PuppetDailyWelfare()
 		if p.EventUseItemEnabled("ngukhoi") {
 			p.UseEventItem("ngukhoi", 1)
 		}
-		// Free dice rolls (bounded to 10 per cycle) + 3-turn forge tile + wear/optimize + resolve/box
-		_ = p.PuppetSync()
-		rolls := 0
-		for i := 0; i < 10; i++ {
-			raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, reqAct, 4*time.Second)
+		// Step 2: Drain all regenerated stamina (fixes ret=f1, handles Yển Giới monster askHelp=1, 3-turn Forge, Wear+3x3 Optimize, Resolve+OpenBox)
+		d1 := p.PuppetDrainStamina("appearance_quality_level")
+		// Step 3: Post-drain second pass — claim newly unlocked stamina/forge/resolve milestones & send/claim any newly earned Khóa Linh Lung / Tinh Bàn
+		b2, c2 := p.phase2RunGeneric21003(puppetActivityType, aid)
+		for _, lockID := range []int32{105324, 105325, 105326} {
+			for tries := 0; tries < 10; tries++ {
+				raw, err := p.phase2RoundTrip(PUPPET_SEND_WELFARE_CMD, SERVER_PUPPET_SEND_WELFARE,
+					puppetReqSendWelfare(aid, lockID, 1), 3*time.Second)
+				if err != nil {
+					break
+				}
+				if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
+					break
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+		_, _ = p.phase2RoundTrip(PUPPET_GET_WELFARE_CMD, SERVER_PUPPET_GET_WELFARE, tylooReqGetWelfareAll(aid), 3*time.Second)
+		for i := 0; i < 6; i++ {
+			raw, err := p.phase2RoundTrip(PUPPET_WELFARE_RWD_CMD, SERVER_PUPPET_WELFARE_RWD, reqAct, 3*time.Second)
 			if err != nil {
 				break
 			}
-			ret, _ := tylooExtractFieldBytes(raw, 2)
-			if ret != 0 {
+			if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
 				break
 			}
-			rolls++
-			_ = p.PuppetSync()
-			if p.PuppetSnapshotOf().ActiveEventID > 0 {
-				_ = p.PuppetForge3Turns("appearance_quality_level")
-			} else {
-				_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, reqAct, 3*time.Second)
-			}
-			time.Sleep(150 * time.Millisecond)
+			time.Sleep(120 * time.Millisecond)
 		}
-		_ = p.PuppetWearAndOptimize()
-		_ = p.PuppetResolveAndClaimBox()
-		b, c := p.phase2RunGeneric21003(actType, aid)
-		msg := fmt.Sprintf("Tung %d xúc xắc free + linh thạch + welfare (shop %d, mốc %d)", rolls, b, c)
+		msg := fmt.Sprintf("Ngự Khôi Auto: [%s] → [%s] → Quét mốc đợt 2 (shop +%d, mốc +%d)", w1, d1, b2, c2)
 		p.phase2SetStatus(actType, msg)
 		return msg
 
@@ -407,7 +410,7 @@ func (p *Player) phase2AutoLoop() {
 			{p.AutoMonopoly, monoActivityType},
 			{p.AutoWarSeason, wsActivityType},
 			{p.AutoHeavenBattle, hbActivityType},
-			{p.AutoPuppetWarfare, puppetActivityType},
+			{true, puppetActivityType}, // 321 Ngự Khôi Tranh Phong: always run full background auto (excl. union challenge) whenever event is open
 		}
 		for _, ck := range checks {
 			if !p.pdEventDay()||!ck.on {
