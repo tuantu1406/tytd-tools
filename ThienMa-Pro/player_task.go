@@ -213,6 +213,7 @@ func (p *Player) taskHandleList(data []byte, full bool) {
 		default:
 		}
 	}
+	p.mainTaskKickNotify()
 }
 
 func (p *Player) taskHandleReward(data []byte) {

@@ -892,6 +892,7 @@ func (p *Player) Run() bool {
 	go p.autoGatherEnergy()
 	go p.autoUnionDaily()
 	go p.autoDailySuite()
+	go p.autoMainTaskLoop()
 	go p.autoUnionTreasure()
 	go p.autoElixirWater()
 	go p.activityRefresh()
