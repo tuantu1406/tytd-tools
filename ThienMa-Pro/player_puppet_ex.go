@@ -186,10 +186,9 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	if !syncOK {
 		return fmt.Sprintf("Đồng bộ Ngự Khôi thất bại (tạm bỏ qua lượt này · Khôi Lỗi Lv.%d)", s0.PuppetLevel)
 	}
-	// Pre-roll cleanup: wear stronger equips, resolve surplus & open reward boxes BEFORE rolling
-	// (opening resolve boxes can also grant stamina, and prevents 32120/32161 mid-roll!).
+	// Pre-roll cleanup: wear stronger equips (no swap storm!), resolve surplus & open reward boxes BEFORE rolling
 	if s0.BagCount > 0 || s0.ResolveNum > 0 {
-		_ = p.PuppetWearAndOptimize()
+		_, _, _ = p.PuppetWearStrongerOnly()
 		_ = p.PuppetResolveAndClaimBox()
 		_, _ = syncPuppet()
 	}
@@ -202,7 +201,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	for step := 0; step < 150; step++ {
 		snap := p.PuppetSnapshotOf()
 		if snap.BagCount >= 7 || snap.ResolveNum >= 10 {
-			_ = p.PuppetWearAndOptimize()
+			_, _, _ = p.PuppetWearStrongerOnly()
 			_ = p.PuppetResolveAndClaimBox()
 			snap, _ = syncPuppet()
 		}
@@ -218,8 +217,17 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 				breq = pwVarintField(breq, 1, uint64(aid))
 				breq = pwVarintField(breq, 2, uint64(snap.ActiveEventID))
 				breq = pwVarintField(breq, 4, 0) // askHelp = 0 (tự phá bẫy theo RemotePuppetWarfareEventTrapView)
-				_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, breq, 4*time.Second)
-				time.Sleep(250 * time.Millisecond)
+				for try := 0; try < 3; try++ {
+					rawB, errB := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, breq, 4*time.Second)
+					if errB == nil {
+						if rB, _ := tylooExtractFieldBytes(rawB, 1); rB == 30 {
+							time.Sleep(1500 * time.Millisecond)
+							continue
+						}
+					}
+					break
+				}
+				time.Sleep(300 * time.Millisecond)
 				snap, _ = syncPuppet()
 			}
 			if snap.Trapped {
@@ -315,9 +323,9 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 				time.Sleep(1500 * time.Millisecond)
 				continue
 			}
-			// 32120 = Túi đồ đầy, 32161 = Rương tách đồ đầy -> dọn túi + mở rương ngay rồi tiếp tục xả!
+			// 32120 = Túi đồ đầy, 32161 = Rương tách đồ đầy -> dọn túi nhanh (không swap lưới) + mở rương ngay!
 			if ret == 32120 || ret == 32161 {
-				_ = p.PuppetWearAndOptimize()
+				_, _, _ = p.PuppetWearStrongerOnly()
 				_ = p.PuppetResolveAndClaimBox()
 				_, _ = syncPuppet()
 				continue

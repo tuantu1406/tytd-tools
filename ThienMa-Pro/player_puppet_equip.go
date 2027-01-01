@@ -676,23 +676,20 @@ func (p *Player) selectBestForgeEquip(equips []PuppetEquipInfo, mode string) (Pu
 	return pool[0], true
 }
 
-// PuppetWearAndOptimize wears stronger bag equips (232114) and then runs
-// pairwise slot-swapping (232116) against the server's real power calculation
-// to maximize combat power.
-func (p *Player) PuppetWearAndOptimize() string {
+// PuppetWearStrongerOnly wears stronger bag equips (232114) WITHOUT running
+// pairwise 232116 slot-swap probes (safe & fast for mid-roll bag cleanup, avoids ret=30 rate-limit).
+func (p *Player) PuppetWearStrongerOnly() (worn int, equips []PuppetEquipInfo, curPower *big.Int) {
 	aid, ok := p.activeIDForType(puppetActivityType)
 	if !ok {
-		return "Ngự Khôi Tranh Phong (321) chưa mở"
+		return 0, nil, big.NewInt(0)
 	}
 	_ = p.PuppetSync()
 	st := p.mpEnsure()
 	st.mu.Lock()
-	equips := append([]PuppetEquipInfo(nil), st.puppetEquips...)
-	curPower := parseBigPower(st.puppetSnap.Power)
+	equips = append([]PuppetEquipInfo(nil), st.puppetEquips...)
+	curPower = parseBigPower(st.puppetSnap.Power)
 	st.mu.Unlock()
 
-	worn := 0
-	// Step 1: Compare bag equips against weaker equipped items.
 	var bag, equipped []PuppetEquipInfo
 	for _, eq := range equips {
 		if puppetIsEquipped(eq) {
@@ -706,7 +703,6 @@ func (p *Player) PuppetWearAndOptimize() string {
 	})
 	for _, bEq := range bag {
 		bPow := puppetEquipEffectivePower(bEq)
-		// Find weakest equipped item of same part (or weakest overall if part == 0).
 		weakIdx := -1
 		for i, eEq := range equipped {
 			if bEq.Part > 0 && eEq.Part > 0 && bEq.Part != eEq.Part {
@@ -717,7 +713,6 @@ func (p *Player) PuppetWearAndOptimize() string {
 			}
 		}
 		if weakIdx < 0 && len(equipped) < 9 {
-			// Empty slot on 3x3 grid for this equip part — wear directly into first free (x,y)!
 			occ := map[[2]int32]bool{}
 			for _, eEq := range equipped {
 				occ[[2]int32{eEq.XLine, eEq.YLine}] = true
@@ -752,7 +747,7 @@ func (p *Player) PuppetWearAndOptimize() string {
 						}
 					}
 				}
-				time.Sleep(150 * time.Millisecond)
+				time.Sleep(250 * time.Millisecond)
 			}
 			continue
 		}
@@ -770,7 +765,6 @@ func (p *Player) PuppetWearAndOptimize() string {
 					if newPowStr != "" {
 						curPower = parseBigPower(newPowStr)
 					}
-					// Refresh equipped slice from updated equips.
 					equipped = equipped[:0]
 					for _, eq := range equips {
 						if puppetIsEquipped(eq) {
@@ -779,18 +773,39 @@ func (p *Player) PuppetWearAndOptimize() string {
 					}
 				}
 			}
-			time.Sleep(150 * time.Millisecond)
+			time.Sleep(250 * time.Millisecond)
+		}
+	}
+	st.mu.Lock()
+	st.puppetEquips = equips
+	if curPower.Sign() > 0 {
+		st.puppetSnap.Power = curPower.String()
+	}
+	st.mu.Unlock()
+	return worn, equips, curPower
+}
+
+// PuppetWearAndOptimize wears stronger bag equips (232114) and then runs
+// gentle pairwise slot-swapping (232116) against the server's real power calculation
+// to maximize combat power without triggering ret=30 rate limits.
+func (p *Player) PuppetWearAndOptimize() string {
+	aid, ok := p.activeIDForType(puppetActivityType)
+	if !ok {
+		return "Ngự Khôi Tranh Phong (321) chưa mở"
+	}
+	worn, equips, curPower := p.PuppetWearStrongerOnly()
+	var equipped []PuppetEquipInfo
+	for _, eq := range equips {
+		if puppetIsEquipped(eq) {
+			equipped = append(equipped, eq)
 		}
 	}
 
-	// Step 2: Optimize equipped slot positions via 232116 hill-climbing.
-	// Try swapping pairs of equipped slots; keep swap ONLY if server power strictly increases,
-	// otherwise immediately swap back so power never drops.
+	// Step 2: Gentle pairwise slot-swapping (maxProbes=8, 350ms spacing) to avoid ret=30 rate limit.
 	swapsKept := 0
 	if len(equipped) >= 2 {
-		// Limit total probes to keep network load polite.
 		probes := 0
-		maxProbes := 18
+		maxProbes := 8
 		for i := 0; i < len(equipped) && probes < maxProbes; i++ {
 			for j := i + 1; j < len(equipped) && probes < maxProbes; j++ {
 				a, bSlot := equipped[i], equipped[j]
@@ -804,6 +819,10 @@ func (p *Player) PuppetWearAndOptimize() string {
 					continue
 				}
 				ret, newEqs, newPowStr := decodePuppetEquipList(raw, 2)
+				if ret == 30 {
+					time.Sleep(1500 * time.Millisecond)
+					break
+				}
 				if ret != 0 {
 					continue
 				}
@@ -821,15 +840,16 @@ func (p *Player) PuppetWearAndOptimize() string {
 						}
 					}
 				} else {
-					// Revert swap immediately.
+					time.Sleep(350 * time.Millisecond)
 					_, _ = p.phase2RoundTrip(PUPPET_EQUIP_CHANGE_CMD, SERVER_PUPPET_CHANGE,
 						puppetReqEquipChange(aid, bSlot.XLine, bSlot.YLine, a.XLine, a.YLine), 3*time.Second)
 				}
-				time.Sleep(140 * time.Millisecond)
+				time.Sleep(350 * time.Millisecond)
 			}
 		}
 	}
 
+	st := p.mpEnsure()
 	st.mu.Lock()
 	st.puppetEquips = equips
 	if curPower.Sign() > 0 {
@@ -860,15 +880,23 @@ func (p *Player) PuppetResolveAndClaimBox() string {
 	}
 	resolved := 0
 	if len(toResolve) > 0 {
-		raw, err := p.phase2RoundTrip(PUPPET_RESOLVE_EQUIP_CMD, SERVER_PUPPET_RESOLVE,
-			puppetReqResolve(aid, toResolve), 4*time.Second)
-		if err == nil {
+		for try := 0; try < 3; try++ {
+			raw, err := p.phase2RoundTrip(PUPPET_RESOLVE_EQUIP_CMD, SERVER_PUPPET_RESOLVE,
+				puppetReqResolve(aid, toResolve), 4*time.Second)
+			if err != nil {
+				break
+			}
 			ret, _ := tylooExtractFieldBytes(raw, 1)
+			if ret == 30 {
+				time.Sleep(1500 * time.Millisecond)
+				continue
+			}
 			if ret == 0 {
 				resolved = len(toResolve)
 			}
+			break
 		}
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(250 * time.Millisecond)
 	}
 	// Try opening resolve reward box (232123) up to 3 times if multiple boxes are ready.
 	boxes := 0
@@ -878,11 +906,15 @@ func (p *Player) PuppetResolveAndClaimBox() string {
 			break
 		}
 		ret, _ := tylooExtractFieldBytes(raw, 1)
+		if ret == 30 {
+			time.Sleep(1500 * time.Millisecond)
+			continue
+		}
 		if ret != 0 {
 			break
 		}
 		boxes++
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(250 * time.Millisecond)
 	}
 	_ = p.PuppetSync()
 	return fmt.Sprintf("Đã tách %d trang bị thừa, nhận %d rương quà tách", resolved, boxes)
