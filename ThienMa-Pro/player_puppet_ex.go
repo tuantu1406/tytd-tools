@@ -2,6 +2,7 @@ package tytd_go
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -171,61 +172,108 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	if !ok || aid <= 0 {
 		return "Ngự Khôi Tranh Phong (321) chưa mở"
 	}
-	_ = p.PuppetSync()
+	syncPuppet := func() PuppetSnapshot {
+		for tries := 0; tries < 2; tries++ {
+			if res := p.PuppetSync(); !strings.Contains(res, "timeout") {
+				break
+			}
+			time.Sleep(400 * time.Millisecond)
+		}
+		return p.PuppetSnapshotOf()
+	}
+	s0 := syncPuppet()
 	// Pre-roll cleanup: if bag or resolve box is already full (32120 / 32161), clear it BEFORE rolling!
-	if s0 := p.PuppetSnapshotOf(); s0.BagCount >= 8 || s0.ResolveNum >= 10 {
+	if s0.BagCount >= 8 || s0.ResolveNum >= 10 {
 		_ = p.PuppetWearAndOptimize()
 		_ = p.PuppetResolveAndClaimBox()
-		_ = p.PuppetSync()
+		_ = syncPuppet()
 	}
 	rolls, forges, monsters := 0, 0, 0
 	var lastRollRet int32
+	var evTrace string
+	triedForgeKey := [2]int32{-1, -1}
 	for step := 0; step < 80; step++ {
 		snap := p.PuppetSnapshotOf()
-		if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
-			// Yển Giới Yêu Tà (ô quái sự kiện trên đường đi):
-			// 1) Gọi Bang hỗ trợ (askHelp=1) để đồng đội ăn quà hỗ trợ
-			// 2) Rời khỏi ô quái (isLeave=1, field 8) để không kẹt lượt
-			// 3) Nếu server vẫn giữ quái, đánh 1 phát (action=1) rồi isLeave=1.
-			sendEv := func(field protowire.Number, val uint64) int32 {
+		if snap.Trapped && snap.ActiveEventID > 0 {
+			// Bẫy: gọi Bang giải cứu (askHelp=1, index=pos)
+			var treq []byte
+			treq = pwVarintField(treq, 1, uint64(aid))
+			treq = pwVarintField(treq, 2, uint64(snap.ActiveEventID))
+			if snap.Position > 0 {
+				treq = pwVarintField(treq, 3, uint64(snap.Position))
+			}
+			treq = pwVarintField(treq, 4, 1) // askHelp = 1
+			_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, treq, 4*time.Second)
+			time.Sleep(250 * time.Millisecond)
+			snap = syncPuppet()
+			if snap.Trapped {
+				lastRollRet = -32105
+				break
+			}
+		} else if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
+			// Yển Giới Yêu Tà (ô quái sự kiện) — xác nhận 100% từ RemotePuppetWarfareEventMonsterView:
+			//   action=3: Đánh quái (lượt đầu isUnAttack MIỄN PHÍ 0 lực! Giết được thì xong + rơi đồ)
+			//   action=1: Đánh dấu / Gọi Bang hỗ trợ (chỉ mở sau khi đã đánh action=3; nếu đang có quái cũ thì server trả markMonsterData -> gọi action=4 thay thế)
+			//   action=4: Thay thế quái đang gọi hỗ trợ
+			//   action=2: Rời đi (fallback)
+			var traces []string
+			sendEv := func(tag string, action uint64) int32 {
 				var mreq []byte
 				mreq = pwVarintField(mreq, 1, uint64(aid))
 				mreq = pwVarintField(mreq, 2, uint64(snap.ActiveEventID))
-				mreq = pwVarintField(mreq, field, val)
-				rawE, _ := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
-				rE, _ := tylooExtractFieldBytes(rawE, 1)
-				time.Sleep(300 * time.Millisecond)
+				if snap.Position > 0 {
+					mreq = pwVarintField(mreq, 3, uint64(snap.Position))
+				}
+				mreq = pwVarintField(mreq, 5, action)
+				rawE, errE := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
+				rE := int32(-99)
+				if errE == nil {
+					rE, _ = tylooExtractFieldBytes(rawE, 1)
+				}
+				traces = append(traces, fmt.Sprintf("%s:%d", tag, rE))
+				time.Sleep(280 * time.Millisecond)
+				snap = syncPuppet()
 				return rE
 			}
-			sendEv(4, 1) // askHelp = 1
-			_ = p.PuppetSync()
-			snap = p.PuppetSnapshotOf()
-			if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
-				sendEv(8, 1) // isLeave = 1
-				_ = p.PuppetSync()
-				snap = p.PuppetSnapshotOf()
-			}
-			if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
-				sendEv(5, 1) // action = 1 (attack once)
-				_ = p.PuppetSync()
-				snap = p.PuppetSnapshotOf()
-				if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
-					sendEv(8, 1) // isLeave = 1
-					_ = p.PuppetSync()
-					snap = p.PuppetSnapshotOf()
+			// 1) Đánh lượt đầu miễn phí (action=3) — giải tỏa lỗi 32154
+			sendEv("atk3", 3)
+			// 2) Nếu quái còn sống -> Gọi Bang hỗ trợ (action=1)
+			if snap.HasUnDealMonster {
+				r1 := sendEv("mark1", 1)
+				// Nếu đã có quái đang gọi hỗ trợ trước đó (ret==0 nhưng quái vẫn còn) -> thay thế (action=4)
+				if snap.HasUnDealMonster && r1 == 0 {
+					sendEv("rep4", 4)
 				}
+			}
+			// 3) Fallback rời đi (action=2) nếu vẫn chưa thoát ô quái
+			if snap.HasUnDealMonster {
+				sendEv("lv2", 2)
 			}
 			monsters++
 			if snap.HasUnDealMonster {
 				lastRollRet = -32104
+				evTrace = strings.Join(traces, ",")
 				break
 			}
 		} else if snap.ActiveEventID > 0 {
-			_ = p.PuppetForge3Turns(forgeMode)
-			forges++
-			time.Sleep(150 * time.Millisecond)
-			_ = p.PuppetSync()
-			snap = p.PuppetSnapshotOf()
+			fk := [2]int32{snap.Position, snap.ActiveEventID}
+			if fk != triedForgeKey {
+				triedForgeKey = fk
+				_ = p.PuppetForge3Turns(forgeMode)
+				forges++
+				time.Sleep(180 * time.Millisecond)
+				snap = syncPuppet()
+				// Nếu không phải ô rèn mà là ô mở rương / lật thẻ / đập chum (EventBox / EventDraw / EventOpenCan / EventCombo):
+				// client gốc gửi {activityId, eventId} không kèm trường phụ.
+				if snap.ActiveEventID > 0 && !snap.HasUnDealMonster && !snap.Trapped {
+					var oreq []byte
+					oreq = pwVarintField(oreq, 1, uint64(aid))
+					oreq = pwVarintField(oreq, 2, uint64(snap.ActiveEventID))
+					_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, oreq, 4*time.Second)
+					time.Sleep(200 * time.Millisecond)
+					snap = syncPuppet()
+				}
+			}
 		}
 		if snap.Strength <= 0 {
 			break
@@ -242,14 +290,14 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			if ret == 32120 || ret == 32161 {
 				_ = p.PuppetWearAndOptimize()
 				_ = p.PuppetResolveAndClaimBox()
-				_ = p.PuppetSync()
+				_ = syncPuppet()
 				continue
 			}
 			break
 		}
 		rolls++
 		time.Sleep(350 * time.Millisecond)
-		_ = p.PuppetSync()
+		_ = syncPuppet()
 	}
 	// Post-roll: wear stronger equips (incl. empty 3x3 slots), optimize grid slots, resolve surplus & claim boxes.
 	_ = p.PuppetWearAndOptimize()
@@ -257,7 +305,11 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	snap := p.PuppetSnapshotOf()
 	retNote := ""
 	if lastRollRet != 0 && snap.Strength > 0 {
-		retNote = fmt.Sprintf(" [dừng:ret=%d,trapped=%v,ev=%d,bag=%d]", lastRollRet, snap.Trapped, snap.ActiveEventID, snap.BagCount)
+		if evTrace != "" {
+			retNote = fmt.Sprintf(" [dừng:ret=%d,pos=%d,ev=%d,bag=%d,tr=%s]", lastRollRet, snap.Position, snap.ActiveEventID, snap.BagCount, evTrace)
+		} else {
+			retNote = fmt.Sprintf(" [dừng:ret=%d,trapped=%v,ev=%d,bag=%d]", lastRollRet, snap.Trapped, snap.ActiveEventID, snap.BagCount)
+		}
 	}
 	return fmt.Sprintf("Đã xả %d Tinh Bàn, rèn %d lần, gọi hỗ trợ %d quái, tối ưu đồ & tách quà (KHÔNG tiêu item) · Còn %d lực · Khôi Lỗi Lv.%d%s",
 		rolls, forges, monsters, snap.Strength, snap.PuppetLevel, retNote)
@@ -347,8 +399,8 @@ func (p *Player) PuppetDailyWelfare() string {
 
 	// 2. Achievements/Milestones + Free/AD/Jade packs (BEFORE sending/claiming Linh Lung Khóa!)
 	shopB, condC := p.phase2RunGeneric21003(puppetActivityType, aid)
-	bm, _, _ := p.BuyBackendMallFreeAndJade(mallTypePuppet, 0)
-	shopB += bm
+	fb, jb, _ := p.BuyBackendMallFreeAndJade(mallTypePuppet, 0)
+	shopB += fb + jb
 
 	// 3. Send all owned Linh Lung Khóa (105324 Thập Xảo, 105325 Bách Xảo, 105326 Thiên Xảo)
 	sentLocks := 0
