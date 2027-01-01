@@ -198,6 +198,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	var evTrace string
 	triedForgeKey := [2]int32{-1, -1}
 	retry32104 := 0
+	retry30 := 0
 	for step := 0; step < 150; step++ {
 		snap := p.PuppetSnapshotOf()
 		if snap.BagCount >= 7 || snap.ResolveNum >= 10 {
@@ -240,13 +241,20 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 					mreq = pwVarintField(mreq, 3, uint64(snap.Position))
 				}
 				mreq = pwVarintField(mreq, 5, action)
-				rawE, errE := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
 				rE := int32(-99)
-				if errE == nil {
-					rE, _ = tylooExtractFieldBytes(rawE, 1)
+				for try := 0; try < 3; try++ {
+					rawE, errE := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
+					if errE == nil {
+						rE, _ = tylooExtractFieldBytes(rawE, 1)
+					}
+					if rE == 30 {
+						time.Sleep(1500 * time.Millisecond)
+						continue
+					}
+					break
 				}
 				traces = append(traces, fmt.Sprintf("%s:%d", tag, rE))
-				time.Sleep(280 * time.Millisecond)
+				time.Sleep(350 * time.Millisecond)
 				snap, _ = syncPuppet()
 				return rE
 			}
@@ -301,6 +309,12 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		ret, _ := tylooExtractFieldBytes(raw, 1)
 		if ret != 0 {
 			lastRollRet = ret
+			// 30 = Thao tác quá nhanh (rate-limit cross-server) -> nghỉ 1.5s rồi tung tiếp!
+			if ret == 30 && retry30 < 6 {
+				retry30++
+				time.Sleep(1500 * time.Millisecond)
+				continue
+			}
 			// 32120 = Túi đồ đầy, 32161 = Rương tách đồ đầy -> dọn túi + mở rương ngay rồi tiếp tục xả!
 			if ret == 32120 || ret == 32161 {
 				_ = p.PuppetWearAndOptimize()
@@ -318,8 +332,9 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			break
 		}
 		retry32104 = 0
+		retry30 = 0
 		rolls++
-		time.Sleep(320 * time.Millisecond)
+		time.Sleep(650 * time.Millisecond)
 		_, _ = syncPuppet()
 	}
 	// Post-roll: wear stronger equips (incl. empty 3x3 slots), optimize grid slots, resolve surplus & claim boxes.
