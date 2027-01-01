@@ -250,19 +250,19 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 				}
 				mreq = pwVarintField(mreq, 5, action)
 				rE := int32(-99)
-				for try := 0; try < 3; try++ {
+				for try := 0; try < 5; try++ {
 					rawE, errE := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
 					if errE == nil {
 						rE, _ = tylooExtractFieldBytes(rawE, 1)
 					}
 					if rE == 30 {
-						time.Sleep(1500 * time.Millisecond)
+						time.Sleep(time.Duration(2000+try*1500) * time.Millisecond)
 						continue
 					}
 					break
 				}
 				traces = append(traces, fmt.Sprintf("%s:%d", tag, rE))
-				time.Sleep(350 * time.Millisecond)
+				time.Sleep(450 * time.Millisecond)
 				snap, _ = syncPuppet()
 				return rE
 			}
@@ -300,8 +300,17 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 					var oreq []byte
 					oreq = pwVarintField(oreq, 1, uint64(aid))
 					oreq = pwVarintField(oreq, 2, uint64(snap.ActiveEventID))
-					_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, oreq, 4*time.Second)
-					time.Sleep(200 * time.Millisecond)
+					for try := 0; try < 4; try++ {
+						rawO, errO := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, oreq, 4*time.Second)
+						if errO == nil {
+							if rO, _ := tylooExtractFieldBytes(rawO, 1); rO == 30 {
+								time.Sleep(time.Duration(2000+try*1500) * time.Millisecond)
+								continue
+							}
+						}
+						break
+					}
+					time.Sleep(300 * time.Millisecond)
 					snap, _ = syncPuppet()
 				}
 			}
@@ -317,10 +326,10 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		ret, _ := tylooExtractFieldBytes(raw, 1)
 		if ret != 0 {
 			lastRollRet = ret
-			// 30 = Thao tác quá nhanh (rate-limit cross-server) -> nghỉ 1.5s rồi tung tiếp!
+			// 30 = Tần suất yêu cầu quá dày -> nghỉ giãn tăng dần rồi tung tiếp!
 			if ret == 30 && retry30 < 6 {
 				retry30++
-				time.Sleep(1500 * time.Millisecond)
+				time.Sleep(time.Duration(2000+retry30*1000) * time.Millisecond)
 				continue
 			}
 			// 32120 = Túi đồ đầy, 32161 = Rương tách đồ đầy -> dọn túi nhanh (không swap lưới) + mở rương ngay!
