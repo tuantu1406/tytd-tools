@@ -182,8 +182,9 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		return p.PuppetSnapshotOf()
 	}
 	s0 := syncPuppet()
-	// Pre-roll cleanup: if bag or resolve box is already full (32120 / 32161), clear it BEFORE rolling!
-	if s0.BagCount >= 8 || s0.ResolveNum >= 10 {
+	// Pre-roll cleanup: wear stronger equips, resolve surplus & open reward boxes BEFORE rolling
+	// (opening resolve boxes can also grant stamina, and prevents 32120/32161 mid-roll!).
+	if s0.BagCount > 0 || s0.ResolveNum > 0 {
 		_ = p.PuppetWearAndOptimize()
 		_ = p.PuppetResolveAndClaimBox()
 		_ = syncPuppet()
@@ -192,20 +193,21 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	var lastRollRet int32
 	var evTrace string
 	triedForgeKey := [2]int32{-1, -1}
-	for step := 0; step < 80; step++ {
+	retry32104 := 0
+	for step := 0; step < 120; step++ {
 		snap := p.PuppetSnapshotOf()
-		if snap.Trapped && snap.ActiveEventID > 0 {
-			// Bẫy: gọi Bang giải cứu (askHelp=1, index=pos)
-			var treq []byte
-			treq = pwVarintField(treq, 1, uint64(aid))
-			treq = pwVarintField(treq, 2, uint64(snap.ActiveEventID))
-			if snap.Position > 0 {
-				treq = pwVarintField(treq, 3, uint64(snap.Position))
-			}
-			treq = pwVarintField(treq, 4, 1) // askHelp = 1
-			_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, treq, 4*time.Second)
-			time.Sleep(250 * time.Millisecond)
+		if snap.BagCount >= 7 || snap.ResolveNum >= 10 {
+			_ = p.PuppetWearAndOptimize()
+			_ = p.PuppetResolveAndClaimBox()
 			snap = syncPuppet()
+		}
+		if snap.Trapped {
+			// Bẫy (ev=1011): server tự đưa vào danh sách cứu trợ Bang; chờ ngắn tối đa ~6s xem đồng đội đã cứu chưa
+			// để tiếp tục xả ngay mà không tốn lực tự phá bẫy.
+			for w := 0; w < 3 && snap.Trapped; w++ {
+				time.Sleep(2200 * time.Millisecond)
+				snap = syncPuppet()
+			}
 			if snap.Trapped {
 				lastRollRet = -32105
 				break
@@ -293,8 +295,16 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 				_ = syncPuppet()
 				continue
 			}
+			// 32104 = Hiện còn sự kiện chưa xử lý -> đồng bộ lại để vòng sau xử lý sự kiện vừa xuất hiện!
+			if ret == 32104 && retry32104 < 3 {
+				retry32104++
+				triedForgeKey = [2]int32{-1, -1}
+				_ = syncPuppet()
+				continue
+			}
 			break
 		}
+		retry32104 = 0
 		rolls++
 		time.Sleep(350 * time.Millisecond)
 		_ = syncPuppet()
