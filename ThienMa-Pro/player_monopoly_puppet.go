@@ -386,6 +386,7 @@ type PuppetSnapshot struct {
 	BattleNum     int32
 	Exp           int32
 	Trapped       bool
+	TrapEndTime   int64
 	EquippedCount int
 	BagCount      int
 	ResolveNum       int32
@@ -459,6 +460,7 @@ func (p *Player) PuppetSync() string {
 					case 9:
 						snap.PuppetLevel = int32(v)
 					case 13:
+						snap.TrapEndTime = int64(v)
 						snap.Trapped = int64(v) > time.Now().UnixMilli()
 					case 15:
 						snap.Exp = int32(v)
