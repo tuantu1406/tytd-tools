@@ -172,21 +172,30 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		return "Ngự Khôi Tranh Phong (321) chưa mở"
 	}
 	_ = p.PuppetSync()
+	// Pre-roll cleanup: if bag or resolve box is already full (32120 / 32161), clear it BEFORE rolling!
+	if s0 := p.PuppetSnapshotOf(); s0.BagCount >= 8 || s0.ResolveNum >= 10 {
+		_ = p.PuppetWearAndOptimize()
+		_ = p.PuppetResolveAndClaimBox()
+		_ = p.PuppetSync()
+	}
 	rolls, forges, monsters := 0, 0, 0
+	var lastRollRet int32
 	for step := 0; step < 80; step++ {
 		snap := p.PuppetSnapshotOf()
 		if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
 			// Yển Giới Yêu Tà (ô quái sự kiện trên đường đi):
 			// 1) Gọi Bang hỗ trợ (askHelp=1) để đồng đội ăn quà hỗ trợ
-			// 2) Rời khỏi ô quái (isLeave=1, field 8) để không kẹt lượt (lỗi cũ chỉ gửi askHelp=1 làm kẹt cứng 15 lực!)
+			// 2) Rời khỏi ô quái (isLeave=1, field 8) để không kẹt lượt
 			// 3) Nếu server vẫn giữ quái, đánh 1 phát (action=1) rồi isLeave=1.
-			sendEv := func(field protowire.Number, val uint64) {
+			sendEv := func(field protowire.Number, val uint64) int32 {
 				var mreq []byte
 				mreq = pwVarintField(mreq, 1, uint64(aid))
 				mreq = pwVarintField(mreq, 2, uint64(snap.ActiveEventID))
 				mreq = pwVarintField(mreq, field, val)
-				_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
+				rawE, _ := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
+				rE, _ := tylooExtractFieldBytes(rawE, 1)
 				time.Sleep(300 * time.Millisecond)
+				return rE
 			}
 			sendEv(4, 1) // askHelp = 1
 			_ = p.PuppetSync()
@@ -208,13 +217,13 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			}
 			monsters++
 			if snap.HasUnDealMonster {
-				// Still blocked after askHelp + isLeave + attack -> stop to avoid spinning
+				lastRollRet = -32104
 				break
 			}
 		} else if snap.ActiveEventID > 0 {
 			_ = p.PuppetForge3Turns(forgeMode)
 			forges++
-			time.Sleep(120 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 			_ = p.PuppetSync()
 			snap = p.PuppetSnapshotOf()
 		}
@@ -223,10 +232,19 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		}
 		raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, tylooReqActID(aid), 4*time.Second)
 		if err != nil {
+			lastRollRet = -1
 			break
 		}
 		ret, _ := tylooExtractFieldBytes(raw, 1)
 		if ret != 0 {
+			lastRollRet = ret
+			// 32120 = Túi đồ đầy, 32161 = Rương tách đồ đầy -> dọn túi + mở rương ngay rồi tiếp tục xả!
+			if ret == 32120 || ret == 32161 {
+				_ = p.PuppetWearAndOptimize()
+				_ = p.PuppetResolveAndClaimBox()
+				_ = p.PuppetSync()
+				continue
+			}
 			break
 		}
 		rolls++
@@ -237,8 +255,12 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	_ = p.PuppetWearAndOptimize()
 	_ = p.PuppetResolveAndClaimBox()
 	snap := p.PuppetSnapshotOf()
-	return fmt.Sprintf("Đã xả %d Tinh Bàn, rèn %d lần, gọi hỗ trợ %d quái, tối ưu đồ & tách quà (KHÔNG tiêu item) · Còn %d lực · Khôi Lỗi Lv.%d",
-		rolls, forges, monsters, snap.Strength, snap.PuppetLevel)
+	retNote := ""
+	if lastRollRet != 0 && snap.Strength > 0 {
+		retNote = fmt.Sprintf(" [dừng:ret=%d,trapped=%v,ev=%d,bag=%d]", lastRollRet, snap.Trapped, snap.ActiveEventID, snap.BagCount)
+	}
+	return fmt.Sprintf("Đã xả %d Tinh Bàn, rèn %d lần, gọi hỗ trợ %d quái, tối ưu đồ & tách quà (KHÔNG tiêu item) · Còn %d lực · Khôi Lỗi Lv.%d%s",
+		rolls, forges, monsters, snap.Strength, snap.PuppetLevel, retNote)
 }
 
 // puppetReqSendWelfare builds PuppetSendWelfareReq{activityId=1, itemId=2, num=3}.
