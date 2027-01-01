@@ -197,7 +197,13 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		if snap.Strength <= 0 {
 			break
 		}
-		raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, tylooReqActID(aid), 4*time.Second)
+		// Official client packet (RemotePuppetWarfareMgr.reqRollDice):
+		// PuppetRollDiceReq{activityId=1, operateType=1 (normal stamina roll), diceNum=0}
+		var rollReq []byte
+		rollReq = pwVarintField(rollReq, 1, uint64(aid))
+		rollReq = pwVarintField(rollReq, 2, 1)
+		rollReq = pwVarintField(rollReq, 3, 0)
+		raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, rollReq, 4*time.Second)
 		if err != nil {
 			break
 		}

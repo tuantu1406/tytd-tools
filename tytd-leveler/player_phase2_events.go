@@ -355,7 +355,11 @@ func (p *Player) RunPhase2Welfare(actType int32) string {
 		_ = p.PuppetSync()
 		rolls := 0
 		for i := 0; i < 10; i++ {
-			raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, reqAct, 4*time.Second)
+			var rollReq []byte
+			rollReq = pwVarintField(rollReq, 1, uint64(aid))
+			rollReq = pwVarintField(rollReq, 2, 1) // operateType = 1 (normal stamina roll)
+			rollReq = pwVarintField(rollReq, 3, 0) // diceNum = 0
+			raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, rollReq, 4*time.Second)
 			if err != nil {
 				break
 			}

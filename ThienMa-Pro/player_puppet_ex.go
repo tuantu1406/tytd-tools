@@ -323,6 +323,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 		var rollReq []byte
 		rollReq = pwVarintField(rollReq, 1, uint64(aid))
 		rollReq = pwVarintField(rollReq, 2, 1)
+		rollReq = pwVarintField(rollReq, 3, 0)
 		raw, err := p.phase2RoundTrip(PUPPET_ROLL_DICE_CMD, SERVER_PUPPET_ROLL_DICE, rollReq, 4*time.Second)
 		if err != nil {
 			lastRollRet = -1
