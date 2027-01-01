@@ -414,9 +414,12 @@ func (p *Player) PuppetSync() string {
 	if !ok {
 		return "Ngự Khôi Tranh Phong (321) chưa mở"
 	}
-	raw, err := p.phase2RoundTrip(PUPPET_ENTER_MAP_CMD, SERVER_PUPPET_ENTER_MAP, tylooReqActID(aid), 5*time.Second)
+	raw, err := p.phase2RoundTrip(PUPPET_ENTER_MAP_CMD, SERVER_PUPPET_ENTER_MAP, tylooReqActID(aid), 6*time.Second)
 	if err != nil {
 		return "Đồng bộ Ngự Khôi: timeout"
+	}
+	if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
+		return fmt.Sprintf("Đồng bộ Ngự Khôi: lỗi ret=%d", ret)
 	}
 	var snap PuppetSnapshot
 	var equips []PuppetEquipInfo

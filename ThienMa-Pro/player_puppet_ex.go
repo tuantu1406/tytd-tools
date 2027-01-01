@@ -172,41 +172,54 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	if !ok || aid <= 0 {
 		return "Ngự Khôi Tranh Phong (321) chưa mở"
 	}
-	syncPuppet := func() PuppetSnapshot {
-		for tries := 0; tries < 2; tries++ {
-			if res := p.PuppetSync(); !strings.Contains(res, "timeout") {
-				break
+	syncPuppet := func() (PuppetSnapshot, bool) {
+		for tries := 0; tries < 4; tries++ {
+			res := p.PuppetSync()
+			if !strings.Contains(res, "timeout") && !strings.Contains(res, "lỗi ret=") {
+				return p.PuppetSnapshotOf(), true
 			}
-			time.Sleep(400 * time.Millisecond)
+			time.Sleep(time.Duration(600+tries*500) * time.Millisecond)
 		}
-		return p.PuppetSnapshotOf()
+		return p.PuppetSnapshotOf(), false
 	}
-	s0 := syncPuppet()
+	s0, syncOK := syncPuppet()
+	if !syncOK {
+		return fmt.Sprintf("Đồng bộ Ngự Khôi thất bại (tạm bỏ qua lượt này · Khôi Lỗi Lv.%d)", s0.PuppetLevel)
+	}
 	// Pre-roll cleanup: wear stronger equips, resolve surplus & open reward boxes BEFORE rolling
 	// (opening resolve boxes can also grant stamina, and prevents 32120/32161 mid-roll!).
 	if s0.BagCount > 0 || s0.ResolveNum > 0 {
 		_ = p.PuppetWearAndOptimize()
 		_ = p.PuppetResolveAndClaimBox()
-		_ = syncPuppet()
+		_, _ = syncPuppet()
 	}
 	rolls, forges, monsters := 0, 0, 0
 	var lastRollRet int32
 	var evTrace string
 	triedForgeKey := [2]int32{-1, -1}
 	retry32104 := 0
-	for step := 0; step < 120; step++ {
+	for step := 0; step < 150; step++ {
 		snap := p.PuppetSnapshotOf()
 		if snap.BagCount >= 7 || snap.ResolveNum >= 10 {
 			_ = p.PuppetWearAndOptimize()
 			_ = p.PuppetResolveAndClaimBox()
-			snap = syncPuppet()
+			snap, _ = syncPuppet()
 		}
 		if snap.Trapped {
-			// Bẫy (ev=1011): server tự đưa vào danh sách cứu trợ Bang; chờ ngắn tối đa ~6s xem đồng đội đã cứu chưa
-			// để tiếp tục xả ngay mà không tốn lực tự phá bẫy.
-			for w := 0; w < 3 && snap.Trapped; w++ {
-				time.Sleep(2200 * time.Millisecond)
-				snap = syncPuppet()
+			// Bẫy (ev=1011): chờ ngắn ~3s xem đồng đội Bang có cứu miễn phí ngay không;
+			// nếu vẫn bị kẹt và còn >= 2 lực -> tự phá bẫy (askHelp=0, tốn 1 lực) để xả sạch toàn bộ thể lực về 0!
+			for w := 0; w < 2 && snap.Trapped; w++ {
+				time.Sleep(1600 * time.Millisecond)
+				snap, _ = syncPuppet()
+			}
+			if snap.Trapped && snap.Strength >= 2 && snap.ActiveEventID > 0 {
+				var breq []byte
+				breq = pwVarintField(breq, 1, uint64(aid))
+				breq = pwVarintField(breq, 2, uint64(snap.ActiveEventID))
+				breq = pwVarintField(breq, 4, 0) // askHelp = 0 (tự phá bẫy theo RemotePuppetWarfareEventTrapView)
+				_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, breq, 4*time.Second)
+				time.Sleep(250 * time.Millisecond)
+				snap, _ = syncPuppet()
 			}
 			if snap.Trapped {
 				lastRollRet = -32105
@@ -234,7 +247,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 				}
 				traces = append(traces, fmt.Sprintf("%s:%d", tag, rE))
 				time.Sleep(280 * time.Millisecond)
-				snap = syncPuppet()
+				snap, _ = syncPuppet()
 				return rE
 			}
 			// 1) Đánh lượt đầu miễn phí (action=3) — giải tỏa lỗi 32154
@@ -264,7 +277,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 				_ = p.PuppetForge3Turns(forgeMode)
 				forges++
 				time.Sleep(180 * time.Millisecond)
-				snap = syncPuppet()
+				snap, _ = syncPuppet()
 				// Nếu không phải ô rèn mà là ô mở rương / lật thẻ / đập chum (EventBox / EventDraw / EventOpenCan / EventCombo):
 				// client gốc gửi {activityId, eventId} không kèm trường phụ.
 				if snap.ActiveEventID > 0 && !snap.HasUnDealMonster && !snap.Trapped {
@@ -273,7 +286,7 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 					oreq = pwVarintField(oreq, 2, uint64(snap.ActiveEventID))
 					_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, oreq, 4*time.Second)
 					time.Sleep(200 * time.Millisecond)
-					snap = syncPuppet()
+					snap, _ = syncPuppet()
 				}
 			}
 		}
@@ -292,22 +305,22 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			if ret == 32120 || ret == 32161 {
 				_ = p.PuppetWearAndOptimize()
 				_ = p.PuppetResolveAndClaimBox()
-				_ = syncPuppet()
+				_, _ = syncPuppet()
 				continue
 			}
 			// 32104 = Hiện còn sự kiện chưa xử lý -> đồng bộ lại để vòng sau xử lý sự kiện vừa xuất hiện!
 			if ret == 32104 && retry32104 < 3 {
 				retry32104++
 				triedForgeKey = [2]int32{-1, -1}
-				_ = syncPuppet()
+				_, _ = syncPuppet()
 				continue
 			}
 			break
 		}
 		retry32104 = 0
 		rolls++
-		time.Sleep(350 * time.Millisecond)
-		_ = syncPuppet()
+		time.Sleep(320 * time.Millisecond)
+		_, _ = syncPuppet()
 	}
 	// Post-roll: wear stronger equips (incl. empty 3x3 slots), optimize grid slots, resolve surplus & claim boxes.
 	_ = p.PuppetWearAndOptimize()
