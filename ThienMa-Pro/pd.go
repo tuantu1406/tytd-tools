@@ -33,6 +33,12 @@ type pdBridge struct {
 
 func (t *TeleBot) pdRoutes(m *http.ServeMux) {
 	b := &pdBridge{t: t, logs: map[string][]string{}}
+	if c, e := model.GetConfig(t.ydb.GetDB(), "pd.login_gap_sec"); e == nil && c != nil {
+		var sec float64
+		if json.Unmarshal([]byte(c.Value), &sec) == nil && sec >= 0.2 {
+			SetLoginGapSec(sec)
+		}
+	}
 	for _, file := range []string{"public.html", "app.js", "app.css", "theme.css", "cai_dat.json", "lookup.html", "lookup.js", "lookup.json"} {
 		route := "/static/" + file
 		if file == "public.html" {
@@ -174,6 +180,7 @@ type pdInput struct {
 
 	Tk, Mk, Loai, Ten, Action string
 	Sv                        any
+	Sec                       float64 `json:"sec"`
 	New                       *string `json:"tk_moi"`
 	Name                      *string `json:"ten_moi"`
 	Tks                       []string
@@ -584,6 +591,19 @@ func (b *pdBridge) api(w http.ResponseWriter, r *http.Request) {
 			details[pdAccountKey(u.Username, u.ServerID)] = st
 		}
 		send(obj{"mo": mo, "details": details})
+		return
+	case "GET /api/login-gap":
+		send(obj{"sec": GetLoginGapSec()})
+		return
+	case "PUT /api/login-gap":
+		if d.Sec < 0.2 || d.Sec > 60 {
+			fail("Số giây giãn cách phải từ 0.2 đến 60 giây")
+			return
+		}
+		v := SetLoginGapSec(d.Sec)
+		if save("login_gap_sec", v) {
+			send(obj{"ok": true, "sec": v})
+		}
 		return
 	case "GET /api/me/tich":
 		t := obj{}

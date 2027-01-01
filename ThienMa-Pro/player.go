@@ -659,6 +659,7 @@ var (
 	playerLoginSerialMu  sync.Mutex // strictly serializes slot acquisition so ret=34 cooldown pauses ALL queued goroutines
 	playerLoginMu        sync.Mutex
 	playerLoginNext      time.Time
+	playerLoginGapMs     int64 = 3200
 	playerConsecRet34    int
 	playerRet34BackoffMu sync.Mutex
 	playerRet34Until     = map[string]time.Time{}
@@ -670,6 +671,33 @@ const (
 	loginGlobalGapBase = 3200 * time.Millisecond
 	loginMaxSleepCap   = 20 * time.Minute
 )
+
+func GetLoginGapSec() float64 {
+	playerLoginMu.Lock()
+	ms := playerLoginGapMs
+	playerLoginMu.Unlock()
+	if ms < 200 {
+		ms = 200
+	}
+	return float64(ms) / 1000.0
+}
+
+func SetLoginGapSec(sec float64) float64 {
+	if sec < 0.2 {
+		sec = 0.2
+	}
+	if sec > 60 {
+		sec = 60
+	}
+	ms := int64(sec*1000 + 0.5)
+	playerLoginMu.Lock()
+	playerLoginGapMs = ms
+	if capNext := time.Now().Add(time.Duration(ms) * time.Millisecond); playerLoginNext.After(capNext) {
+		playerLoginNext = capNext
+	}
+	playerLoginMu.Unlock()
+	return float64(ms) / 1000.0
+}
 
 func shouldEmitAutoLogin(gameUID uint64) bool {
 	if gameUID == 0 {
@@ -735,7 +763,11 @@ func waitPacedLoginSlot(ctx context.Context, accountKey string) bool {
 		playerLoginMu.Lock()
 		wait := time.Until(playerLoginNext)
 		if wait <= 0 {
-			playerLoginNext = time.Now().Add(loginGlobalGapBase)
+			gap := time.Duration(playerLoginGapMs) * time.Millisecond
+			if gap < 200*time.Millisecond {
+				gap = 200 * time.Millisecond
+			}
+			playerLoginNext = time.Now().Add(gap)
 			playerLoginMu.Unlock()
 			return true
 		}
@@ -796,10 +828,10 @@ func recordLoginOutcome(accountKey string, err error) {
 		var breather time.Duration
 		switch {
 		case playerConsecRet34 >= 5:
-			breather = 3 * time.Minute
+			breather = 60 * time.Second
 			playerConsecRet34 = 0
 		case playerConsecRet34 >= 3:
-			breather = 30 * time.Second
+			breather = 20 * time.Second
 		default:
 			breather = 8 * time.Second
 		}

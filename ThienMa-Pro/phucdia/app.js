@@ -114,6 +114,19 @@ async function mo_app() {
   if (S.toi.may) nap_may();
   if (!S.mau) S.mau = localSchema(await (await fetch("/static/cai_dat.json")).json());
   try { S.md = await api("GET", "/api/acc/defaults"); } catch (_) { S.md = { tv: {}, clone: {} }; }
+  const lg = $("n_loggap");
+  if (lg) {
+    try { const g = await api("GET", "/api/login-gap"); if (g && typeof g.sec === "number") lg.value = g.sec; } catch (_) {}
+    lg.onchange = async () => {
+      const v = parseFloat(lg.value);
+      if (isNaN(v) || v < 0.2 || v > 60) { bao("Nhập số giây từ 0.2 đến 60"); return; }
+      try {
+        const res = await api("PUT", "/api/login-gap", { sec: v });
+        if (res && typeof res.sec === "number") lg.value = res.sec;
+        bao("Đã đặt giãn cách đăng nhập: " + lg.value + "s/acc");
+      } catch (e) { bao(e.message || "Không lưu được giãn cách"); }
+    };
+  }
   try { S.pdEvents=(await api("GET","/api/su-kien/mo")).details||{}; } catch (_) {}
   const st = await api("GET", "/api/acc/status"); nhan_tt(st.acc);
   if (!quan_ly()) { const tk = Object.keys(S.acc)[0] || S.toi.user; S.chon = new Set([tk]); $("a_tk").value = tk; }
