@@ -176,17 +176,41 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 	for step := 0; step < 80; step++ {
 		snap := p.PuppetSnapshotOf()
 		if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
-			// Yển Giới Yêu Tà (ô quái sự kiện trên đường đi): đánh dấu gọi Bang hỗ trợ (askHelp=1)
-			// để không kẹt lượt hoặc tốn thêm thể lực đánh lại.
-			var mreq []byte
-			mreq = pwVarintField(mreq, 1, uint64(aid))
-			mreq = pwVarintField(mreq, 2, uint64(snap.ActiveEventID))
-			mreq = pwVarintField(mreq, 4, 1) // askHelp = 1
-			_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
-			monsters++
-			time.Sleep(120 * time.Millisecond)
+			// Yển Giới Yêu Tà (ô quái sự kiện trên đường đi):
+			// 1) Gọi Bang hỗ trợ (askHelp=1) để đồng đội ăn quà hỗ trợ
+			// 2) Rời khỏi ô quái (isLeave=1, field 8) để không kẹt lượt (lỗi cũ chỉ gửi askHelp=1 làm kẹt cứng 15 lực!)
+			// 3) Nếu server vẫn giữ quái, đánh 1 phát (action=1) rồi isLeave=1.
+			sendEv := func(field protowire.Number, val uint64) {
+				var mreq []byte
+				mreq = pwVarintField(mreq, 1, uint64(aid))
+				mreq = pwVarintField(mreq, 2, uint64(snap.ActiveEventID))
+				mreq = pwVarintField(mreq, field, val)
+				_, _ = p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, mreq, 4*time.Second)
+				time.Sleep(300 * time.Millisecond)
+			}
+			sendEv(4, 1) // askHelp = 1
 			_ = p.PuppetSync()
 			snap = p.PuppetSnapshotOf()
+			if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
+				sendEv(8, 1) // isLeave = 1
+				_ = p.PuppetSync()
+				snap = p.PuppetSnapshotOf()
+			}
+			if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
+				sendEv(5, 1) // action = 1 (attack once)
+				_ = p.PuppetSync()
+				snap = p.PuppetSnapshotOf()
+				if snap.HasUnDealMonster && snap.ActiveEventID > 0 {
+					sendEv(8, 1) // isLeave = 1
+					_ = p.PuppetSync()
+					snap = p.PuppetSnapshotOf()
+				}
+			}
+			monsters++
+			if snap.HasUnDealMonster {
+				// Still blocked after askHelp + isLeave + attack -> stop to avoid spinning
+				break
+			}
 		} else if snap.ActiveEventID > 0 {
 			_ = p.PuppetForge3Turns(forgeMode)
 			forges++
@@ -329,7 +353,8 @@ func (p *Player) PuppetDailyWelfare() string {
 		if err != nil {
 			break
 		}
-		if ret, _ := tylooExtractFieldBytes(raw, 1); ret != 0 {
+		ret, rwdBytes := tylooExtractFieldBytes(raw, 2)
+		if ret != 0 || len(rwdBytes) == 0 {
 			break
 		}
 		sparN++
