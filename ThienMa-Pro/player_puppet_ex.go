@@ -206,23 +206,28 @@ func (p *Player) PuppetDrainStamina(forgeMode string) string {
 			snap, _ = syncPuppet()
 		}
 		if snap.Trapped {
-			// Bẫy (ev=1011): KHÔNG gửi lệnh cứu / tự phá bẫy; chỉ chờ hết thời gian bẫy (trapEndTime) rồi sync & chạy tiếp.
-			waitDeadline := time.Now().Add(10 * time.Minute)
-			for snap.Trapped && time.Now().Before(waitDeadline) {
-				remain := time.Until(time.UnixMilli(snap.TrapEndTime)) + 1500*time.Millisecond
-				if remain < 2*time.Second {
-					remain = 2 * time.Second
+			// Bẫy (ev=1011): chờ ngắn ~3s xem đồng đội Bang có cứu miễn phí ngay không;
+			// nếu vẫn bị kẹt và còn >= 2 lực -> tự phá bẫy (askHelp=0, tốn 1 lực) để xả sạch toàn bộ thể lực về 0!
+			for w := 0; w < 2 && snap.Trapped; w++ {
+				time.Sleep(1600 * time.Millisecond)
+				snap, _ = syncPuppet()
+			}
+			if snap.Trapped && snap.Strength >= 2 && snap.ActiveEventID > 0 {
+				var breq []byte
+				breq = pwVarintField(breq, 1, uint64(aid))
+				breq = pwVarintField(breq, 2, uint64(snap.ActiveEventID))
+				breq = pwVarintField(breq, 4, 0) // askHelp = 0 (tự phá bẫy theo RemotePuppetWarfareEventTrapView)
+				for try := 0; try < 3; try++ {
+					rawB, errB := p.phase2RoundTrip(PUPPET_EVENT_CMD, SERVER_PUPPET_EVENT, breq, 4*time.Second)
+					if errB == nil {
+						if rB, _ := tylooExtractFieldBytes(rawB, 1); rB == 30 {
+							time.Sleep(1500 * time.Millisecond)
+							continue
+						}
+					}
+					break
 				}
-				sleepDur := remain
-				if sleepDur > 15*time.Second {
-					sleepDur = 15 * time.Second
-				}
-				select {
-				case <-time.After(sleepDur):
-				case <-p.ctx.Done():
-					return fmt.Sprintf("Đã dừng khi chờ hết bẫy · Đã xả %d Tinh Bàn · Còn %d lực · Khôi Lỗi Lv.%d",
-						rolls, snap.Strength, snap.PuppetLevel)
-				}
+				time.Sleep(300 * time.Millisecond)
 				snap, _ = syncPuppet()
 			}
 			if snap.Trapped {
